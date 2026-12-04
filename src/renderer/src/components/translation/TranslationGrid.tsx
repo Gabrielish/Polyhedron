@@ -4,6 +4,7 @@ import {
   ArrowDownNarrowWide,
   ArrowDownUp,
   ArrowDownWideNarrow,
+  ArrowLeftToLine,
   ArrowRight,
   ArrowRightToLine,
   ArrowUp,
@@ -29,6 +30,7 @@ import {
   Hash,
   Highlighter,
   History,
+  EqualApproximately,
   Redo2,
   RefreshCw,
   Quote,
@@ -61,6 +63,7 @@ import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/Theme
 import { AITranslateModal } from '@/components/translation/AITranslateModal'
 import { SimilarityExamplesModal } from '@/components/translation/SimilarityExamplesModal'
 import { NeedsReviewNoteModal } from '@/components/translation/NeedsReviewNoteModal'
+import { NotesButton } from '@/components/shared/NotesButton'
 import { TranslationHistoryDialog } from '@/components/translation/TranslationHistoryDialog'
 import {
   createEntrySearchMatcher,
@@ -92,6 +95,18 @@ import {
 } from '@/data/gameReference'
 import { useConfig } from '@/hooks/useConfig'
 import type { TranslateEntryStats } from '@/features/translate/utils/entryStats'
+import {
+  approveFilterWarnings,
+  getUntranslatedEnglishWords,
+  isFilterWarningApproved,
+  isEnglishResidueApproved
+} from '@/features/translate/utils/englishResidue'
+import {
+  readTranslateToolbarCustomization,
+  subscribeToTranslateToolbarCustomization,
+  type RowToolbarItemId,
+  type SearchToolbarItemId
+} from '@/features/translate/utils/toolbarCustomization'
 import { getLocalizedErrorMessage } from '@/i18n/errors'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
 import { cn } from '@/lib/utils'
@@ -123,6 +138,7 @@ type BracketFilter = 'all' | 'untranslated' | 'translated'
 type SortMode = 'default' | 'most-repeated' | 'least-repeated'
 type LengthSortMode = 'default' | 'shortest' | 'longest'
 type EdgeSpaceSortMode = 'default' | 'fewest' | 'most'
+type WarningSubfilter = 'all' | 'english-residue' | 'tag-mismatch' | 'capitalization'
 type OnlineNodeMeta = {
   kind: 'Question' | 'Answer' | 'Cinematic' | 'Technical'
   speaker: string | null
@@ -185,6 +201,9 @@ type TranslateViewState = {
   exactMatch?: boolean
   matchCase?: boolean
   wholeWord?: boolean
+  allWords?: boolean
+  startsWith?: boolean
+  endsWith?: boolean
   searchField?: 'all' | 'source' | 'target'
   showId?: boolean
   speakerFilter?: string
@@ -224,7 +243,12 @@ interface TranslationGridProps {
   onEntryChange: (rowId: string, target: string) => void
   onEntryManualEdit: (rowId: string) => void
   viewMode: 'stacked' | 'side'
-  selectionActions?: React.ReactNode
+  selectionActions?: (actions: {
+    currentFilterWarningCount: number
+    currentFilterWarningCategory: 'danger' | 'quote-mismatch' | null
+    onApproveCurrentFilterWarnings: () => void
+    onChangeSelectedReviewStatus: (status: ReviewStatus) => void
+  }) => React.ReactNode
   termGlossary?: TermGlossaryEntry[]
 }
 
@@ -535,6 +559,10 @@ export function TranslationGrid({
   const session = useTranslationSession()
   const navigate = useNavigate()
   const { config } = useConfig()
+  const [toolbarCustomization, setToolbarCustomization] = useState(readTranslateToolbarCustomization)
+  useEffect(() => subscribeToTranslateToolbarCustomization(() => {
+    setToolbarCustomization(readTranslateToolbarCustomization())
+  }), [])
   const showTranslationCounters = config['show_translation_counters'] === 'true'
   const {
     selection,
@@ -557,15 +585,20 @@ export function TranslationGrid({
   const [replaceUndo, setReplaceUndo] = useState<ReplaceChange[][]>([])
   const [replaceRedo, setReplaceRedo] = useState<ReplaceChange[][]>([])
   const [replacementSelection, setReplacementSelection] = useState<ReplacementSelection | null>(null)
-  const [bulkStatusOpen, setBulkStatusOpen] = useState(false)
+  const [approvedEnglishResidueVersion, setApprovedEnglishResidueVersion] = useState(0)
+  const [warningSubfilter, setWarningSubfilter] = useState<WarningSubfilter>('all')
+  const [warningFilterOpen, setWarningFilterOpen] = useState(false)
+  const warningFilterRef = useRef<HTMLDivElement | null>(null)
   const [openSpecialFilter, setOpenSpecialFilter] = useState<'tags' | 'brackets' | null>(null)
   const [exactMatch, setExactMatch] = useState(savedViewState.exactMatch ?? false)
   const [matchCase, setMatchCase] = useState(savedViewState.matchCase ?? false)
   const [wholeWord, setWholeWord] = useState(savedViewState.wholeWord ?? false)
+  const [allWords, setAllWords] = useState(savedViewState.allWords ?? false)
   const [searchField, setSearchField] = useState<'all' | 'source' | 'target'>(
     savedViewState.searchField ?? 'all'
   )
-  const [startsWith, setStartsWith] = useState(false)
+  const [startsWith, setStartsWith] = useState(savedViewState.startsWith ?? false)
+  const [endsWith, setEndsWith] = useState(savedViewState.endsWith ?? false)
   const [linkNameDescription] = useState(false)
   const [showId, setShowId] = useState(savedViewState.showId ?? false)
   const [searchMatchDisplayMode, setSearchMatchDisplayMode] = useState<SearchMatchDisplayMode>(
@@ -620,6 +653,9 @@ export function TranslationGrid({
         exactMatch,
         matchCase,
         wholeWord,
+        allWords,
+        startsWith,
+        endsWith,
         searchField,
         showId,
         speakerFilter,
@@ -639,6 +675,9 @@ export function TranslationGrid({
     exactMatch,
     matchCase,
     wholeWord,
+    allWords,
+    startsWith,
+    endsWith,
     searchField,
     showId,
     speakerFilter,
@@ -727,12 +766,27 @@ export function TranslationGrid({
   const deferredExactMatch = useDeferredValue(exactMatch)
   const deferredMatchCase = useDeferredValue(matchCase)
   const deferredWholeWord = useDeferredValue(wholeWord)
+  const deferredAllWords = useDeferredValue(allWords)
   const deferredSearchField = useDeferredValue(searchField)
   const deferredStartsWith = useDeferredValue(startsWith)
+  const deferredEndsWith = useDeferredValue(endsWith)
   const deferredLinkNameDescription = useDeferredValue(linkNameDescription)
   const deferredReferenceTag = useDeferredValue(referenceTag)
   const deferredDialogueFilters = useDeferredValue(dialogueFilters)
   const deferredFilter = useDeferredValue(filter)
+  const deferredWarningSubfilter = useDeferredValue(warningSubfilter)
+  const highlightEnglishResidue =
+    deferredFilter === 'warnings' && deferredWarningSubfilter === 'english-residue'
+  useEffect(() => {
+    if (!warningFilterOpen) return
+    const closeOutside = (event: MouseEvent) => {
+      if (event.target instanceof Node && !warningFilterRef.current?.contains(event.target)) {
+        setWarningFilterOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', closeOutside)
+    return () => document.removeEventListener('mousedown', closeOutside)
+  }, [warningFilterOpen])
   const [isPending, startFilterTransition] = useTransition()
   const [pageSize, setPageSize] = useState<100 | 250 | 500 | 1000>(250)
   useEffect(() => {
@@ -855,24 +909,55 @@ export function TranslationGrid({
 
   const counts = entryStats
   // The fallback covers retained values restored during HMR from before this counter existed.
-  const warningCount = useMemo(
-    () => counts.warnings ?? entries.reduce(
-      (total, entry) => total + (
-        hasLarianTagMismatch(entry.source, entry.target) ||
-        hasCapitalizationMismatch(entry)
-          ? 1
-          : 0
-      ),
-      0
+  const approvedWarningCounts = useMemo(() => entries.reduce((total, entry) => {
+    const hasTagMismatch = hasLarianTagMismatch(entry.source, entry.target)
+    const hasCapitalizationProblem = hasCapitalizationMismatch(entry)
+    const hasEnglishResidue = getUntranslatedEnglishWords(entry).length > 0
+    const dangerApproved = isFilterWarningApproved(entry, 'danger')
+    const quoteApproved = isFilterWarningApproved(entry, 'quote-mismatch')
+    if (dangerApproved && (hasTagMismatch || hasCapitalizationProblem || hasEnglishResidue)) {
+      total.danger++
+      if (hasTagMismatch) total.tags++
+      if (hasCapitalizationProblem) total.capitalization++
+    } else if (
+      !dangerApproved && isEnglishResidueApproved(entry) && hasEnglishResidue &&
+      !hasTagMismatch && !hasCapitalizationProblem
+    ) total.danger++
+    if (hasEnglishResidue && (dangerApproved || isEnglishResidueApproved(entry))) total.english++
+    if (quoteApproved && hasQuoteStyleMismatch(entry.source, entry.target)) total.quotes++
+    return total
+  }, { danger: 0, english: 0, tags: 0, capitalization: 0, quotes: 0 }), [entries, approvedEnglishResidueVersion])
+  const warningCount = Math.max(0, (counts.warnings ?? entries.reduce(
+    (total, entry) => total + (
+      hasLarianTagMismatch(entry.source, entry.target) ||
+      hasCapitalizationMismatch(entry) ||
+      getUntranslatedEnglishWords(entry).length > 0
+        ? 1
+        : 0
     ),
-    [counts.warnings, entries]
-  )
+    0
+  )) - approvedWarningCounts.danger)
+  const warningSubfilterCounts = {
+    all: warningCount,
+    'english-residue': Math.max(0, (counts.englishResidueWarnings ?? entries.reduce(
+      (total, entry) => total + (getUntranslatedEnglishWords(entry).length > 0 ? 1 : 0),
+      0
+    )) - approvedWarningCounts.english),
+    'tag-mismatch': Math.max(0, (counts.tagMismatchWarnings ?? entries.reduce(
+      (total, entry) => total + (hasLarianTagMismatch(entry.source, entry.target) ? 1 : 0),
+      0
+    )) - approvedWarningCounts.tags),
+    capitalization: Math.max(0, (counts.capitalizationWarnings ?? entries.reduce(
+      (total, entry) => total + (hasCapitalizationMismatch(entry) ? 1 : 0),
+      0
+    )) - approvedWarningCounts.capitalization)
+  }
   const quoteMismatchCount = useMemo(
-    () => counts.quoteMismatches ?? entries.reduce(
+    () => Math.max(0, (counts.quoteMismatches ?? entries.reduce(
       (total, entry) => total + (hasQuoteStyleMismatch(entry.source, entry.target) ? 1 : 0),
       0
-    ),
-    [counts.quoteMismatches, entries]
+    )) - approvedWarningCounts.quotes),
+    [counts.quoteMismatches, entries, approvedWarningCounts.quotes]
   )
 
   // Metadata is only relevant while a concrete speaker filter is active. Keep
@@ -893,6 +978,8 @@ export function TranslationGrid({
       ? createEntrySearchMatcher(effectiveSearch, deferredExactMatch, deferredStartsWith, {
           matchCase: deferredMatchCase,
           wholeWord: deferredWholeWord,
+          allWords: deferredAllWords,
+          endsWith: deferredEndsWith,
           searchField: deferredSearchField,
           includeId: showId
         })
@@ -930,14 +1017,25 @@ export function TranslationGrid({
         return false
       if (deferredFilter === 'needs-review' && !entry.needsReview) return false
       if (
-        deferredFilter === 'warnings' &&
-        !hasLarianTagMismatch(entry.source, entry.target) &&
-        !hasCapitalizationMismatch(entry)
-      ) return false
-      if (
-        deferredFilter === 'quote-mismatch' &&
-        !hasQuoteStyleMismatch(entry.source, entry.target)
-      ) return false
+        deferredFilter === 'warnings'
+      ) {
+        if (isFilterWarningApproved(entry, 'danger')) return false
+        const hasTagMismatch = hasLarianTagMismatch(entry.source, entry.target)
+        const hasCapitalizationProblem = hasCapitalizationMismatch(entry)
+        const hasEnglishResidue =
+          getUntranslatedEnglishWords(entry).length > 0 && !isEnglishResidueApproved(entry)
+        if (deferredWarningSubfilter === 'tag-mismatch' && !hasTagMismatch) return false
+        if (deferredWarningSubfilter === 'capitalization' && !hasCapitalizationProblem) return false
+        if (deferredWarningSubfilter === 'english-residue' && !hasEnglishResidue) return false
+        if (
+          deferredWarningSubfilter === 'all' &&
+          !hasTagMismatch && !hasCapitalizationProblem && !hasEnglishResidue
+        ) return false
+      }
+      if (deferredFilter === 'quote-mismatch' && (
+        !hasQuoteStyleMismatch(entry.source, entry.target) ||
+        isFilterWarningApproved(entry, 'quote-mismatch')
+      )) return false
       if (
         deferredReferenceTag !== 'all' &&
         !getReferenceTags(entry.source).includes(deferredReferenceTag)
@@ -1044,10 +1142,13 @@ export function TranslationGrid({
     sourceFrequencies,
     deferredExactMatch,
     deferredStartsWith,
+    deferredEndsWith,
     deferredMatchCase,
     deferredWholeWord,
+    deferredAllWords,
     deferredSearchField,
     deferredFilter,
+    deferredWarningSubfilter,
     xmlTagFilter,
     bracketFilter,
     deferredLinkNameDescription,
@@ -1059,6 +1160,7 @@ export function TranslationGrid({
     reviewFilter,
     effectiveSearch,
     entries,
+    approvedEnglishResidueVersion,
     stickyRowIds,
     editingRowId
   ])
@@ -1070,7 +1172,9 @@ export function TranslationGrid({
     edgeSpaceSortMode,
     deferredExactMatch,
     deferredStartsWith,
+    deferredEndsWith,
     deferredFilter,
+    deferredWarningSubfilter,
     deferredLinkNameDescription,
     deferredReferenceTag,
     deferredDialogueFilters,
@@ -1090,7 +1194,9 @@ export function TranslationGrid({
     sortMode,
     deferredExactMatch,
     deferredStartsWith,
+    deferredEndsWith,
     deferredFilter,
+    deferredWarningSubfilter,
     deferredLinkNameDescription,
     deferredReferenceTag,
     deferredDialogueFilters,
@@ -1107,11 +1213,14 @@ export function TranslationGrid({
   const currentFilter = useMemo<FilterSpec>(
     () => ({
       mode: deferredFilter,
+      warningSubfilter: deferredWarningSubfilter,
       search: effectiveSearch,
       exactMatch: deferredExactMatch,
       startsWith: deferredStartsWith,
+      endsWith: deferredEndsWith,
       matchCase: deferredMatchCase,
       wholeWord: deferredWholeWord,
+      allWords: deferredAllWords,
       searchField: deferredSearchField,
       linkNameDescription: deferredLinkNameDescription,
       referenceTag: deferredReferenceTag,
@@ -1120,11 +1229,14 @@ export function TranslationGrid({
     }),
     [
       deferredFilter,
+      deferredWarningSubfilter,
       effectiveSearch,
       deferredExactMatch,
       deferredStartsWith,
+      deferredEndsWith,
       deferredMatchCase,
       deferredWholeWord,
+      deferredAllWords,
       deferredSearchField,
       deferredLinkNameDescription,
       deferredReferenceTag,
@@ -1223,8 +1335,10 @@ export function TranslationGrid({
     search !== effectiveSearch ||
     exactMatch !== deferredExactMatch ||
     startsWith !== deferredStartsWith ||
+    endsWith !== deferredEndsWith ||
     matchCase !== deferredMatchCase ||
     wholeWord !== deferredWholeWord ||
+    allWords !== deferredAllWords ||
     searchField !== deferredSearchField ||
     filter !== deferredFilter
 
@@ -1251,21 +1365,53 @@ export function TranslationGrid({
     useAnimationFrameWithResizeObserver: true
   })
 
+  const selectedEntries = useMemo(
+    () => materializeSelectedEntries(session),
+    [session.selection, session.entries]
+  )
+  const selectedFilterWarningEntries = useMemo(() => {
+    if (deferredFilter === 'warnings') {
+      return selectedEntries.filter((entry) => {
+        if (isFilterWarningApproved(entry, 'danger')) return false
+        const hasTagMismatch = hasLarianTagMismatch(entry.source, entry.target)
+        const hasCapitalizationProblem = hasCapitalizationMismatch(entry)
+        const hasEnglishResidue = getUntranslatedEnglishWords(entry).length > 0 && !isEnglishResidueApproved(entry)
+        if (deferredWarningSubfilter === 'english-residue') return hasEnglishResidue
+        if (deferredWarningSubfilter === 'tag-mismatch') return hasTagMismatch
+        if (deferredWarningSubfilter === 'capitalization') return hasCapitalizationProblem
+        return hasTagMismatch || hasCapitalizationProblem || hasEnglishResidue
+      })
+    }
+    if (deferredFilter === 'quote-mismatch') {
+      return selectedEntries.filter((entry) =>
+        hasQuoteStyleMismatch(entry.source, entry.target) &&
+        !isFilterWarningApproved(entry, 'quote-mismatch')
+      )
+    }
+    return []
+  }, [selectedEntries, deferredFilter, deferredWarningSubfilter, approvedEnglishResidueVersion])
   const selectedStats = useMemo(() => {
     if (session.selection.kind === 'explicit' && session.selection.uids.size === 0) {
       return { selectedStrings: 0, selectedCharacters: 0 }
     }
-    const materialized = materializeSelectedEntries(session)
     return {
-      selectedStrings: materialized.length,
-      selectedCharacters: materialized.reduce((sum, e) => sum + e.source.length, 0)
+      selectedStrings: selectedEntries.length,
+      selectedCharacters: selectedEntries.reduce((sum, e) => sum + e.source.length, 0)
     }
-  }, [session.selection, session.entries])
+  }, [selectedEntries, session.selection])
 
   const applyBulkReviewStatus = (status: ReviewStatus) => {
     const selectedEntries = materializeSelectedEntries(session)
     for (const entry of selectedEntries) session.setReviewStatus(entry.rowId, status)
-    setBulkStatusOpen(false)
+  }
+
+  const approveSelectedFilterWarnings = () => {
+    if (deferredFilter !== 'warnings' && deferredFilter !== 'quote-mismatch') return
+    approveFilterWarnings(
+      selectedFilterWarningEntries,
+      deferredFilter === 'warnings' ? 'danger' : 'quote-mismatch'
+    )
+    setApprovedEnglishResidueVersion((version) => version + 1)
   }
 
   const allFiltered =
@@ -1275,8 +1421,10 @@ export function TranslationGrid({
     selection.filter.search === effectiveSearch &&
     selection.filter.exactMatch === deferredExactMatch &&
     selection.filter.startsWith === deferredStartsWith &&
+    (selection.filter.endsWith ?? false) === deferredEndsWith &&
     (selection.filter.matchCase ?? false) === deferredMatchCase &&
     (selection.filter.wholeWord ?? false) === deferredWholeWord &&
+    (selection.filter.allWords ?? false) === deferredAllWords &&
     (selection.filter.searchField ?? 'all') === deferredSearchField &&
     selection.filter.linkNameDescription === deferredLinkNameDescription &&
     selection.filter.referenceTag === deferredReferenceTag &&
@@ -1521,7 +1669,7 @@ export function TranslationGrid({
   const reviewStatus = (entry: TranslationSessionEntry): ReviewStatus =>
     !entry.target.trim() ? 'untranslated' : (entry.reviewStatus ?? 'needs-review')
 
-  const renderReviewStatusControls = (entry: TranslationSessionEntry) => {
+  const renderReviewStatusControls = (entry: TranslationSessionEntry, selected?: ReviewStatus) => {
     const status = reviewStatus(entry)
     const options: Array<{
       value: ReviewStatus
@@ -1561,7 +1709,7 @@ export function TranslationGrid({
     ]
     return (
       <div className="contents">
-        {options.map((option) => {
+        {options.filter(option => !selected || option.value === selected).map((option) => {
           const Icon = option.icon
           return (
             <TranslateActionTooltipButton
@@ -1584,11 +1732,11 @@ export function TranslationGrid({
     )
   }
 
-  const renderGenderControls = (entry: TranslationSessionEntry) => {
+  const renderGenderControls = (entry: TranslationSessionEntry, selected?: GenderVariant) => {
     const variant = selectedGenderVariant(entry)
     return (
       <div className="contents">
-        {(['default', 'female', 'neutral'] as GenderVariant[]).map((item) => {
+        {(['default', 'female', 'neutral'] as GenderVariant[]).filter(item => !selected || item === selected).map((item) => {
           const value =
             item === 'default' || entry.genderVariant === item
               ? entry.target
@@ -1616,10 +1764,8 @@ export function TranslationGrid({
     )
   }
 
-  // Per-row "Translate with AI" chip - opens the modal with similarity examples and the
-  // per-line prompt for that entry. Uses whichever provider is active in Settings.
+  // Per-row translation helpers use whichever AI provider is active in Settings.
   const renderAiButton = (entry: TranslationSessionEntry) => (
-    <>
       <TranslateActionTooltipButton
         tooltip="Ask Gemini"
         onClick={(event) => {
@@ -1630,6 +1776,9 @@ export function TranslationGrid({
       >
         <Sparkles size={13} />
       </TranslateActionTooltipButton>
+  )
+
+  const renderSimilarityButton = (entry: TranslationSessionEntry) => (
       <TranslateActionTooltipButton
         tooltip="Show similarity examples"
         onClick={(event) => {
@@ -1640,7 +1789,6 @@ export function TranslationGrid({
       >
         <BookOpen size={13} />
       </TranslateActionTooltipButton>
-    </>
   )
 
   const renderReviewButton = (entry: TranslationSessionEntry) => (
@@ -1678,6 +1826,60 @@ export function TranslationGrid({
       <History size={12} />
     </TranslateActionTooltipButton>
   )
+
+  const renderApplyTagButton = (entry: TranslationSessionEntry) => extractLarianTags(entry.source).length > 0 ? (
+    <TranslateActionTooltipButton
+      tooltip="Apply next source tag"
+      onClick={(event) => {
+        event.stopPropagation()
+        applyNextSourceTag(entry)
+      }}
+      className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 transition-colors hover:border-amber-500/60 hover:text-amber-400"
+    >
+      <Code2 size={13} />
+    </TranslateActionTooltipButton>
+  ) : null
+
+  const renderRowToolbar = (entry: TranslationSessionEntry) => {
+    const renderers: Record<RowToolbarItemId, React.ReactNode> = {
+      'reveal-in-translate': null,
+      'gender-default': renderGenderControls(entry, 'default'),
+      'gender-female': renderGenderControls(entry, 'female'),
+      'gender-neutral': renderGenderControls(entry, 'neutral'),
+      ai: renderAiButton(entry),
+      similarity: renderSimilarityButton(entry),
+      history: renderHistoryButton(entry),
+      'apply-tag': renderApplyTagButton(entry),
+      'review-note': renderReviewButton(entry),
+      notes: <NotesButton
+        scope={`translate:${session.modName || 'current'}:${session.sourceLang}:${session.targetLang}`}
+        entryKey={entry.uid || entry.rowId}
+        entryLabel={entry.source}
+        legacyScopes={[`translate:${session.storedPath ?? session.inputPath ?? session.modName}:${session.sourceLang}:${session.targetLang}`]}
+      />,
+      'status-untranslated': renderReviewStatusControls(entry, 'untranslated'),
+      'status-not-verified': renderReviewStatusControls(entry, 'not-verified'),
+      'status-needs-review': renderReviewStatusControls(entry, 'needs-review'),
+      'status-verified': renderReviewStatusControls(entry, 'verified')
+    }
+    const section = (id: RowToolbarItemId) => id.startsWith('gender-')
+      ? 'gender'
+      : id.startsWith('status-')
+        ? 'statuses'
+        : 'actions'
+    const rows = toolbarCustomization.row.order
+      .filter(id => !toolbarCustomization.row.hidden.includes(id))
+      .map(id => ({ id, content: renderers[id] }))
+      .filter(item => item.content !== null)
+    return rows.map((item, index) => (
+      <span key={`${entry.rowId}-${item.id}`} className="contents">
+        {index > 0 && section(rows[index - 1].id) !== section(item.id) && (
+          <span className="mx-1 h-4 w-px bg-[#2a2f37]" aria-hidden="true" />
+        )}
+        {item.content}
+      </span>
+    ))
+  }
 
   const aiModal = aiEntry && (
     <AITranslateModal
@@ -2388,29 +2590,88 @@ export function TranslationGrid({
           return null
         if (item.mode === 'warnings') {
           const active = filter === 'warnings'
+          const warningOptions: Array<{ value: WarningSubfilter; label: string }> = [
+            { value: 'all', label: 'All warnings' },
+            { value: 'english-residue', label: 'EN overlap' },
+            { value: 'tag-mismatch', label: 'Tag mismatch' },
+            { value: 'capitalization', label: 'Capitalization' }
+          ]
+          const visibleCount = active ? warningSubfilterCounts[warningSubfilter] : item.count
           return (
-            <button
+            <div
               key={item.mode}
-              type="button"
-              aria-label={`Warnings (${item.count})`}
-              onClick={() => startFilterTransition(() => setFilter('warnings'))}
+              ref={warningFilterRef}
               className={cn(
-                'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-semibold transition-colors',
+                'translation-special-filter relative inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-semibold transition-all',
+                warningFilterOpen && 'z-[1000]',
                 active
                   ? 'border-yellow-400/60 bg-yellow-500/15 text-yellow-300'
                   : 'border-yellow-500/25 text-yellow-400/70 hover:border-yellow-400/50 hover:bg-yellow-500/10 hover:text-yellow-300'
               )}
             >
-              <TriangleAlert size={13} aria-hidden="true" />
-              <span className={cn(
-                'rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums',
-                active
-                  ? 'bg-yellow-400/20 text-yellow-200'
-                  : 'bg-[#181b1f] text-yellow-400/80'
-              )}>
-                {item.count}
-              </span>
-            </button>
+              <button
+                type="button"
+                aria-label={`Warnings (${visibleCount})`}
+                onClick={() => startFilterTransition(() => setFilter('warnings'))}
+                className="inline-flex h-full cursor-pointer items-center gap-1.5 bg-transparent text-[11px] font-semibold outline-none"
+              >
+                <TriangleAlert size={13} aria-hidden="true" />
+                <span className={cn(
+                  'rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums',
+                  active
+                    ? 'bg-yellow-400/20 text-yellow-200'
+                    : 'bg-[#181b1f] text-yellow-400/80'
+                )}>
+                  {visibleCount}
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-label="Choose warning types"
+                aria-haspopup="menu"
+                aria-expanded={warningFilterOpen}
+                onClick={() => setWarningFilterOpen((open) => !open)}
+                className="inline-flex h-full cursor-pointer items-center gap-1 bg-transparent text-[11px] font-semibold text-yellow-200 outline-none"
+              >
+                <ChevronDown size={12} aria-hidden="true" />
+              </button>
+              {warningFilterOpen && (
+                <div
+                  role="menu"
+                  className="bulk-status-menu absolute top-[calc(100%+6px)] right-0 z-[1001] w-44 overflow-hidden rounded-lg border border-neutral-600 bg-[#131518] p-1 shadow-2xl"
+                >
+                  {warningOptions.map((option) => {
+                    const selected = warningSubfilter === option.value
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setWarningSubfilter(option.value)
+                          startFilterTransition(() => setFilter('warnings'))
+                          setWarningFilterOpen(false)
+                        }}
+                        className={cn(
+                          'translation-special-filter-option flex w-full cursor-pointer items-center justify-between rounded-md px-2.5 py-2 text-left text-xs font-medium transition-colors',
+                          selected
+                            ? 'is-selected bg-amber-400/10 text-amber-400 hover:bg-amber-400/10 hover:text-amber-400'
+                            : 'text-neutral-300 hover:bg-neutral-800'
+                        )}
+                      >
+                        <span>{option.label}</span>
+                        <span className="ml-3 flex shrink-0 items-center gap-1.5">
+                          <span className="font-mono text-[10px] tabular-nums text-neutral-500">
+                            {warningSubfilterCounts[option.value]}
+                          </span>
+                          {selected && <Check size={12} />}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
           )
         }
         if (item.mode === 'quote-mismatch') {
@@ -2661,6 +2922,132 @@ export function TranslationGrid({
     ],
     []
   )
+  const searchToolbarItems: Record<SearchToolbarItemId, React.ReactNode> = {
+    match: (
+      <SearchToolbarToggle
+        active={exactMatch || allWords}
+        tooltip={allWords ? 'Unordered match' : 'Exact match'}
+        onClick={() => startFilterTransition(() => {
+          if (exactMatch) {
+            setExactMatch(false)
+            setAllWords(true)
+            setStartsWith(false)
+            setEndsWith(false)
+          } else if (allWords) {
+            setAllWords(false)
+          } else {
+            setExactMatch(true)
+            setAllWords(false)
+            setStartsWith(false)
+            setEndsWith(false)
+          }
+        })}
+      >
+        {allWords ? <EqualApproximately size={15} /> : <Equal size={15} />}
+      </SearchToolbarToggle>
+    ),
+    'starts-ends': (
+      <SearchToolbarToggle
+        active={startsWith || endsWith}
+        tooltip={endsWith ? 'Ends with' : 'Starts with'}
+        onClick={() => startFilterTransition(() => {
+          if (startsWith) {
+            setStartsWith(false)
+            setEndsWith(true)
+            setExactMatch(false)
+            setAllWords(false)
+          } else if (endsWith) {
+            setEndsWith(false)
+          } else {
+            setStartsWith(true)
+            setEndsWith(false)
+            setExactMatch(false)
+            setAllWords(false)
+          }
+        })}
+      >
+        {endsWith ? <ArrowLeftToLine size={14} /> : <ArrowRightToLine size={14} />}
+      </SearchToolbarToggle>
+    ),
+    repeat: (
+      <SearchToolbarToggle
+        active={sortMode !== 'default'}
+        tooltip={sortMode === 'most-repeated' ? 'Most repeated first' : sortMode === 'least-repeated' ? 'Least repeated first' : 'Repeated strings'}
+        onClick={() => {
+          const nextMode = sortMode === 'default' ? 'most-repeated' : sortMode === 'most-repeated' ? 'least-repeated' : 'default'
+          startFilterTransition(() => {
+            setSortMode(nextMode)
+            if (nextMode !== 'default') {
+              setLengthSortMode('default')
+              setEdgeSpaceSortMode('default')
+            }
+          })
+        }}
+      >
+        {sortMode === 'most-repeated' ? <ArrowDownAZ size={14} /> : sortMode === 'least-repeated' ? <ArrowUpAZ size={14} /> : <ArrowDownUp size={14} />}
+      </SearchToolbarToggle>
+    ),
+    length: (
+      <SearchToolbarToggle
+        active={lengthSortMode !== 'default'}
+        tooltip={lengthSortMode === 'shortest' ? 'Shortest strings first' : lengthSortMode === 'longest' ? 'Longest strings first' : 'String length'}
+        onClick={() => {
+          const nextMode = lengthSortMode === 'default' ? 'shortest' : lengthSortMode === 'shortest' ? 'longest' : 'default'
+          startFilterTransition(() => {
+            setLengthSortMode(nextMode)
+            if (nextMode !== 'default') {
+              setSortMode('default')
+              setEdgeSpaceSortMode('default')
+            }
+          })
+        }}
+      >
+        {lengthSortMode === 'shortest' ? <ArrowDownNarrowWide size={14} /> : lengthSortMode === 'longest' ? <ArrowUpWideNarrow size={14} /> : <ArrowDownWideNarrow size={14} />}
+      </SearchToolbarToggle>
+    ),
+    'edge-spaces': (
+      <SearchToolbarToggle
+        active={edgeSpaceSortMode !== 'default'}
+        tooltip={edgeSpaceSortMode === 'fewest' ? 'Fewest edge spaces' : edgeSpaceSortMode === 'most' ? 'Most edge spaces' : 'Edge spaces'}
+        onClick={() => {
+          const nextMode = edgeSpaceSortMode === 'default' ? 'fewest' : edgeSpaceSortMode === 'fewest' ? 'most' : 'default'
+          startFilterTransition(() => {
+            setEdgeSpaceSortMode(nextMode)
+            if (nextMode !== 'default') {
+              setSortMode('default')
+              setLengthSortMode('default')
+            }
+          })
+        }}
+      >
+        <SquareDashed size={14} />
+      </SearchToolbarToggle>
+    ),
+    'content-id': (
+      <SearchToolbarToggle active={showId} tooltip={showId ? 'Hide content ID' : 'Show content ID'} onClick={handleContentIdClick}>
+        <Hash size={14} />
+      </SearchToolbarToggle>
+    ),
+    highlight: (
+      <SearchToolbarToggle
+        active={searchMatchDisplayMode !== 'off'}
+        tooltip={searchMatchDisplayMode === 'underline' ? 'Underline matches' : searchMatchDisplayMode === 'select' ? 'Select matches' : 'Highlighting off'}
+        onClick={() => setSearchMatchDisplayMode(mode => mode === 'underline' ? 'select' : mode === 'select' ? 'off' : 'underline')}
+      >
+        <Highlighter size={14} />
+      </SearchToolbarToggle>
+    ),
+    suggestions: hasAvailableSuggestions ? (
+      <SearchToolbarToggle active={showTranslationSuggestions} tooltip="Show suggestions" onClick={() => handleSuggestionsToggle(!showTranslationSuggestions)}>
+        <Sparkles size={14} className={translationSuggestionsLoading ? 'animate-pulse' : ''} />
+      </SearchToolbarToggle>
+    ) : null,
+    replace: (
+      <SearchToolbarToggle active={replaceOpen} tooltip="Find & replace" onClick={toggleFindReplace}>
+        <Replace size={14} />
+      </SearchToolbarToggle>
+    )
+  }
   const searchBar = (
     <div className="translation-search-bar flex min-w-0 shrink-0 flex-col gap-1 overflow-visible border-b border-[#1f2329] bg-[#0c0d0f] px-5 py-1">
       <div className="translation-search-controls relative z-40 flex min-w-0 flex-wrap items-center gap-3 overflow-visible">
@@ -2680,157 +3067,9 @@ export function TranslationGrid({
         />
 
         <div className="inline-flex h-8 w-fit max-w-full shrink-0 items-center gap-1 rounded-md border border-[#1f2329] bg-[#131518] px-1.5">
-          <SearchToolbarToggle
-            active={exactMatch}
-            tooltip="Exact match"
-            onClick={() => startFilterTransition(() => setExactMatch(!exactMatch))}
-          >
-            <Equal size={15} />
-          </SearchToolbarToggle>
-          <SearchToolbarToggle
-            active={startsWith}
-            tooltip="Starts with"
-            onClick={() => startFilterTransition(() => setStartsWith(!startsWith))}
-          >
-            <ArrowRightToLine size={14} />
-          </SearchToolbarToggle>
-          <SearchToolbarToggle
-            active={sortMode !== 'default'}
-            tooltip={
-              sortMode === 'most-repeated'
-                ? 'Most repeated first'
-                : sortMode === 'least-repeated'
-                  ? 'Least repeated first'
-                  : 'Repeated strings'
-            }
-            onClick={() =>
-              (() => {
-                const nextMode =
-                  sortMode === 'default'
-                    ? 'most-repeated'
-                    : sortMode === 'most-repeated'
-                      ? 'least-repeated'
-                      : 'default'
-                startFilterTransition(() => {
-                  setSortMode(nextMode)
-                  if (nextMode !== 'default') {
-                    setLengthSortMode('default')
-                    setEdgeSpaceSortMode('default')
-                  }
-                })
-              })()
-            }
-          >
-            {sortMode === 'most-repeated' ? (
-              <ArrowDownAZ size={14} />
-            ) : sortMode === 'least-repeated' ? (
-              <ArrowUpAZ size={14} />
-            ) : (
-              <ArrowDownUp size={14} />
-            )}
-          </SearchToolbarToggle>
-          <SearchToolbarToggle
-            active={lengthSortMode !== 'default'}
-            tooltip={
-              lengthSortMode === 'shortest'
-                ? 'Shortest strings first'
-                : lengthSortMode === 'longest'
-                  ? 'Longest strings first'
-                  : 'String length'
-            }
-            onClick={() =>
-              (() => {
-                const nextMode =
-                  lengthSortMode === 'default'
-                    ? 'shortest'
-                    : lengthSortMode === 'shortest'
-                      ? 'longest'
-                      : 'default'
-                startFilterTransition(() => {
-                  setLengthSortMode(nextMode)
-                  if (nextMode !== 'default') {
-                    setSortMode('default')
-                    setEdgeSpaceSortMode('default')
-                  }
-                })
-              })()
-            }
-          >
-            {lengthSortMode === 'shortest' ? (
-              <ArrowDownNarrowWide size={14} />
-            ) : lengthSortMode === 'longest' ? (
-              <ArrowUpWideNarrow size={14} />
-            ) : (
-              <ArrowDownWideNarrow size={14} />
-            )}
-          </SearchToolbarToggle>
-          <SearchToolbarToggle
-            active={edgeSpaceSortMode !== 'default'}
-            tooltip={
-              edgeSpaceSortMode === 'fewest'
-                ? 'Fewest edge spaces'
-                : edgeSpaceSortMode === 'most'
-                  ? 'Most edge spaces'
-                  : 'Edge spaces'
-            }
-            onClick={() =>
-              (() => {
-                const nextMode =
-                  edgeSpaceSortMode === 'default'
-                    ? 'fewest'
-                    : edgeSpaceSortMode === 'fewest'
-                      ? 'most'
-                      : 'default'
-                startFilterTransition(() => {
-                  setEdgeSpaceSortMode(nextMode)
-                  if (nextMode !== 'default') {
-                    setSortMode('default')
-                    setLengthSortMode('default')
-                  }
-                })
-              })()
-            }
-          >
-            <SquareDashed size={14} />
-          </SearchToolbarToggle>
-          <SearchToolbarToggle
-            active={showId}
-            tooltip={showId ? 'Hide content ID' : 'Show content ID'}
-            onClick={handleContentIdClick}
-          >
-            <Hash size={14} />
-          </SearchToolbarToggle>
-          <SearchToolbarToggle
-            active={searchMatchDisplayMode !== 'off'}
-            tooltip={
-              searchMatchDisplayMode === 'underline'
-                ? 'Underline matches'
-                : searchMatchDisplayMode === 'select'
-                  ? 'Select matches'
-                  : 'Highlighting off'
-            }
-            onClick={() =>
-              setSearchMatchDisplayMode((mode) =>
-                mode === 'underline' ? 'select' : mode === 'select' ? 'off' : 'underline'
-              )
-            }
-          >
-            <Highlighter size={14} />
-          </SearchToolbarToggle>
-          {hasAvailableSuggestions && <SearchToolbarToggle
-            active={showTranslationSuggestions}
-            tooltip="Show suggestions"
-            onClick={() => handleSuggestionsToggle(!showTranslationSuggestions)}
-          >
-            <Sparkles size={14} className={translationSuggestionsLoading ? 'animate-pulse' : ''} />
-          </SearchToolbarToggle>}
-          <SearchToolbarToggle
-            active={replaceOpen}
-            tooltip="Find & replace"
-            onClick={toggleFindReplace}
-          >
-            <Replace size={14} />
-          </SearchToolbarToggle>
+          {toolbarCustomization.search.order.map(id => toolbarCustomization.search.hidden.includes(id)
+            ? null
+            : <span key={id} className="contents">{searchToolbarItems[id]}</span>)}
         </div>
 
         <SearchFilterSelect
@@ -2850,74 +3089,6 @@ export function TranslationGrid({
           options={reviewOptions}
           className="w-36"
         />
-
-        {selectedStats.selectedStrings > 0 && (
-          <div
-            className="relative inline-flex h-8 w-36 shrink-0 cursor-pointer items-center rounded-md border border-amber-500/30 bg-amber-500/5 px-3 text-xs font-semibold text-amber-200"
-            onClick={() => setBulkStatusOpen((open) => !open)}
-          >
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation()
-                setBulkStatusOpen((open) => !open)
-              }}
-              aria-haspopup="menu"
-              aria-expanded={bulkStatusOpen}
-              className="flex w-full cursor-pointer items-center justify-between gap-2 bg-transparent text-left text-xs font-semibold text-amber-200 outline-none hover:text-amber-100"
-            >
-              <span className="truncate">Change status</span>
-              <span className="shrink-0 text-neutral-500">
-                <ChevronDown size={16} />
-              </span>
-            </button>
-            {bulkStatusOpen && (
-              <div
-                role="menu"
-                onClick={(event) => event.stopPropagation()}
-                className="bulk-status-menu absolute top-[calc(100%+6px)] left-0 z-50 w-36 min-w-36 overflow-hidden rounded-lg border border-neutral-600 bg-[#131518] p-1 shadow-2xl"
-              >
-                {[
-                  {
-                    value: 'verified' as ReviewStatus,
-                    label: 'Verified',
-                    icon: CircleCheck,
-                    color: 'text-emerald-400'
-                  },
-                  {
-                    value: 'not-verified' as ReviewStatus,
-                    label: 'Not verified',
-                    icon: CircleX,
-                    color: 'text-red-400'
-                  },
-                  {
-                    value: 'needs-review' as ReviewStatus,
-                    label: 'Needs review',
-                    icon: CircleAlert,
-                    color: 'text-yellow-400'
-                  }
-                ].map((option) => {
-                  const Icon = option.icon
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => applyBulkReviewStatus(option.value)}
-                      className={cn(
-                        'bulk-status-option flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-xs transition-colors hover:bg-neutral-800',
-                        option.color
-                      )}
-                    >
-                      <Icon size={14} />
-                      {option.label}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-        )}
 
         <SearchToolbarToggle
           active={false}
@@ -3115,12 +3286,22 @@ export function TranslationGrid({
     </div>
   )
 
+  const selectionActionsContent = selectionActions?.({
+    currentFilterWarningCount: selectedFilterWarningEntries.length,
+    currentFilterWarningCategory: deferredFilter === 'quote-mismatch'
+      ? 'quote-mismatch'
+      : deferredFilter === 'warnings'
+        ? 'danger'
+        : null,
+    onApproveCurrentFilterWarnings: approveSelectedFilterWarnings,
+    onChangeSelectedReviewStatus: applyBulkReviewStatus
+  })
   const statusTabsPortal = statusTabsTarget ? createPortal(statusTabs, statusTabsTarget) : null
   if (viewMode === 'side') {
     return (
       <div className="flex h-full min-h-0 min-w-0 flex-col overflow-x-hidden">
         {searchBar}
-        {selectionActions}
+        {selectionActionsContent}
         {statusTabsPortal}
 
         <div
@@ -3179,6 +3360,11 @@ export function TranslationGrid({
               const linkedReferences = deferredLinkNameDescription
                 ? getReferenceLinks(entry.source)
                 : []
+              const highlightQuery = highlightEnglishResidue
+                ? getUntranslatedEnglishWords(entry).join(' ')
+                : effectiveSearch
+              const highlightAllWords = highlightEnglishResidue || deferredAllWords
+              const highlightMode = highlightEnglishResidue ? 'warning' as const : searchMatchDisplayMode
               const globalIndex = (currentPage - 1) * pageSize + virtualItem.index
 
               return (
@@ -3226,8 +3412,10 @@ export function TranslationGrid({
                       <div className="translation-source-text min-w-0 flex-1 wrap-break-word text-[13px] leading-[1.6] text-neutral-200 whitespace-pre-wrap">
                         {entry.source ? (
                           renderSource(entry.source, {
-                            highlightQuery: effectiveSearch,
-                            searchHighlight: searchMatchDisplayMode,
+                            highlightQuery,
+                            highlightAllWords,
+                            highlightWholeWords: highlightEnglishResidue,
+                            searchHighlight: highlightMode,
                             termGlossary,
                             whitespaceHighlight: true
                           })
@@ -3309,8 +3497,10 @@ export function TranslationGrid({
                           end: event.currentTarget.selectionEnd
                         })
                       }
-                      highlightQuery={effectiveSearch}
-                      searchHighlight={searchMatchDisplayMode}
+                      highlightQuery={highlightQuery}
+                      highlightAllWords={highlightAllWords}
+                      highlightWholeWords={highlightEnglishResidue}
+                      searchHighlight={highlightMode}
                       onFocus={() => setEditingRowId(entry.rowId)}
                       onBlur={(event) => {
                         updateGenderValue(entry, event.target.value)
@@ -3332,25 +3522,7 @@ export function TranslationGrid({
                           })}
                         </span>
                       )}
-                      {renderGenderControls(entry)}
-                      <span className="mx-1 h-4 w-px bg-[#2a2f37]" aria-hidden="true" />
-                      {renderAiButton(entry)}
-                      {renderHistoryButton(entry)}
-                      {extractLarianTags(entry.source).length > 0 && (
-                        <TranslateActionTooltipButton
-                          tooltip="Apply next source tag"
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            applyNextSourceTag(entry)
-                          }}
-                          className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 transition-colors hover:border-amber-500/60 hover:text-amber-400"
-                        >
-                          <Code2 size={13} />
-                        </TranslateActionTooltipButton>
-                      )}
-                      {renderReviewButton(entry)}
-                      <span className="mx-1 h-4 w-px bg-[#2a2f37]" aria-hidden="true" />
-                      {renderReviewStatusControls(entry)}
+                      {renderRowToolbar(entry)}
                       <div className="pointer-events-none flex flex-1 items-center gap-1.5 opacity-0 transition-opacity duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100"></div>
                     </div>
                   </div>
@@ -3372,7 +3544,7 @@ export function TranslationGrid({
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col overflow-x-hidden">
       {searchBar}
-      {selectionActions}
+      {selectionActionsContent}
       {statusTabsPortal}
 
       <div className="flex shrink-0 select-none items-center gap-2 border-b border-[#1f2329] bg-[#0f1114] px-7 py-2">
@@ -3420,6 +3592,11 @@ export function TranslationGrid({
             const linkedReferences = deferredLinkNameDescription
               ? getReferenceLinks(entry.source)
               : []
+            const highlightQuery = highlightEnglishResidue
+              ? getUntranslatedEnglishWords(entry).join(' ')
+              : effectiveSearch
+            const highlightAllWords = highlightEnglishResidue || deferredAllWords
+            const highlightMode = highlightEnglishResidue ? 'warning' as const : searchMatchDisplayMode
             const globalIndex = (currentPage - 1) * pageSize + virtualItem.index
 
             return (
@@ -3550,8 +3727,10 @@ export function TranslationGrid({
                         <div className="translation-source-text min-w-0 flex-1 wrap-break-word text-[14px] leading-[1.65] text-neutral-200 whitespace-pre-wrap">
                           {entry.source ? (
                             renderSource(entry.source, {
-                              highlightQuery: effectiveSearch,
-                              searchHighlight: searchMatchDisplayMode,
+                              highlightQuery,
+                              highlightAllWords,
+                              highlightWholeWords: highlightEnglishResidue,
+                              searchHighlight: highlightMode,
                               termGlossary,
                               whitespaceHighlight: true
                             })
@@ -3595,25 +3774,7 @@ export function TranslationGrid({
                             })}
                           </span>
                         )}
-                        {renderGenderControls(entry)}
-                        <span className="mx-1 h-4 w-px bg-[#2a2f37]" aria-hidden="true" />
-                        {renderAiButton(entry)}
-                        {renderHistoryButton(entry)}
-                        {extractLarianTags(entry.source).length > 0 && (
-                          <TranslateActionTooltipButton
-                            tooltip="Apply next source tag"
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              applyNextSourceTag(entry)
-                            }}
-                            className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 transition-colors hover:border-amber-500/60 hover:text-amber-400"
-                          >
-                            <Code2 size={13} />
-                          </TranslateActionTooltipButton>
-                        )}
-                        {renderReviewButton(entry)}
-                        <span className="mx-1 h-4 w-px bg-[#2a2f37]" aria-hidden="true" />
-                        {renderReviewStatusControls(entry)}
+                        {renderRowToolbar(entry)}
                         <div className="pointer-events-none flex flex-1 items-center gap-1.5 opacity-0 transition-opacity duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
                           <button
                             type="button"
@@ -3636,8 +3797,10 @@ export function TranslationGrid({
                             end: event.currentTarget.selectionEnd
                           })
                         }
-                        highlightQuery={effectiveSearch}
-                        searchHighlight={searchMatchDisplayMode}
+                        highlightQuery={highlightQuery}
+                        highlightAllWords={highlightAllWords}
+                        highlightWholeWords={highlightEnglishResidue}
+                        searchHighlight={highlightMode}
                         onFocus={() => setEditingRowId(entry.rowId)}
                         onBlur={(event) => {
                           updateGenderValue(entry, event.target.value)

@@ -8,7 +8,9 @@ interface HighlightedTextareaProps
   containerClassName?: string
   overlayClassName?: string
   highlightQuery?: string
-  searchHighlight?: 'underline' | 'select' | 'off'
+  highlightAllWords?: boolean
+  highlightWholeWords?: boolean
+  searchHighlight?: 'underline' | 'select' | 'warning' | 'off'
   autoGrow?: boolean
   focusRing?: boolean
   disableOverlay?: boolean
@@ -25,6 +27,8 @@ export const HighlightedTextarea = forwardRef<HTMLTextAreaElement, HighlightedTe
       containerClassName,
       overlayClassName,
       highlightQuery,
+      highlightAllWords,
+      highlightWholeWords,
       searchHighlight,
       autoGrow = false,
       focusRing = true,
@@ -85,6 +89,8 @@ export const HighlightedTextarea = forwardRef<HTMLTextAreaElement, HighlightedTe
             renderSource(draft, {
               variant: 'editor',
               highlightQuery,
+              highlightAllWords,
+              highlightWholeWords,
               searchHighlight,
               whitespaceHighlight: true
             })

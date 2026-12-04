@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
 import { AppTooltip } from '@/components/shared/AppTooltip'
+import { NotesButton } from '@/components/shared/NotesButton'
 import { useTranslationSession } from '@/context/TranslationSession'
 
 type AppRegionStyle = React.CSSProperties & { WebkitAppRegion?: string }
@@ -105,6 +106,7 @@ export function TitleBar({ navigationDockHidden, onToggleNavigationDock }: { nav
               : <SquarePaddingBottom size={16} strokeWidth={1.7} />}
           </button>
         </AppTooltip>
+        <NotesButton scope="global" entryKey="workspace" globalNotes />
       </div>
 
       <div style={DRAG} className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2">

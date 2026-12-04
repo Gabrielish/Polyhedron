@@ -1,24 +1,43 @@
 import {
   BarChart2,
+  ArrowDownUp,
+  ArrowDownWideNarrow,
+  ArrowRightToLine,
   Bug,
   Check,
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  CircleX,
+  Code2,
   CircleArrowDown,
   CircleArrowUp,
   Cloud,
   Copy,
   Download,
   FileText,
+  Flag,
+  Eye,
   FolderOpen,
+  Hash,
+  Highlighter,
+  BookOpen,
+  Equal,
+  History,
   LoaderCircle,
   LogIn,
   LogOut,
   Mail,
   Monitor,
+  NotebookPen,
   Palette,
   RefreshCw,
+  Replace,
   Save,
   Settings,
+  SlidersHorizontal,
   Sparkles,
+  SquareDashed,
   Trash2,
   UserRound,
   X
@@ -47,6 +66,17 @@ import { i18n } from '@/i18n'
 import { getLocalizedErrorMessage } from '@/i18n/errors'
 import { defaultLanguage, isSupportedLanguage, languageLabels, supportedLanguages } from '@/i18n/languages'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
+import {
+  DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION,
+  ROW_TOOLBAR_ITEMS,
+  SEARCH_TOOLBAR_ITEMS,
+  readTranslateToolbarCustomization,
+  saveTranslateToolbarCustomization,
+  subscribeToTranslateToolbarCustomization,
+  type RowToolbarItemId,
+  type SearchToolbarItemId,
+  type ToolbarListPreference
+} from '@/features/translate/utils/toolbarCustomization'
 import type { ConfigKey } from '@/types'
 import type { UpdateState } from '../../../preload/api-types'
 
@@ -136,6 +166,173 @@ function SettingsCard({ title, children, className = '', bodyClassName = '' }: {
         <h2 className="text-sm font-medium text-neutral-200">{title}</h2>
       </div>
       <div className={`flex-1 p-6 ${bodyClassName}`}>{children}</div>
+    </div>
+  )
+}
+
+function ToolbarPreferenceList<Id extends string>({
+  items,
+  preference,
+  onChange,
+  kind
+}: {
+  items: readonly { id: Id; label: string }[]
+  preference: ToolbarListPreference<Id>
+  onChange: (preference: ToolbarListPreference<Id>) => void
+  kind: 'search' | 'row'
+}): React.JSX.Element {
+  const itemById = new Map(items.map(item => [item.id, item]))
+  const [dragging, setDragging] = useState<Id | null>(null)
+  const [dropTarget, setDropTarget] = useState<{ id: Id; side: 'before' | 'after' } | null>(null)
+  const icons: Record<string, React.ReactNode> = {
+    match: <Equal size={15} />, 'starts-ends': <ArrowRightToLine size={14} />, repeat: <ArrowDownUp size={14} />,
+    length: <ArrowDownWideNarrow size={14} />, 'edge-spaces': <SquareDashed size={14} />, 'content-id': <Hash size={14} />,
+    highlight: <Highlighter size={15} />, suggestions: <Sparkles size={15} />, replace: <Replace size={15} />,
+    'gender-default': <Check size={12} />, 'gender-female': <Check size={12} />, 'gender-neutral': <Check size={12} />,
+    ai: <Sparkles size={15} />, similarity: <BookOpen size={15} />, history: <History size={15} />,
+    'apply-tag': <Code2 size={15} />, 'review-note': <Flag size={15} />,
+    'reveal-in-translate': <Eye size={15} />,
+    notes: <NotebookPen size={15} />,
+    'status-untranslated': <CircleDashed size={15} />, 'status-not-verified': <CircleX size={15} />,
+    'status-needs-review': <CircleAlert size={15} />, 'status-verified': <CircleCheck size={15} />
+  }
+  const toggle = (id: Id) => {
+    const hidden = preference.hidden.includes(id)
+    onChange({ ...preference, hidden: hidden ? preference.hidden.filter(item => item !== id) : [...preference.hidden, id] })
+  }
+  const move = (from: Id, to: Id, side: 'before' | 'after') => {
+    if (from === to) return
+    const order = preference.order.filter(id => id !== from)
+    const targetIndex = order.indexOf(to)
+    if (targetIndex < 0) return
+    order.splice(targetIndex + (side === 'after' ? 1 : 0), 0, from)
+    onChange({ ...preference, order })
+  }
+  const section = (id: Id) => typeof id === 'string' && id.startsWith('gender-')
+    ? 'gender'
+    : typeof id === 'string' && id.startsWith('status-')
+      ? 'statuses'
+      : 'actions'
+  const controlClass = (id: Id) => {
+    const key = String(id)
+    if (kind === 'search') return 'h-8 w-8 rounded-md border-0 bg-transparent text-neutral-500 hover:bg-transparent hover:text-amber-400'
+    if (key.startsWith('gender-')) {
+      return key === 'gender-default'
+        ? 'h-[19px] rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 text-[9px] uppercase text-emerald-300'
+        : 'h-[19px] rounded-full border border-[#30343a] bg-transparent px-1.5 text-[9px] uppercase text-neutral-600'
+    }
+    if (key === 'status-untranslated') return 'h-6 w-6 rounded-full border border-neutral-500/30 bg-transparent text-neutral-400/70'
+    if (key === 'status-not-verified') return 'h-6 w-6 rounded-full border border-red-500/25 bg-transparent text-red-400/70'
+    if (key === 'status-needs-review') return 'h-6 w-6 rounded-full border border-yellow-500/25 bg-transparent text-yellow-400/70'
+    if (key === 'status-verified') return 'h-6 w-6 rounded-full border border-emerald-500/25 bg-transparent text-emerald-400/70'
+    return 'h-6 w-6 rounded-full border border-[#1f2329] bg-[#131518] text-neutral-400'
+  }
+  return (
+    <div className={`flex flex-wrap items-center gap-1 rounded-lg border border-neutral-800 bg-[#0f1114] ${kind === 'search' ? 'min-h-10 gap-0 p-1' : 'min-h-10 gap-1.5 px-2 py-1.5'}`}>
+      {preference.order.map((id, index) => {
+        const item = itemById.get(id)
+        if (!item) return null
+        const visible = !preference.hidden.includes(id)
+        const previous = preference.order[index - 1]
+        const markerSide = dropTarget?.id === id && dragging !== id ? dropTarget.side : null
+        return (
+          <div key={id} className="relative inline-flex items-center">
+            {markerSide === 'before' && <span className="pointer-events-none absolute -left-1 top-0 z-10 h-full w-0.5 rounded-full bg-[var(--poly-accent)] shadow-[0_0_8px_var(--poly-accent)]" aria-hidden="true" />}
+            {kind === 'row' && index > 0 && previous && section(previous) !== section(id) && <span className="mx-1 h-4 w-px bg-[#2a2f37]" aria-hidden="true" />}
+            <AppTooltip label={item.label} focusable={false}>
+              <button
+                type="button"
+                aria-label={`${item.label}: ${visible ? 'shown' : 'hidden'}`}
+                aria-pressed={visible}
+                draggable
+                onDragStart={event => { setDragging(id); event.dataTransfer.effectAllowed = 'move' }}
+                onDragEnd={() => { setDragging(null); setDropTarget(null) }}
+                onDragOver={event => {
+                  event.preventDefault()
+                  if (!dragging || dragging === id) return
+                  const rect = event.currentTarget.getBoundingClientRect()
+                  setDropTarget({ id, side: event.clientX < rect.left + rect.width / 2 ? 'before' : 'after' })
+                }}
+                onDrop={event => {
+                  event.preventDefault()
+                  if (dragging && dropTarget?.id === id) move(dragging, id, dropTarget.side)
+                  setDragging(null)
+                  setDropTarget(null)
+                }}
+                onClick={() => toggle(id)}
+                className={`inline-flex shrink-0 cursor-grab items-center justify-center gap-1 transition-colors active:cursor-grabbing ${controlClass(id)} ${visible ? '' : 'opacity-30'} ${dragging === id ? 'opacity-20' : ''}`}
+              >
+                {icons[id]}
+                {kind === 'row' && id.startsWith('gender-') && <span>{id === 'gender-default' ? 'default' : id.slice(7)}</span>}
+              </button>
+            </AppTooltip>
+            {markerSide === 'after' && <span className="pointer-events-none absolute -right-1 top-0 z-10 h-full w-0.5 rounded-full bg-[var(--poly-accent)] shadow-[0_0_8px_var(--poly-accent)]" aria-hidden="true" />}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function TranslateToolbarCustomizationCard(): React.JSX.Element {
+  const [customization, setCustomization] = useState(readTranslateToolbarCustomization)
+  useEffect(() => subscribeToTranslateToolbarCustomization(() => {
+    setCustomization(readTranslateToolbarCustomization())
+  }), [])
+
+  const updateSearch = (search: ToolbarListPreference<SearchToolbarItemId>) => {
+    const next = { ...customization, search }
+    setCustomization(next)
+    saveTranslateToolbarCustomization(next)
+  }
+  const updateRow = (row: ToolbarListPreference<RowToolbarItemId>) => {
+    const next = { ...customization, row }
+    setCustomization(next)
+    saveTranslateToolbarCustomization(next)
+  }
+  const reset = () => {
+    setCustomization(DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION)
+    saveTranslateToolbarCustomization(DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION)
+  }
+
+  return (
+    <div className="mt-6 border-t border-[#1f2329] pt-5">
+      <div className="mb-4 flex items-start justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <SlidersHorizontal size={18} className="mt-0.5 shrink-0 text-amber-400" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-neutral-200">Translate toolbar customization</p>
+            <p className="mt-1 text-xs text-neutral-500">Drag to reorder. Click to show or hide. Hover for details.</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={reset}
+          className="shrink-0 rounded-md border border-neutral-700 bg-[#0f1114] px-2.5 py-1.5 text-[11px] font-medium text-neutral-300 transition-colors hover:border-neutral-500 hover:bg-neutral-800"
+        >
+          Reset
+        </button>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div className="min-w-0">
+          <p className="mb-2 text-xs font-semibold text-neutral-300">Search toolbar</p>
+          <ToolbarPreferenceList
+            items={SEARCH_TOOLBAR_ITEMS}
+            preference={customization.search}
+            onChange={updateSearch}
+            kind="search"
+          />
+        </div>
+        <div className="min-w-0">
+          <p className="mb-2 text-xs font-semibold text-neutral-300">Translation row controls</p>
+          <ToolbarPreferenceList
+            items={ROW_TOOLBAR_ITEMS}
+            preference={customization.row}
+            onChange={updateRow}
+            kind="row"
+          />
+        </div>
+      </div>
     </div>
   )
 }
@@ -272,6 +469,10 @@ export function SettingsPage(): React.JSX.Element {
   }
 
   const handleInstallForceUpdate = async () => {
+    if (isMacOS) {
+      await handleOpenLatestRelease()
+      return
+    }
     try {
       await window.api.update.installForceUpdate()
     } catch (error) {
@@ -361,7 +562,7 @@ export function SettingsPage(): React.JSX.Element {
                     <AppTooltip label="What's new" placement="top" focusable={false}>
                       <button
                         type="button"
-                        aria-label={`What's new in v${appVersion || '1.0.2'}`}
+                        aria-label={`What's new in v${appVersion || '1.0.3'}`}
                         onClick={onOpenWhatsNew}
                         className="cursor-pointer text-neutral-300 transition-colors hover:text-neutral-100 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--poly-accent)]"
                       >
@@ -376,14 +577,15 @@ export function SettingsPage(): React.JSX.Element {
                   type="button"
                   onClick={() => {
                     if (updateState?.status === 'downloaded') void handleInstallUpdate()
+                    else if (updateState?.status === 'force-downloaded') void handleInstallForceUpdate()
                     else if (isMacOS && updateState?.status === 'available') void handleOpenLatestRelease()
                     else if (!checkingForUpdates && updateState?.status !== 'downloading') void handleCheckForUpdates()
                   }}
                   disabled={checkingForUpdates || updateState?.status === 'checking' || updateState?.status === 'downloading' || (updateState?.status === 'available' && !isMacOS)}
-                  className={`relative isolate inline-flex h-9 min-w-40 items-center ${updateState?.status === 'downloading' || (updateState?.status === 'available' && !isMacOS) ? 'justify-start' : 'justify-center'} gap-2 overflow-hidden rounded-md border border-neutral-700 bg-neutral-900 px-3 text-xs font-medium text-neutral-100 transition-colors disabled:cursor-wait ${updateState?.status === 'downloaded' ? 'settings-update-restart-button' : ''}`}
+                  className={`relative isolate inline-flex h-9 min-w-40 items-center ${updateState?.status === 'downloading' || (updateState?.status === 'available' && !isMacOS) ? 'justify-start' : 'justify-center'} gap-2 overflow-hidden rounded-md border border-neutral-700 bg-neutral-900 px-3 text-xs font-medium text-neutral-100 transition-colors disabled:cursor-wait ${updateState?.status === 'downloaded' || updateState?.status === 'force-downloaded' ? 'settings-update-restart-button' : ''}`}
                   style={updateState?.status === 'downloading' || (updateState?.status === 'available' && !isMacOS) ? {
                     background: `linear-gradient(to right, var(--poly-accent) ${updateState.status === 'downloading' ? updateState.percent : 0}%, #17191c ${updateState.status === 'downloading' ? updateState.percent : 0}%)`
-                  } : updateState?.status === 'downloaded' ? {
+                  } : updateState?.status === 'downloaded' || updateState?.status === 'force-downloaded' ? {
                     backgroundColor: 'var(--poly-accent)',
                     borderColor: 'var(--poly-accent)',
                     color: accentForeground
@@ -404,8 +606,9 @@ export function SettingsPage(): React.JSX.Element {
                     </>
                   })()}
                   {updateState?.status === 'downloaded' && <><RefreshCw size={14} /> Restart to update</>}
+                  {updateState?.status === 'force-downloaded' && <><Download size={14} /> Install latest build</>}
                   {isMacOS && updateState?.status === 'available' && <><Download size={14} /> Open latest release</>}
-                  {(!updateState || updateState.status === 'not-available' || updateState.status === 'error' || updateState.status === 'force-downloaded') && <><RefreshCw size={14} /> Check for updates</>}
+                  {(!updateState || updateState.status === 'not-available' || updateState.status === 'error') && <><RefreshCw size={14} /> Check for updates</>}
                 </button>
               </div>
             </div>
@@ -418,7 +621,6 @@ export function SettingsPage(): React.JSX.Element {
               {updateState?.status === 'force-downloaded' && isAdministrator && <AppMessage tone="success" iconClassName="mt-0 self-center" className="app-message-plain border-0 bg-transparent p-0 text-[11px] leading-5">The latest installer is ready. Run it to replace the current build.</AppMessage>}
               {updateState?.status === 'error' && <AppMessage tone="error" iconClassName="mt-0 self-center" className="app-message-plain border-0 bg-transparent p-0 text-[11px] leading-5">{updateState.message}</AppMessage>}
             </div>
-            {updateState?.status === 'force-downloaded' && isAdministrator && <button type="button" onClick={() => void handleInstallForceUpdate()} className="accent-solid-button inline-flex w-fit items-center gap-2 rounded-md px-4 py-2 text-sm font-semibold text-white"><Download size={15} /> Install latest build</button>}
           </div>
         </SettingsCard>
 
@@ -601,6 +803,7 @@ export function SettingsPage(): React.JSX.Element {
             </div>
             </div>
           </div>
+          <TranslateToolbarCustomizationCard />
         </SettingsCard>
 
         <SettingsCard title={t('sections.interface')}>
@@ -831,7 +1034,7 @@ export function SettingsPage(): React.JSX.Element {
             <div className="flex items-start justify-between border-b border-[#2b2e36] px-4 py-3.5">
               <div className="flex items-center gap-2 text-sm font-semibold text-neutral-100">
                 <Download size={17} className="text-amber-300" />
-                <span id="force-update-confirm-title">Force update</span>
+                <span id="force-update-confirm-title">{isMacOS ? 'Latest release' : 'Force update'}</span>
               </div>
               <button
                 type="button"
@@ -844,7 +1047,7 @@ export function SettingsPage(): React.JSX.Element {
             </div>
             <div className="p-4">
               <p id="force-update-confirm-description" className="m-0 whitespace-nowrap text-[13px] text-neutral-400">
-                Download the latest build from GitHub.
+                {isMacOS ? 'Open the latest release on GitHub.' : 'Download the latest build from GitHub.'}
               </p>
               <div className="mt-4 flex justify-end">
                 <button
@@ -857,7 +1060,7 @@ export function SettingsPage(): React.JSX.Element {
                   className="inline-flex items-center gap-1.5 rounded-md bg-amber-500 px-3 py-2 text-xs font-semibold text-black hover:bg-amber-400 disabled:cursor-wait disabled:opacity-60"
                 >
                   <Download size={13} />
-                  Update now
+                  {isMacOS ? 'Open release' : 'Update now'}
                 </button>
               </div>
             </div>

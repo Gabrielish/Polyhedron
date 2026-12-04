@@ -170,7 +170,12 @@ export function TranslateLoadedScreen({ session }: TranslateLoadedScreenProps): 
           onEntryManualEdit={handleEntryManualEdit}
           termGlossary={termGlossary}
           viewMode={isCompactViewport ? 'stacked' : viewMode}
-          selectionActions={
+          selectionActions={({
+            currentFilterWarningCount,
+            currentFilterWarningCategory,
+            onApproveCurrentFilterWarnings,
+            onChangeSelectedReviewStatus
+          }) => (
             <BatchActionBar
               selectedCount={session.selectedCount}
               batchCompleted={batch.batchCompleted}
@@ -180,11 +185,15 @@ export function TranslateLoadedScreen({ session }: TranslateLoadedScreenProps): 
               onCopySelection={format => { void handleCopySelection(format) }}
               onTranslateAI={() => batch.batchTranslate(aiProvider)}
               aiProviderName={getProviderMeta(aiProvider).name}
+              currentFilterWarningCount={currentFilterWarningCount}
+              currentFilterWarningCategory={currentFilterWarningCategory}
+              onApproveCurrentFilterWarnings={onApproveCurrentFilterWarnings}
+              onChangeSelectedReviewStatus={onChangeSelectedReviewStatus}
               onCancelTranslation={batch.cancelBatch}
               onClearSelection={session.clearSelection}
               isTranslating={batch.isBatchTranslating}
             />
-          }
+          )}
         />
       </div>
 

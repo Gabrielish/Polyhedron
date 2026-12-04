@@ -769,6 +769,7 @@ export interface CloudApi {
       entries: Array<{ id: string; source: string; translation: string }>
     }
     gameDataOverrides?: Record<string, unknown>
+    notes?: Record<string, Array<{ id: string; text: string }>>
   }): Promise<{
     fileName: string
     modifiedTime?: string
@@ -780,6 +781,7 @@ export interface CloudApi {
     stats: { translated: number; total: number; fingerprint: string }
     termGlossary?: Array<{ id: string; source: string; translation: string }>
     gameDataOverrides?: Record<string, unknown>
+    notes?: Record<string, Array<{ id: string; text: string }>>
   }>
   syncStamp(): Promise<string | null>
   status(): Promise<{

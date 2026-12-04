@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.0.3] - 2026-12-04
+
+### Added
+
+- Added Tutorials and Inspiration to Game Data, added Beards to Character Creation, and expanded Alchemy references with category translations, recipe associations, and icons.
+- Added Add/Edit source associations for quest objectives, including multiple description variants.
+- Added global workspace notes in the title bar and Drive sync through the separate `polyhedron-notes.json` file.
+- Added configurable translation row controls across Translate, Dialogue Nodes, and Game Data.
+- Added unordered word matching, warning subfilters, English-overlap highlighting, and a confirmed Remove action for reviewed warnings.
+
+### Improved
+
+- Made translation history more compact and kept Larian tags colored in its source and change values.
+- Improved status and change tracking for notes during Drive synchronization.
+
+## [1.0.2] - 2026-11-25
+
+### Added
+
+- Added Quick Search from selected text, with exact, starts-with, ends-with, and content ID search options.
+- Added Game Data source association, folder management, and context-menu editing and deletion.
+- Added Term Glossary occurrence counts and one-click navigation to matching translations.
+
 ## [1.0.1] - 2026-11-05
 
 ### Added

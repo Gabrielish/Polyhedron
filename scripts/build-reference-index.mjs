@@ -190,6 +190,14 @@ const characterCreationReference = JSON.parse(
   fs.readFileSync(path.join(root, 'resources/reference/BG3 Character Creation.json'), 'utf8')
 )
 entries.push(...characterCreationReference.entries)
+const tutorialReference = JSON.parse(
+  fs.readFileSync(path.join(root, 'resources/reference/BG3 Tutorials.json'), 'utf8')
+)
+entries.push(...tutorialReference.entries)
+const inspirationReference = JSON.parse(
+  fs.readFileSync(path.join(root, 'resources/reference/BG3 Inspiration.json'), 'utf8')
+)
+entries.push(...inspirationReference.entries)
 const unique = [
   ...new Map(
     entries.map((entry) => [

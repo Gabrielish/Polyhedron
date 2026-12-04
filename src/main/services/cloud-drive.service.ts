@@ -24,8 +24,10 @@ const LEGACY_CLOUD_FILE_NAME = 'icosa-workspace.icws'
 const PWA_SYNC_FILE_NAME = 'polyhedron-workspace-sync.json'
 const TERM_GLOSSARY_FILE_NAME = 'polyhedron-term-glossary.json'
 const GAME_DATA_OVERRIDES_FILE_NAME = 'polyhedron-gamedata.json'
+const NOTES_FILE_NAME = 'polyhedron-notes.json'
 
 export type CloudTermGlossaryEntry = { id: string; source: string; translation: string }
+export type CloudUserNote = { id: string; text: string }
 export type CloudAccount = {
   connected: boolean
   displayName?: string
@@ -40,6 +42,11 @@ type CloudTermGlossaryDocument = {
 type CloudGameDataOverridesDocument = {
   version: 1
   overrides: Record<string, unknown>
+  updatedAt: string
+}
+type CloudNotesDocument = {
+  version: 1
+  notes: Record<string, CloudUserNote[]>
   updatedAt: string
 }
 
@@ -520,6 +527,55 @@ async function downloadGameDataOverridesFile(
   return undefined
 }
 
+async function readNotesDocument(drive: drive_v3.Drive): Promise<{ fileId?: string; document: CloudNotesDocument }> {
+  const result = await drive.files.list({
+    q: `name = '${NOTES_FILE_NAME}' and trashed = false`,
+    fields: 'files(id)',
+    spaces: 'drive',
+    pageSize: 1
+  })
+  const fileId = result.data.files?.[0]?.id ?? undefined
+  const empty: CloudNotesDocument = { version: 1, notes: {}, updatedAt: new Date(0).toISOString() }
+  if (!fileId) return { document: empty }
+  try {
+    const response = await drive.files.get({ fileId, alt: 'media' }, { responseType: 'json' })
+    const value = response.data as Partial<CloudNotesDocument>
+    if (value.version !== 1 || !value.notes || typeof value.notes !== 'object' || Array.isArray(value.notes)) {
+      return { fileId, document: empty }
+    }
+    const notes = Object.fromEntries(Object.entries(value.notes).map(([key, entries]) => [
+      key,
+      Array.isArray(entries)
+        ? entries.filter((note): note is CloudUserNote => Boolean(
+          note && typeof note.id === 'string' && typeof note.text === 'string' && note.text.trim()
+        ))
+        : []
+    ]))
+    return { fileId, document: { version: 1, notes, updatedAt: value.updatedAt ?? empty.updatedAt } }
+  } catch {
+    return { fileId, document: empty }
+  }
+}
+
+async function uploadNotesFile(drive: drive_v3.Drive, notes: Record<string, CloudUserNote[]>): Promise<void> {
+  const { fileId, document } = await readNotesDocument(drive)
+  // Merge per-entry notes so uploading from one machine does not discard notes
+  // created for other entries on another machine. Empty arrays are tombstones.
+  for (const [key, entries] of Object.entries(notes)) {
+    if (!key.startsWith('polyhedron.notes:v1:')) continue
+    document.notes[key] = entries.filter((note) => Boolean(
+      note && typeof note.id === 'string' && typeof note.text === 'string' && note.text.trim()
+    ))
+  }
+  document.updatedAt = new Date().toISOString()
+  const media = { mimeType: 'application/json', body: JSON.stringify(document) }
+  if (fileId) await drive.files.update({ fileId, media })
+  else await drive.files.create({
+    requestBody: { name: NOTES_FILE_NAME, mimeType: 'application/json' },
+    media
+  })
+}
+
 function normalizeTermGlossaryKey(key: string): string {
   return key
     .replaceAll('\\', '/')
@@ -672,7 +728,8 @@ function dbModRows(): Array<{ name: string; lastFilePath: string | null }> {
 export async function uploadWorkspaceToDrive(
   sessionKey?: string,
   termGlossary?: { key: string; entries: CloudTermGlossaryEntry[] },
-  gameDataOverrides?: Record<string, unknown>
+  gameDataOverrides?: Record<string, unknown>,
+  notes?: Record<string, CloudUserNote[]>
 ): Promise<{ fileName: string; modifiedTime?: string; stats: WorkspaceTranslationStats }> {
   const auth = await getAuth()
   const drive = google.drive({ version: 'v3', auth })
@@ -710,7 +767,8 @@ export async function uploadWorkspaceToDrive(
     const overridesUpload = gameDataOverrides
       ? uploadGameDataOverridesFile(drive, gameDataOverrides)
       : Promise.resolve()
-    await Promise.all([pwaSyncUpload, glossaryUpload, overridesUpload])
+    const notesUpload = notes ? uploadNotesFile(drive, notes) : Promise.resolve()
+    await Promise.all([pwaSyncUpload, glossaryUpload, overridesUpload, notesUpload])
     return {
       fileName: response.data.name ?? CLOUD_FILE_NAME,
       modifiedTime: response.data.modifiedTime ?? undefined,
@@ -730,6 +788,7 @@ export async function downloadWorkspaceFromDrive(
   stats: WorkspaceTranslationStats
   termGlossary?: CloudTermGlossaryEntry[]
   gameDataOverrides?: Record<string, unknown>
+  notes?: Record<string, CloudUserNote[]>
 }> {
   const auth = await getAuth()
   const drive = google.drive({ version: 'v3', auth })
@@ -755,6 +814,7 @@ export async function downloadWorkspaceFromDrive(
     const syncStats = await applyPwaSyncFromDrive(drive)
     const termGlossary = await downloadTermGlossaryFile(drive, termGlossaryKey)
     const gameDataOverrides = await downloadGameDataOverridesFile(drive)
+    const notesDocument = await readNotesDocument(drive)
     // The archive may have been created on another machine, where the session
     // hash contains a different absolute file path. The sync file is the fast,
     // authoritative source for the confirmation stats. Fall back to the stats
@@ -766,7 +826,8 @@ export async function downloadWorkspaceFromDrive(
         ? { ...syncStats, fingerprint: '' }
         : importedWorkspace.stats,
       termGlossary,
-      gameDataOverrides
+      gameDataOverrides,
+      notes: notesDocument.document.notes
     }
   } finally {
     cleanupTempDir(tempDir)

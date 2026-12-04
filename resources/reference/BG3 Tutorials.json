@@ -1,0 +1,1425 @@
+{
+  "source": "Baldur’s Gate 3 SharedDev UnifiedTutorials.lsx + original English localization strings",
+  "entries": [
+    {
+      "name": "Hiding Advantage",
+      "description": "Attacking enemies while Hiding gives you <LSTag Tooltip=\"Advantage\">Advantage</LSTag> on the <LSTag Tooltip=\"AttackRoll\">attack</LSTag> - which can be essential for a Rogue's <LSTag Type=\"Spell\" Tooltip=\"Target_SneakAttack\">Sneak Attack</LSTag>. You don't need to be behind the target, just Hidden from their view. <br><br><LSTag Type=\"Image\" Info=\"TutorialHide\"/> [IE_ToggleSneak] Toggle Hide",
+      "category": "Tutorial",
+      "id": "5bcdad00-4677-4e9e-a99d-77b29b02b95b",
+      "sourceUid": "h4a6d05e8gbc65g4fd6g9a4cg2d18a0bacb9d",
+      "sourceName": "Hidden (Attack Advantage)",
+      "descriptionSourceName": "Attacking enemies while Hiding gives you <LSTag Tooltip=\"Advantage\">Advantage</LSTag> on the <LSTag Tooltip=\"AttackRoll\">attack</LSTag> - which can be essential for a Rogue's <LSTag Type=\"Spell\" Tooltip=\"Target_SneakAttack\">Sneak Attack</LSTag>. You don't need to be behind the target, just Hidden from their view. <br><br><LSTag Type=\"Image\" Info=\"TutorialHide\"/> [IE_ToggleSneak] Toggle Hide",
+      "section": "Combat"
+    },
+    {
+      "name": "Selecting an Attack",
+      "description": "The Action Radial Menu shows your actions and bonus actions, such as spells and attacks.",
+      "category": "Tutorial",
+      "id": "72c60113-f608-4b7b-b553-01b7fe76a1ed",
+      "sourceUid": "hb05016fdg26e2g4f77gb079g669b6a9f9a1a",
+      "sourceName": "Selecting Actions",
+      "descriptionSourceName": "The Action Radial Menu shows your actions and bonus actions, such as spells and attacks.",
+      "section": "Combat"
+    },
+    {
+      "name": "Combat Start",
+      "description": "Combat is turn-based, with characters rolling an Initiative (Dexterity) <LSTag Tooltip=\"AbilityCheck\">Check</LSTag> to determine who acts first. All combatants are shown at the top of the screen in order of their Initiative roll, and are highlighted based on attitude to your party: allies in green, enemies in red, and neutral characters in yellow. <br>During a turn, characters can take an <LSTag Tooltip=\"Action\">action</LSTag>, bonus action, and <LSTag Tooltip=\"MovementSpeed\">movement</LSTag>. You can end a turn by pressing the End Turn icon.<br><br><LSTag Type=\"Image\" Info=\"TutorialActionFilter\"/> Show actions<br><LSTag Type=\"Image\" Info=\"TutorialBonusActionFilter\"/> Show bonus actions",
+      "category": "Tutorial",
+      "id": "5c7409cf-b71f-4186-a6b0-9bde451b76f0",
+      "sourceUid": "h7e280450gc375g4ef4g828fg35fb2f8326f2",
+      "sourceName": "Combat",
+      "descriptionSourceName": "Combat is turn-based, with characters rolling an Initiative (Dexterity) <LSTag Tooltip=\"AbilityCheck\">Check</LSTag> to determine who acts first. All combatants are shown at the top of the screen in order of their Initiative roll, and are highlighted based on attitude to your party: allies in green, enemies in red, and neutral characters in yellow. <br>During a turn, characters can take an <LSTag Tooltip=\"Action\">action</LSTag>, bonus action, and <LSTag Tooltip=\"MovementSpeed\">movement</LSTag>. You can end a turn by pressing the End Turn icon.<br><br><LSTag Type=\"Image\" Info=\"TutorialActionFilter\"/> Show actions<br><LSTag Type=\"Image\" Info=\"TutorialBonusActionFilter\"/> Show bonus actions",
+      "section": "Combat"
+    },
+    {
+      "name": "Your Turn",
+      "description": "During your turn, you can move, take an action <LSTag Type=\"Image\" Info=\"TutorialActionFilter\"/>, and take a bonus action <LSTag Type=\"Image\" Info=\"TutorialBonusActionFilter\"/>.",
+      "category": "Tutorial",
+      "id": "bc1a4fcf-af3c-4741-b47e-ad818803e902",
+      "sourceUid": "hccff52f5ga8c8g46bfg9be1gd6166e758d61",
+      "sourceName": "Your Turn",
+      "descriptionSourceName": "During your turn, you can move, take an action <LSTag Type=\"Image\" Info=\"TutorialActionFilter\"/>, and take a bonus action <LSTag Type=\"Image\" Info=\"TutorialBonusActionFilter\"/>.",
+      "section": "Combat"
+    },
+    {
+      "name": "Ending your Turn",
+      "description": "When you're finished, click the button in right corner of your hotbar to end your turn.",
+      "category": "Tutorial",
+      "id": "d5ab128a-fd43-45bd-87d9-95c496ad904f",
+      "sourceUid": "h24516533g1c34g450bgbb6bgb6b8ff2af5eb",
+      "sourceName": "Ending your Turn",
+      "descriptionSourceName": "When you're finished, click the button in right corner of your hotbar to end your turn.",
+      "section": "Combat"
+    },
+    {
+      "name": "Shared Initiative",
+      "description": "When rolling an Initiative (Dexterity) <LSTag Tooltip=\"AbilityCheck\">Check</LSTag> at the start of combat to determine turn order, party members may end up acting directly before or after each other. In this case, the characters' <LSTag Tooltip=\"Action\">actions</LSTag>, bonus actions, and <LSTag Tooltip=\"MovementSpeed\">movement</LSTag> may be taken in any order you wish. This is also true for multiplayer characters.",
+      "category": "Tutorial",
+      "id": "4ccd84ad-2056-40fb-ab8f-8a93ed6b9187",
+      "sourceUid": "hd0dc5bbag37ffg46dag87f5g41cc4c1d9272",
+      "sourceName": "Shared Initiative",
+      "descriptionSourceName": "When rolling an Initiative (Dexterity) <LSTag Tooltip=\"AbilityCheck\">Check</LSTag> at the start of combat to determine turn order, party members may end up acting directly before or after each other. In this case, the characters' <LSTag Tooltip=\"Action\">actions</LSTag>, bonus actions, and <LSTag Tooltip=\"MovementSpeed\">movement</LSTag> may be taken in any order you wish. This is also true for multiplayer characters.",
+      "section": "Combat"
+    },
+    {
+      "name": "Surprised",
+      "description": "Characters will be <LSTag Type=\"Status\" Tooltip=\"SURPRISED\">Surprised</LSTag> when attacked from stealth. Surprised characters cannot move or take actions or reactions in the first round of combat.",
+      "category": "Tutorial",
+      "id": "88757f90-9a0b-4dfe-a245-46f60ba1f5b7",
+      "sourceUid": "h3ef1ffe8g8776g488eg992fgf731a8b5aeda",
+      "sourceName": "Surprised",
+      "descriptionSourceName": "Characters will be <LSTag Type=\"Status\" Tooltip=\"SURPRISED\">Surprised</LSTag> when attacked from stealth. Surprised characters cannot move or take actions or reactions in the first round of combat.",
+      "section": "Combat"
+    },
+    {
+      "name": "High Ground Rules",
+      "description": "Taking the high ground benefits ranged attackers. Ranged attacks from above gain a bonus to the <LSTag Tooltip=\"AttackRoll\">roll</LSTag>, whereas ranged attacks from below get a penalty.",
+      "category": "Tutorial",
+      "id": "29428463-06bb-4e0c-8c68-8cb7656f1f46",
+      "sourceUid": "haa7a041egf082g4718gac1bg29f36aa02b58",
+      "sourceName": "High Ground Rules",
+      "descriptionSourceName": "Taking the high ground benefits ranged attackers. Ranged attacks from above gain a bonus to the <LSTag Tooltip=\"AttackRoll\">roll</LSTag>, whereas ranged attacks from below get a penalty.",
+      "section": "Combat"
+    },
+    {
+      "name": "Helping Downed Characters (Nightsong)",
+      "description": "Nightsong is trapped in Ketheric's Soul Cage - but she can be freed from it by using the Help action on her.",
+      "category": "Tutorial",
+      "id": "3a552454-f61f-4d02-aac5-6619699882f0",
+      "sourceUid": "h1b20a54dgbcb5g4df0gaf63gd8e7a00a8dc6",
+      "sourceName": "Freeing Nightsong",
+      "descriptionSourceName": "Nightsong is trapped in Ketheric's Soul Cage - but she can be freed from it by using the Help action on her.",
+      "section": "Combat"
+    },
+    {
+      "name": "Attack of Opportunity",
+      "description": "If you leave the melee range of an enemy, it can use its reaction to take an <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag> against you. You can avoid this attack by using <LSTag Tooltip=\"Disengage \">Disengage </LSTag> before moving.<br><br>You can also use your reaction to make an  <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag> against an enemy leaving your range. You only get one reaction every round of combat, make sure it counts!<br><br>[IE_ToggleReactions] Open Reactions Menu",
+      "category": "Tutorial",
+      "id": "1343038f-4eba-4118-bab6-2dd45b1f28ca",
+      "sourceUid": "heddece74g5dfeg4d48ga72bg607ccd7d356b",
+      "sourceName": "Opportunity Attack",
+      "descriptionSourceName": "If you leave the melee range of an enemy, it can use its reaction to take an <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag> against you. You can avoid this attack by using <LSTag Tooltip=\"Disengage \">Disengage </LSTag> before moving.<br><br>You can also use your reaction to make an  <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag> against an enemy leaving your range. You only get one reaction every round of combat, make sure it counts!<br><br>[IE_ToggleReactions] Open Reactions Menu",
+      "section": "Combat"
+    },
+    {
+      "name": "Disengage",
+      "description": "Taking the Disengage action lets you leave an enemy's melee range without taking Opportunity Attacks.<br><br><LSTag Type=\"Image\" Info=\"TutorialDisengage\"/> Disengage",
+      "category": "Tutorial",
+      "id": "b0c32855-fa8e-4b07-a213-dc087f4fc587",
+      "sourceUid": "hf893a7d6g7873g41eeg8dc2gd2ebabd432e9",
+      "sourceName": "Disengage",
+      "descriptionSourceName": "Taking the Disengage action lets you leave an enemy's melee range without taking Opportunity Attacks.<br><br><LSTag Type=\"Image\" Info=\"TutorialDisengage\"/> Disengage",
+      "section": "Combat"
+    },
+    {
+      "name": "Combat Log",
+      "description": "The Combat Log keeps track of your encounters - particularly the details of attack and damage rolls from battles. You can also find the record of the conversations you've had so far in your adventure there.",
+      "category": "Tutorial",
+      "id": "b9cdfe52-86e5-4366-9dd9-cd1148f76e68",
+      "sourceUid": "hcbe5bc1eg0ab9g439fg95fdgee94b3111617",
+      "sourceName": "Combat Log",
+      "descriptionSourceName": "The Combat Log keeps track of your encounters - particularly the details of attack and damage rolls from battles. You can also find the record of the conversations you've had so far in your adventure there.",
+      "section": "Combat"
+    },
+    {
+      "name": "Off Hand Attack",
+      "description": "While dual-wielding melee weapons, you will automatically use your bonus action to make an additional attack with the second weapon. You can toggle this automatic use at any time on the hotbar or with the keyboard shortcut.<br><br><LSTag Type=\"Image\" Info=\"TutorialDualWieldToggle\"/> [IE_ToggleDualWielding] Toggle Dual Wielding Attacks",
+      "category": "Tutorial",
+      "id": "5d4c50fd-2ee9-4779-8361-f8122aa9afdb",
+      "sourceUid": "hf73801a6gde88g4782g97f2g369080579e43",
+      "sourceName": "Off-Hand Attack",
+      "descriptionSourceName": "While dual-wielding melee weapons, you will automatically use your bonus action to make an additional attack with the second weapon. You can toggle this automatic use at any time on the hotbar or with the keyboard shortcut.<br><br><LSTag Type=\"Image\" Info=\"TutorialDualWieldToggle\"/> [IE_ToggleDualWielding] Toggle Dual Wielding Attacks",
+      "section": "Combat"
+    },
+    {
+      "name": "Examine (Resistances)",
+      "description": "You can Examine creatures, objects, items, and the environment you come across during your adventures to learn more about them. Examining something tells you its statistics, features, ability scores, <LSTag Tooltip=\"Resistant\">Resistances</LSTag>, <LSTag Tooltip=\"Vulnerable\">Vulnerabilities</LSTag>, and <LSTag Tooltip=\"Immune\">Immunities</LSTag>.<br><br>[IE_UIPinTooltip] Examine something in the world.<br>[IE_ContextMenu] Use the Context Menu to Examine something in your inventory.",
+      "category": "Tutorial",
+      "id": "f7cf0ebe-1f80-45e2-8479-8393ca18fc3d",
+      "sourceUid": "ha001833fgff11g4c00ga023g52757dbb4b17",
+      "sourceName": "Examine",
+      "descriptionSourceName": "You can Examine creatures, objects, items, and the environment you come across during your adventures to learn more about them. Examining something tells you its statistics, features, ability scores, <LSTag Tooltip=\"Resistant\">Resistances</LSTag>, <LSTag Tooltip=\"Vulnerable\">Vulnerabilities</LSTag>, and <LSTag Tooltip=\"Immune\">Immunities</LSTag>.<br><br>[IE_UIPinTooltip] Examine something in the world.<br>[IE_ContextMenu] Use the Context Menu to Examine something in your inventory.",
+      "section": "Combat"
+    },
+    {
+      "name": "Examine (Vulnerabilities)",
+      "description": "This entity was Vulnerable to your attack and took double damage. Examine an entity to see its Vulnerabilities.",
+      "category": "Tutorial",
+      "id": "90d32bc7-3560-4ff2-b8c7-48309f771579",
+      "sourceUid": "h8b5b44cbga269g48b7g8525g7327bbf70376",
+      "sourceName": "Examine",
+      "descriptionSourceName": "This entity was Vulnerable to your attack and took double damage. Examine an entity to see its Vulnerabilities.",
+      "section": "Combat"
+    },
+    {
+      "name": "Examine (Immune)",
+      "description": "This entity was Immune to your attack and took no damage. Examine an entity to see its Immunities.",
+      "category": "Tutorial",
+      "id": "f5e7c88b-b131-4523-afd1-2deafc63ba7a",
+      "sourceUid": "hea6761cfgf10bg4bc0gb9abge1fa137da09a",
+      "sourceName": "Examine",
+      "descriptionSourceName": "This entity was Immune to your attack and took no damage. Examine an entity to see its Immunities.",
+      "section": "Combat"
+    },
+    {
+      "name": "Outmatched",
+      "description": "You can always flee a fight you would rather avoid. Move far away from your enemies to unlock the option.",
+      "category": "Tutorial",
+      "id": "3b07be6d-5af5-4cfb-955d-b6fda15b461f",
+      "sourceUid": "h32057066g8eabg4aaeg9b00gf9c3c22c85f3",
+      "sourceName": "Outmatched",
+      "descriptionSourceName": "You can always flee a fight you would rather avoid. Move far away from your enemies to unlock the option.",
+      "section": "Combat"
+    },
+    {
+      "name": "Reactions",
+      "description": "Characters can spend a reaction once per round in turn based or combat mode to respond to another action. For example, if a character flees from melee combat, you could spend a reaction to take an <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag>. You can manage which reactions trigger automatically, which pause the game to let you choose, and which are ignored in the Reactions Menu.<br><br>[IE_ToggleReactions] Open Reactions Menu",
+      "category": "Tutorial",
+      "id": "d7502a3e-1cae-4d97-abaf-f78ea54540e6",
+      "sourceUid": "h5a4bcb01g2da9g4ef1gb804g657b3a489d76",
+      "sourceName": "Reactions",
+      "descriptionSourceName": "Characters can spend a reaction once per round in turn based or combat mode to respond to another action. For example, if a character flees from melee combat, you could spend a reaction to take an <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag>. You can manage which reactions trigger automatically, which pause the game to let you choose, and which are ignored in the Reactions Menu.<br><br>[IE_ToggleReactions] Open Reactions Menu",
+      "section": "Combat"
+    },
+    {
+      "name": "Non Lethal Attacks",
+      "description": "You can knock out a target instead of killing them with a melee attack. This option can be toggled in the passives tab in your hotbar.<br><br>Go to the passives tab in your hotbar<br><LSTag Type=\"Image\" Info=\"TutorialNonLethalToggle\"/> Toggle non-lethal attacks",
+      "category": "Tutorial",
+      "id": "140eab81-0fe8-4c8b-8b28-1b4b632cda3e",
+      "sourceUid": "hd82cb5afg87ffg4cb9g82f8gcefeb333bb3c",
+      "sourceName": "Non-Lethal Attacks",
+      "descriptionSourceName": "You can knock out a target instead of killing them with a melee attack. This option can be toggled in the passives tab in your hotbar.<br><br>Go to the passives tab in your hotbar<br><LSTag Type=\"Image\" Info=\"TutorialNonLethalToggle\"/> Toggle non-lethal attacks",
+      "section": "Combat"
+    },
+    {
+      "name": "Ranged Attacks",
+      "description": "You can switch between holding your ranged or melee weapons. You can find the buttons in your hotbar.",
+      "category": "Tutorial",
+      "id": "6664771a-b20b-423b-8e37-a6add7e140ea",
+      "sourceUid": "h217e1b4ag6ad3g488dga055g0f058b89f3e3",
+      "sourceName": "Ranged and Melee Attacks",
+      "descriptionSourceName": "You can switch between holding your ranged or melee weapons. You can find the buttons in your hotbar.",
+      "section": "Combat"
+    },
+    {
+      "name": "Situational Actions",
+      "description": "You have unlocked an action as the result of another ability, feature, or condition. It will remain at the side of your hotbar until those conditions expire.",
+      "category": "Tutorial",
+      "id": "e743c6ce-7e4c-4956-be2e-11ae68a24ac3",
+      "sourceUid": "hd3394569g8d14g4e15g922dg9696692f775e",
+      "sourceName": "Situational Actions",
+      "descriptionSourceName": "You have unlocked an action as the result of another ability, feature, or condition. It will remain at the side of your hotbar until those conditions expire.",
+      "section": "Combat"
+    },
+    {
+      "name": "Common Actions",
+      "description": "This hotbar deck houses generic actions shared among most characters and any special weapon actions.",
+      "category": "Tutorial",
+      "id": "2cb887ca-32e7-49ff-b44c-fad51c229d50",
+      "sourceUid": "hd286dfe0gddb4g498ag9eaag22138bc499e4",
+      "sourceName": "Common Actions",
+      "descriptionSourceName": "This hotbar deck houses generic actions shared among most characters and any special weapon actions.",
+      "section": "Combat"
+    },
+    {
+      "name": "Call Forth Allies",
+      "description": "Your allies have pledged to help you. You can summon them during combat with the <LSTag Type=\"Image\" Info=\"TutorialCallForthAllies\"/> button.",
+      "category": "Tutorial",
+      "id": "ccb044a8-5b8d-49e4-a3ca-c526b01765c6",
+      "sourceUid": "h8e97fb57g8443g4904g884bge82dd9d40aa3",
+      "sourceName": "Call Forth Allies",
+      "descriptionSourceName": "Your allies have pledged to help you. You can summon them during combat with the <LSTag Type=\"Image\" Info=\"TutorialCallForthAllies\"/> button.",
+      "section": "Combat"
+    },
+    {
+      "name": "Healing Potions",
+      "description": "You're low on hit points - use a healing potion to recover!",
+      "category": "Tutorial",
+      "id": "dcb11aba-59e4-402a-9297-b0addac661e5",
+      "sourceUid": "hfc8eba94g9bceg4441g8792g72aec070343a",
+      "sourceName": "Healing Potions",
+      "descriptionSourceName": "You're low on hit points - use a healing potion to recover!",
+      "section": "Combat"
+    },
+    {
+      "name": "Ranged Disadvantage (Darkness)",
+      "description": "Unless a creature has <LSTag Type=\"Passive\" Tooltip=\"Darkvision\">Darkvision</LSTag>, any ranged attacks it makes while in darkness will have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag>.<br><br><LSTag Type=\"Image\" Info=\"TutorialStealthShadow\"/> Indicates dark areas.",
+      "category": "Tutorial",
+      "id": "a12fc07f-45b0-4871-b156-5898746a901b",
+      "sourceUid": "h7065c464g823ag4dd4ga53dgce14d8aea35e",
+      "sourceName": "Ranged Attacks in Darkness",
+      "descriptionSourceName": "Unless a creature has <LSTag Type=\"Passive\" Tooltip=\"Darkvision\">Darkvision</LSTag>, any ranged attacks it makes while in darkness will have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag>.<br><br><LSTag Type=\"Image\" Info=\"TutorialStealthShadow\"/> Indicates dark areas.",
+      "section": "Combat"
+    },
+    {
+      "name": "Ranged Disadvantage (Out of Range)",
+      "description": "Attacking a target outside of your weapon's range will give the roll <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag>, as will making a ranged attack while <LSTag Type=\"Status\" Tooltip=\"FLANKED\">Threatened</LSTag> in melee.",
+      "category": "Tutorial",
+      "id": "4f23ce50-7677-4a4f-90f6-675e0bd4382d",
+      "sourceUid": "ha58d282bgd07fg4188g832dg0863baf1fb38",
+      "sourceName": "Ranged Attack Disadvantage",
+      "descriptionSourceName": "Attacking a target outside of your weapon's range will give the roll <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag>, as will making a ranged attack while <LSTag Type=\"Status\" Tooltip=\"FLANKED\">Threatened</LSTag> in melee.",
+      "section": "Combat"
+    },
+    {
+      "name": "Honour Mode Bosses",
+      "description": "In Honour Mode, all of your foes become more stronger, but the most dangerous creatures in the Forgotten Realms also get a whole host of new powers in battle.",
+      "category": "Tutorial",
+      "id": "8bc44612-51f5-4ced-9473-721eccb013f3",
+      "sourceUid": "h5de66794geebdg4ae4g9a10gb179984775a0",
+      "sourceName": "Enemies in Honour Mode",
+      "descriptionSourceName": "In Honour Mode, all of your foes become more stronger, but the most dangerous creatures in the Forgotten Realms also get a whole host of new powers in battle.",
+      "section": "Combat"
+    },
+    {
+      "name": "Short Rest",
+      "description": "You can Short Rest to recover half your hit points and save downed characters. <br>Some classes will also recover resources on a Short Rest - inspect a resource's tooltip to learn more about when it is recovered.<br><br><LSTag Type=\"Image\" Info=\"TutorialCamp\"/>Open Rest Menu <br><LSTag Type=\"Image\" Info=\"TutorialShortRest\"/>Initiate Short Rest",
+      "category": "Tutorial",
+      "id": "8dd94c49-13fe-4319-addd-1ae33df7ee65",
+      "sourceUid": "hecc1ee22gb9e5g4447g9996g397a143b5303",
+      "sourceName": "Short Rest",
+      "descriptionSourceName": "You can Short Rest to recover half your hit points and save downed characters. <br>Some classes will also recover resources on a Short Rest - inspect a resource's tooltip to learn more about when it is recovered.<br><br><LSTag Type=\"Image\" Info=\"TutorialCamp\"/>Open Rest Menu <br><LSTag Type=\"Image\" Info=\"TutorialShortRest\"/>Initiate Short Rest",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Downed",
+      "description": "When a party member reaches 0 <LSTag Tooltip=\"HitPoints\">hit points</LSTag>, they are <LSTag Type=\"Status\" Tooltip=\"DOWNED\">Downed</LSTag>. Each turn they make Death Saving Throws to survive - requiring three successes or fails to live or die. Outside of combat, a Downed character is automatically stabilised. <br>You can help up a Downed character by using the Help action, a healing spell, or throwing a healing potion at them.<br><br><LSTag Type=\"Image\" Info=\"TutorialHelpAction\"/> Help downed character<br><LSTag Type=\"Image\" Info=\"TutorialCureWounds\"/> Heal downed character",
+      "category": "Tutorial",
+      "id": "3ad19c19-6627-4771-8498-a48da8560d74",
+      "sourceUid": "h48ed9a65gd9ecg4236gbb2dgac025bbd893f",
+      "sourceName": "Downed",
+      "descriptionSourceName": "When a party member reaches 0 <LSTag Tooltip=\"HitPoints\">hit points</LSTag>, they are <LSTag Type=\"Status\" Tooltip=\"DOWNED\">Downed</LSTag>. Each turn they make Death Saving Throws to survive - requiring three successes or fails to live or die. Outside of combat, a Downed character is automatically stabilised. <br>You can help up a Downed character by using the Help action, a healing spell, or throwing a healing potion at them.<br><br><LSTag Type=\"Image\" Info=\"TutorialHelpAction\"/> Help downed character<br><LSTag Type=\"Image\" Info=\"TutorialCureWounds\"/> Heal downed character",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Helping Downed Characters",
+      "description": "Downed characters get back up if they regain hit points. Allies can help Downed characters by healing them or using the Help action.",
+      "category": "Tutorial",
+      "id": "a9e1a696-1985-4419-8828-beaee6ed68a4",
+      "sourceUid": "hd16ab8a8gec5fg499egbb48ged6a35927588",
+      "sourceName": "Helping Downed Characters",
+      "descriptionSourceName": "Downed characters get back up if they regain hit points. Allies can help Downed characters by healing them or using the Help action.",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Helping Downed Characters (shapeshift)",
+      "description": "Allies can help Downed characters by healing them or using the Help action. Revert to your regular form to assist.",
+      "category": "Tutorial",
+      "id": "c631c0e1-9340-4045-90a5-143e0d83e678",
+      "sourceUid": "heee13973g0a48g45e7gb079gc8016ab51ee4",
+      "sourceName": "Helping Downed Characters",
+      "descriptionSourceName": "Allies can help Downed characters by healing them or using the Help action. Revert to your regular form to assist.",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Helping Downed Characters (familiar)",
+      "description": "Allies can help Downed characters by healing them or using the Help action. Switch to a party member to assist.",
+      "category": "Tutorial",
+      "id": "034c85b4-5a51-4f09-a389-2884bcbc09dc",
+      "sourceUid": "hc4fd358agdf7ag4334gb75ag5f6dbc513847",
+      "sourceName": "Helping Downed Characters",
+      "descriptionSourceName": "Allies can help Downed characters by healing them or using the Help action. Switch to a party member to assist.",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Stabilized",
+      "description": "After a character succeeds their Death <LSTag Tooltip=\"SavingThrow\">Saving Throws</LSTag> while <LSTag Type=\"Status\" Tooltip=\"DOWNED\">Downed</LSTag>, they are Stabilised. They are no longer dying, but are still unconscious. Regaining any <LSTag Tooltip=\"HitPoints\">hit points</LSTag> will wake them up - for example, Short Resting, healing spells, potions, or using the Help action.",
+      "category": "Tutorial",
+      "id": "d61b70c9-8aba-4859-8cfd-a840646ed647",
+      "sourceUid": "h3550a9a9gd6d3g48bag9af2g9bf8902b4f9e",
+      "sourceName": "Stabilised",
+      "descriptionSourceName": "After a character succeeds their Death <LSTag Tooltip=\"SavingThrow\">Saving Throws</LSTag> while <LSTag Type=\"Status\" Tooltip=\"DOWNED\">Downed</LSTag>, they are Stabilised. They are no longer dying, but are still unconscious. Regaining any <LSTag Tooltip=\"HitPoints\">hit points</LSTag> will wake them up - for example, Short Resting, healing spells, potions, or using the Help action.",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Dead Character",
+      "description": "Death is not always the end for you or your party members. Using a scroll or <LSTag Tooltip=\"SpellSlot\">spell slot</LSTag> to cast <LSTag Type=\"Spell\" Tooltip=\"Teleportation_Revivify\">Revivify</LSTag> can bring a dead character back with 1 <LSTag Tooltip=\"HitPoints\">hit point</LSTag>. If your avatar is dead, you will not be able to Long Rest or move to a new area until they are revived.",
+      "category": "Tutorial",
+      "id": "ce58721e-f481-471e-86c8-c1712d928f84",
+      "sourceUid": "hd0dd77b0gfcf2g462fg9e84gba7f793ecc50",
+      "sourceName": "Character Death",
+      "descriptionSourceName": "Death is not always the end for you or your party members. Using a scroll or <LSTag Tooltip=\"SpellSlot\">spell slot</LSTag> to cast <LSTag Type=\"Spell\" Tooltip=\"Teleportation_Revivify\">Revivify</LSTag> can bring a dead character back with 1 <LSTag Tooltip=\"HitPoints\">hit point</LSTag>. If your avatar is dead, you will not be able to Long Rest or move to a new area until they are revived.",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Inspiration",
+      "description": "Inspiration can be spent to reroll a failed <LSTag Tooltip=\"AbilityCheck\">Ability Check</LSTag> or <LSTag Tooltip=\"SavingThrow\">Saving Throw</LSTag>. You gain Inspiration points for completing <LSTag Tooltip=\"BackgroundGoals\">Background Goals</LSTag>. Make sure to spend these frequently, your party can only store four at a time to spend - any additional Inspiration will be converted into Experience Points. <br><br><LSTag Type=\"Image\" Info=\"Inspiration\"/> [IE_ToggleInspiration] Open Inspiration Menu",
+      "category": "Tutorial",
+      "id": "b2946b4d-5ded-4c17-8a98-f45a1c36ceb2",
+      "sourceUid": "hd9ecd1e5g60b8g4b03ga56fg404fc9e06b07",
+      "sourceName": "Inspiration",
+      "descriptionSourceName": "Inspiration can be spent to reroll a failed <LSTag Tooltip=\"AbilityCheck\">Ability Check</LSTag> or <LSTag Tooltip=\"SavingThrow\">Saving Throw</LSTag>. You gain Inspiration points for completing <LSTag Tooltip=\"BackgroundGoals\">Background Goals</LSTag>. Make sure to spend these frequently, your party can only store four at a time to spend - any additional Inspiration will be converted into Experience Points. <br><br><LSTag Type=\"Image\" Info=\"Inspiration\"/> [IE_ToggleInspiration] Open Inspiration Menu",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Skill Checks",
+      "description": "Some actions require a dice roll to determine the outcome - called an Ability or Skill <LSTag Type=\"Tooltip\" Tooltip=\"Check\">check</LSTag>. If your roll is higher than a particular number, the <LSTag Type=\"Tooltip\" Tooltip=\"DifficultyClass\">Difficulty Class</LSTag>, you will succeed. Rolling a 1 will automatically fail a check, and rolling a 20 will automatically succeed. These rolls can be modified by <LSTag Type=\"Tooltip\" Tooltip=\"Skill\">Skill</LSTag> or <LSTag Type=\"Tooltip\" Tooltip=\"AbilityModifier\">Ability</LSTag> scores - the higher the number, the higher your roll will be. Ability scores can be increased by levelling up or by acquiring special items, and your Skills can be increased by becoming <LSTag Type=\"Tooltip\" Tooltip=\"ProficiencyBonus\">Proficient</LSTag> or an <LSTag Type=\"Tooltip\" Tooltip=\"Expertise\">Expert</LSTag> in them. <br>Some checks will happen Passively in the world, and others will be Active checks performed by you during dialogues, lockpicking and trap disarmament. Active Checks let you cast spells to enhance your roll; and <LSTag Type=\"Tooltip\" Tooltip=\"Inspiration\">Inspiration</LSTag> can be used to reroll if you fail a check.",
+      "category": "Tutorial",
+      "id": "b57facb5-e96f-432f-b4d3-6694dd81e9f1",
+      "sourceUid": "hac27dae7gbd60g4dd4ga41fgd61e08f28322",
+      "sourceName": "Skill Checks",
+      "descriptionSourceName": "Some actions require a dice roll to determine the outcome - called an Ability or Skill <LSTag Type=\"Tooltip\" Tooltip=\"Check\">check</LSTag>. If your roll is higher than a particular number, the <LSTag Type=\"Tooltip\" Tooltip=\"DifficultyClass\">Difficulty Class</LSTag>, you will succeed. Rolling a 1 will automatically fail a check, and rolling a 20 will automatically succeed. These rolls can be modified by <LSTag Type=\"Tooltip\" Tooltip=\"Skill\">Skill</LSTag> or <LSTag Type=\"Tooltip\" Tooltip=\"AbilityModifier\">Ability</LSTag> scores - the higher the number, the higher your roll will be. Ability scores can be increased by levelling up or by acquiring special items, and your Skills can be increased by becoming <LSTag Type=\"Tooltip\" Tooltip=\"ProficiencyBonus\">Proficient</LSTag> or an <LSTag Type=\"Tooltip\" Tooltip=\"Expertise\">Expert</LSTag> in them. <br>Some checks will happen Passively in the world, and others will be Active checks performed by you during dialogues, lockpicking and trap disarmament. Active Checks let you cast spells to enhance your roll; and <LSTag Type=\"Tooltip\" Tooltip=\"Inspiration\">Inspiration</LSTag> can be used to reroll if you fail a check.",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Rolling with Advantage",
+      "description": "Advantage <LSTag Type=\"Image\" Info=\"TutorialAdvantage\"/> lets you roll two dice and take the higher result before adding modifiers.",
+      "category": "Tutorial",
+      "id": "adaf8797-d1cd-45e2-95f4-96de80e56b20",
+      "sourceUid": "h66b42dcag1f6bg4348g876cg2973fd7c4851",
+      "sourceName": "Advantage",
+      "descriptionSourceName": "Advantage <LSTag Type=\"Image\" Info=\"TutorialAdvantage\"/> lets you roll two dice and take the higher result before adding modifiers.",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Weapon Proficiency",
+      "description": "<LSTag Type=\"Image\" Info=\"TutorialRedWarning\"/> Your lack of training means you won't add your proficiency bonus to attack rolls with this weapon or use its special weapon actions.",
+      "category": "Tutorial",
+      "id": "19548521-dbd0-4408-8947-5b9cd8111314",
+      "sourceUid": "h934dba07ge23bg4af8g98e6g8fead110e06f",
+      "sourceName": "Not Proficient (Weapons)",
+      "descriptionSourceName": "<LSTag Type=\"Image\" Info=\"TutorialRedWarning\"/> Your lack of training means you won't add your proficiency bonus to attack rolls with this weapon or use its special weapon actions.",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Shield Proficiency",
+      "description": "<LSTag Type=\"Image\" Info=\"TutorialRedWarning\"/> Using a shield will increase your armour class, but your lack of training will give you disadvantage on some rolls and stop you from casting spells.",
+      "category": "Tutorial",
+      "id": "4ce5ced0-5877-4eec-af81-349991a2c180",
+      "sourceUid": "hee47c5a9gcc5ag4f9cgb6b5g1badc5d10bd0",
+      "sourceName": "Not Proficient (Shields)",
+      "descriptionSourceName": "<LSTag Type=\"Image\" Info=\"TutorialRedWarning\"/> Using a shield will increase your armour class, but your lack of training will give you disadvantage on some rolls and stop you from casting spells.",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Armour Proficiency",
+      "description": "<LSTag Type=\"Image\" Info=\"TutorialRedWarning\"/> Using this armour will increase your armour class, but your lack of training will give you disadvantage on some rolls and stop you from casting spells.",
+      "category": "Tutorial",
+      "id": "e974fec1-52af-41c7-8283-fd9610aedfdb",
+      "sourceUid": "hb523d387g20efg477aga50cg9dc171e5fb67",
+      "sourceName": "Not Proficient (Armour)",
+      "descriptionSourceName": "<LSTag Type=\"Image\" Info=\"TutorialRedWarning\"/> Using this armour will increase your armour class, but your lack of training will give you disadvantage on some rolls and stop you from casting spells.",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Advantage and Disadvantage (JOURNAL)",
+      "description": "Advantage lets you roll two dice for an <LSTag Tooltip=\"AbilityCheck\">Ability Check</LSTag>, <LSTag Tooltip=\"SavingThrow\">Saving Throw</LSTag> or <LSTag Tooltip=\"AttackRoll\">Attack Roll</LSTag> and take the higher result before adding your modifiers - making you more likely to succeed a roll. Likewise, Disadvantage makes you less likely to succeed by taking the lower result of the two rolls. <br>Advantage or Disadvantage can come from many different sources - enemies being <LSTag Type=\"Status\" Tooltip=\"PRONE\">Prone</LSTag>, characters having positive or negative attitudes towards you, and spells that help or hinder you being only a few examples - so keep an eye out for ways to better your chances!<br><br> <LSTag Type=\"Image\" Info=\"TutorialAdvantage\"/> Indicates you have Advantage",
+      "category": "Tutorial",
+      "id": "f41bdcac-83d2-4021-ba5b-5003ba4fc722",
+      "sourceUid": "ha84ca615g250ag4aa5g82edg0767893d1c54",
+      "sourceName": "Advantage and Disadvantage",
+      "descriptionSourceName": "Advantage lets you roll two dice for an <LSTag Tooltip=\"AbilityCheck\">Ability Check</LSTag>, <LSTag Tooltip=\"SavingThrow\">Saving Throw</LSTag> or <LSTag Tooltip=\"AttackRoll\">Attack Roll</LSTag> and take the higher result before adding your modifiers - making you more likely to succeed a roll. Likewise, Disadvantage makes you less likely to succeed by taking the lower result of the two rolls. <br>Advantage or Disadvantage can come from many different sources - enemies being <LSTag Type=\"Status\" Tooltip=\"PRONE\">Prone</LSTag>, characters having positive or negative attitudes towards you, and spells that help or hinder you being only a few examples - so keep an eye out for ways to better your chances!<br><br> <LSTag Type=\"Image\" Info=\"TutorialAdvantage\"/> Indicates you have Advantage",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Proficiences (JOURNAL)",
+      "description": "Proficiency with equipment reflects how much your character knows about using it.<br>If you are proficient with a weapon, you can add your proficiency modifier to attack rolls and can use its weapon actions.<br>If you use armour or a shield you aren't proficient with, you can still gain the additional <LSTag Tooltip=\"ArmourClass\">Armour Class</LSTag>, but you'll have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> on Strength and Dexterity <LSTag Tooltip=\"AbilityCheck\">Checks</LSTag> and won't be able to cast spells.",
+      "category": "Tutorial",
+      "id": "d0c768c4-1621-475b-bcc2-0bc09b5df58c",
+      "sourceUid": "hc28c55b6gc7bcg4d52g8e7fge9717013e483",
+      "sourceName": "Proficiency (Weapons and Armour)",
+      "descriptionSourceName": "Proficiency with equipment reflects how much your character knows about using it.<br>If you are proficient with a weapon, you can add your proficiency modifier to attack rolls and can use its weapon actions.<br>If you use armour or a shield you aren't proficient with, you can still gain the additional <LSTag Tooltip=\"ArmourClass\">Armour Class</LSTag>, but you'll have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> on Strength and Dexterity <LSTag Tooltip=\"AbilityCheck\">Checks</LSTag> and won't be able to cast spells.",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Critical Fail",
+      "description": "You have rolled a 1 on this skill check - a Critical Failure. Critically Failing on a skill check will mean you'll fail, no matter what your Ability Modifier is.",
+      "category": "Tutorial",
+      "id": "cabf4b6e-2295-46df-a7cc-abc1f528f492",
+      "sourceUid": "h16cc7ea5gf89ag462eg879cg92d831057e46",
+      "sourceName": "Critical Failure",
+      "descriptionSourceName": "You have rolled a 1 on this skill check - a Critical Failure. Critically Failing on a skill check will mean you'll fail, no matter what your Ability Modifier is.",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Critical Success",
+      "description": "You have rolled a 20 on this skill check - a Critical Success - and have automatically passed it.",
+      "category": "Tutorial",
+      "id": "46779a90-4f4f-46ce-8d3c-f8303cc4c62a",
+      "sourceUid": "h76761e70gb8cag4b73gbb78gc1ecf8cfc6b8",
+      "sourceName": "Critical Success",
+      "descriptionSourceName": "You have rolled a 20 on this skill check - a Critical Success - and have automatically passed it.",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Add Bonus",
+      "description": "Before you roll an active skill check, you can add any bonuses you have available from spells, features, or allies to improve your chances.",
+      "category": "Tutorial",
+      "id": "22601f1e-25f9-4334-ae2c-8f37cf73f050",
+      "sourceUid": "h23e781ccgbc0ag41b9gaacbgd7e6fbbba226",
+      "sourceName": "Bonuses to Skill Checks",
+      "descriptionSourceName": "Before you roll an active skill check, you can add any bonuses you have available from spells, features, or allies to improve your chances.",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Downed (mutiplayer)",
+      "description": "Your character has been downed, and needs to be healed or Helped to get back up.",
+      "category": "Tutorial",
+      "id": "2e95e00e-bab4-47f0-ad93-1dcee3e47da4",
+      "sourceUid": "h898f2f02ge716g4057gaf94g7e0d05c72f9b",
+      "sourceName": "Downed",
+      "descriptionSourceName": "Your character has been downed, and needs to be healed or Helped to get back up.",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Rolling with Disadvantage",
+      "description": "When rolling with Disadvantage, roll two dice and take the lower of the results.",
+      "category": "Tutorial",
+      "id": "cdc4bd35-ae5c-4117-9c72-e34b1ee6e336",
+      "sourceUid": "h8290c00fg219fg4e3fg9778g7718c288c750",
+      "sourceName": "Rolling with Disadvantage",
+      "descriptionSourceName": "When rolling with Disadvantage, roll two dice and take the lower of the results.",
+      "section": "Core Rules"
+    },
+    {
+      "name": "Enemy Sightlines",
+      "description": "Sightlines mark the areas that other creatures in the world can see. You can see sightlines by toggling their visibility or sneaking. If you move through faintly highlighted red areas you will roll a <LSTag Tooltip=\"Stealth\">Stealth</LSTag> check to see if the creature notices you - and will be discovered if you fail. Moving into heavily highlighted red areas will immediately reveal your position. If you are trying to be stealthy, these areas are worth avoiding.<br><br>[IE_ShowSneakCones] Show enemy sightlines<br><LSTag Type=\"Image\" Info=\"TutorialGroupSneak\"/> Sneak",
+      "category": "Tutorial",
+      "id": "703761da-a5fa-4c67-ad79-d0c903aed948",
+      "sourceUid": "h540aa544gf900g48b6g905aga1033403a928",
+      "sourceName": "Enemy Sightlines",
+      "descriptionSourceName": "Sightlines mark the areas that other creatures in the world can see. You can see sightlines by toggling their visibility or sneaking. If you move through faintly highlighted red areas you will roll a <LSTag Tooltip=\"Stealth\">Stealth</LSTag> check to see if the creature notices you - and will be discovered if you fail. Moving into heavily highlighted red areas will immediately reveal your position. If you are trying to be stealthy, these areas are worth avoiding.<br><br>[IE_ShowSneakCones] Show enemy sightlines<br><LSTag Type=\"Image\" Info=\"TutorialGroupSneak\"/> Sneak",
+      "section": "Exploration"
+    },
+    {
+      "name": "Sneak",
+      "description": "Making a successful <LSTag Type=\"Skills\" Tooltip=\"Stealth\">Stealth</LSTag> check allows you to hide from watchful eyes. While hiding, you can pickpocket characters, sneak around deadly monsters, and get <LSTag Tooltip=\"Advantage\">Advantage</LSTag> on attacking certain enemies - essential for a Rogue's <LSTag Type=\"Spell\" Tooltip=\"Target_SneakAttack\">Sneak Attack</LSTag>. Suspicious characters will investigate the area you were last visible if you hide from them.<br><br><LSTag Type=\"Image\" Info=\"TutorialHide\"/> Hide<br><br>[IE_ToggleGroupStealth] Toggle Group Hide",
+      "category": "Tutorial",
+      "id": "afe064b0-ac1c-41ab-9ec9-f985dbcc3418",
+      "sourceUid": "hce102b22g0779g475bg8a9bg83f85a4ff4dd",
+      "sourceName": "Hiding",
+      "descriptionSourceName": "Making a successful <LSTag Type=\"Skills\" Tooltip=\"Stealth\">Stealth</LSTag> check allows you to hide from watchful eyes. While hiding, you can pickpocket characters, sneak around deadly monsters, and get <LSTag Tooltip=\"Advantage\">Advantage</LSTag> on attacking certain enemies - essential for a Rogue's <LSTag Type=\"Spell\" Tooltip=\"Target_SneakAttack\">Sneak Attack</LSTag>. Suspicious characters will investigate the area you were last visible if you hide from them.<br><br><LSTag Type=\"Image\" Info=\"TutorialHide\"/> Hide<br><br>[IE_ToggleGroupStealth] Toggle Group Hide",
+      "section": "Exploration"
+    },
+    {
+      "name": "Locked (no thieves tools)",
+      "description": "Thieves' Tools <LSTag Type=\"Image\" Info=\"TutorialThievesTools\"/> can be used to pick locks if you pass a successful <LSTag Tooltip=\"AbilityCheck\">Ability Check</LSTag>. If you fail the check, the Thieves' Tools will break - but worry not, every lock has a key somewhere. <br><br>[IE_ContextMenu] Use the Context Menu on a lock or chest to pick it",
+      "category": "Tutorial",
+      "id": "5f7bfa1c-4a32-43b4-921f-15ef571fcac5",
+      "sourceUid": "h960df144ga2e7g45c8ga2b4ga7c4dbc26fc0",
+      "sourceName": "Locked",
+      "descriptionSourceName": "Thieves' Tools <LSTag Type=\"Image\" Info=\"TutorialThievesTools\"/> can be used to pick locks if you pass a successful <LSTag Tooltip=\"AbilityCheck\">Ability Check</LSTag>. If you fail the check, the Thieves' Tools will break - but worry not, every lock has a key somewhere. <br><br>[IE_ContextMenu] Use the Context Menu on a lock or chest to pick it",
+      "section": "Exploration"
+    },
+    {
+      "name": "Locked (has thieves tools)",
+      "description": "You can use your Thieves' Tools <LSTag Type=\"Image\" Info=\"TutorialThievesTools\"/> to pick a lock - or you can find its key.<br>Be warned! Your Thieves' Tools will break on a failed attempt.",
+      "category": "Tutorial",
+      "id": "f2856b18-690a-48d3-9175-7ad54a70cd0f",
+      "sourceUid": "h8bcdaf1ag8b5bg48dcga0f4gea4dbacfa106",
+      "sourceName": "Locked",
+      "descriptionSourceName": "You can use your Thieves' Tools <LSTag Type=\"Image\" Info=\"TutorialThievesTools\"/> to pick a lock - or you can find its key.<br>Be warned! Your Thieves' Tools will break on a failed attempt.",
+      "section": "Exploration"
+    },
+    {
+      "name": "Basic Movement",
+      "description": "Click to move your character somewhere in the world, or hold [IE_UILeftMouse] to dynamically move characters towards the cursor. Grouped party members will always move together.",
+      "category": "Tutorial",
+      "id": "cf87d64f-f75b-49df-aab5-d54477f7ab99",
+      "sourceUid": "hb4cc1436g359bg4419ga500g705d98991de5",
+      "sourceName": "Basic Movement",
+      "descriptionSourceName": "Click to move your character somewhere in the world, or hold [IE_UILeftMouse] to dynamically move characters towards the cursor. Grouped party members will always move together.",
+      "section": "Exploration"
+    },
+    {
+      "name": "Advanced Movement",
+      "description": "Take precise control over your character's movement and actions with a cursor.",
+      "category": "Tutorial",
+      "id": "dba0f73a-b17c-486d-a84c-1df5c8e12387",
+      "sourceUid": "he3f4cf70g9513g4658g922eg8773804ade10",
+      "sourceName": "Selection Cursor",
+      "descriptionSourceName": "Take precise control over your character's movement and actions with a cursor.",
+      "section": "Exploration"
+    },
+    {
+      "name": "Camera Rotation",
+      "description": "Rotate your camera to get a better view of your surroundings.",
+      "category": "Tutorial",
+      "id": "27b3873b-0353-4284-b901-32edbcfa9fe1",
+      "sourceUid": "h21a9a855g369ag4f29gbc3ega4ea373ea1a8",
+      "sourceName": "Camera Rotation",
+      "descriptionSourceName": "Rotate your camera to get a better view of your surroundings.",
+      "section": "Exploration"
+    },
+    {
+      "name": "Camera Movement",
+      "description": "Move your camera to get a look at what lies ahead.",
+      "category": "Tutorial",
+      "id": "211b326e-4f31-4622-bfdb-07d6d5491ce7",
+      "sourceUid": "h57a25ab0g7463g41b7g860bg3e76d1bb8e76",
+      "sourceName": "Camera Movement",
+      "descriptionSourceName": "Move your camera to get a look at what lies ahead.",
+      "section": "Exploration"
+    },
+    {
+      "name": "Center View",
+      "description": "You can always refocus the camera around your current character.",
+      "category": "Tutorial",
+      "id": "9b2defbf-eb6c-4660-9479-b121936f7804",
+      "sourceUid": "h45dc26d1g5ea7g44d7g9147g117a0251215e",
+      "sourceName": "Centre Camera",
+      "descriptionSourceName": "You can always refocus the camera around your current character.",
+      "section": "Exploration"
+    },
+    {
+      "name": "World Tooltips",
+      "description": "You can highlight items near you in the world to more easily spot new loot. <br><br>[IE_ShowWorldTooltips] Highlight nearby containers and items",
+      "category": "Tutorial",
+      "id": "d21aef2e-4ad4-4666-958c-1f29da43d1d5",
+      "sourceUid": "h24eb99b6g47d8g41c6g9fceg7e280ca2ca3d",
+      "sourceName": "Highlight Items",
+      "descriptionSourceName": "You can highlight items near you in the world to more easily spot new loot. <br><br>[IE_ShowWorldTooltips] Highlight nearby containers and items",
+      "section": "Exploration"
+    },
+    {
+      "name": "Moving Objects",
+      "description": "You can move some objects around in the world by dragging your mouse while clicking them. Stronger characters can lift heavier objects.<br><br>[IE_Action1] Click and drag to move",
+      "category": "Tutorial",
+      "id": "1c031b43-8c35-4563-ad06-255d293251ac",
+      "sourceUid": "h5a5585cag11a1g48e7g890dg777349488843",
+      "sourceName": "Moving Objects",
+      "descriptionSourceName": "You can move some objects around in the world by dragging your mouse while clicking them. Stronger characters can lift heavier objects.<br><br>[IE_Action1] Click and drag to move",
+      "section": "Exploration"
+    },
+    {
+      "name": "Toughness",
+      "description": "Some objects in the world are unusually tough and need to be hit with enough damage at once to actually be affected. You can always examine a tough object or enemy to see if they have any weaknesses.<br><br>[IE_ContextMenu] Examine weaknesses",
+      "category": "Tutorial",
+      "id": "94808500-05e5-4c2b-8391-c1062b86df76",
+      "sourceUid": "h4622d00bg7657g4abdg955agd91877340915",
+      "sourceName": "Toughness",
+      "descriptionSourceName": "Some objects in the world are unusually tough and need to be hit with enough damage at once to actually be affected. You can always examine a tough object or enemy to see if they have any weaknesses.<br><br>[IE_ContextMenu] Examine weaknesses",
+      "section": "Exploration"
+    },
+    {
+      "name": "Jump",
+      "description": "You can use your jump to cross chasms, traps, and other obstacles. Stronger characters will be able to jump further. <br><br><LSTag Type=\"Image\" Info=\"TutorialJump\"/> [IE_Jump] Jump",
+      "category": "Tutorial",
+      "id": "d332cfa0-ea0c-482f-973f-73c04c8a5d0b",
+      "sourceUid": "h281a63bcg7911g4ac6ga0ecga55b852e4558",
+      "sourceName": "Jump",
+      "descriptionSourceName": "You can use your jump to cross chasms, traps, and other obstacles. Stronger characters will be able to jump further. <br><br><LSTag Type=\"Image\" Info=\"TutorialJump\"/> [IE_Jump] Jump",
+      "section": "Exploration"
+    },
+    {
+      "name": "Remain Undetected",
+      "description": "Hiding characters that pass a creature's line of sight must pass a Stealth check to stay hidden - on a failure, they are revealed. Sticking to the shadows makes stealth much easier - so be sure to douse nearby light sources to create better hiding spaces. While hiding, your mouse cursor will show you how shadowed a character would be in a particular area.<br><br><LSTag Type=\"Image\" Info=\"TutorialStealthFullLight\"/> Fully Visible<br><LSTag Type=\"Image\" Info=\"TutorialStealthDimLight\"/>Lightly Obscured<br><LSTag Type=\"Image\" Info=\"TutorialStealthShadow\"/>Heavily Obscured",
+      "category": "Tutorial",
+      "id": "b9822611-61cc-4998-bf99-9a90848726a2",
+      "sourceUid": "he8358279gd79fg414aga0f0g9bd2974c23a9",
+      "sourceName": "Remaining Obscured",
+      "descriptionSourceName": "Hiding characters that pass a creature's line of sight must pass a Stealth check to stay hidden - on a failure, they are revealed. Sticking to the shadows makes stealth much easier - so be sure to douse nearby light sources to create better hiding spaces. While hiding, your mouse cursor will show you how shadowed a character would be in a particular area.<br><br><LSTag Type=\"Image\" Info=\"TutorialStealthFullLight\"/> Fully Visible<br><LSTag Type=\"Image\" Info=\"TutorialStealthDimLight\"/>Lightly Obscured<br><LSTag Type=\"Image\" Info=\"TutorialStealthShadow\"/>Heavily Obscured",
+      "section": "Exploration"
+    },
+    {
+      "name": "Surfaces",
+      "description": "Surfaces can be created by spells, potions, and items - and some already exist in the world. Many of them can change when interacting with elements like heat or sparks, and can be washed away by water.",
+      "category": "Tutorial",
+      "id": "abe35b74-6b4a-4d82-818b-98fcaaae313f",
+      "sourceUid": "h9b1a562cg1338g4b73g9a59gca829c7b4a85",
+      "sourceName": "Surfaces",
+      "descriptionSourceName": "Surfaces can be created by spells, potions, and items - and some already exist in the world. Many of them can change when interacting with elements like heat or sparks, and can be washed away by water.",
+      "section": "Exploration"
+    },
+    {
+      "name": "Seeing in the Dark",
+      "description": "Obscured areas are hard to explore, and fighting in the dark will give your attacks <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> unless you have <LSTag Type=\"Status\" Tooltip=\"DARKVISION\">Darkvision</LSTag>. Light a torch or cast spells generating light to make areas easier to navigate.<br><br><LSTag Type=\"Image\" Info=\"TutorialTorch\"/> Use torch<br><LSTag Type=\"Image\" Info=\"TutorialLightSpell\"/> Use Light spell",
+      "category": "Tutorial",
+      "id": "6416f467-7c3b-4470-9bfd-764fc67a2633",
+      "sourceUid": "hc520f9c5ge465g4c6fgb1c1g3804d4020e7c",
+      "sourceName": "Darkness",
+      "descriptionSourceName": "Obscured areas are hard to explore, and fighting in the dark will give your attacks <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> unless you have <LSTag Type=\"Status\" Tooltip=\"DARKVISION\">Darkvision</LSTag>. Light a torch or cast spells generating light to make areas easier to navigate.<br><br><LSTag Type=\"Image\" Info=\"TutorialTorch\"/> Use torch<br><LSTag Type=\"Image\" Info=\"TutorialLightSpell\"/> Use Light spell",
+      "section": "Exploration"
+    },
+    {
+      "name": "Turn Based Mode",
+      "description": "Turn-Based Mode pauses the world around you, breaking down time into rounds of 6 seconds each - helpful for avoiding traps or sneaking past enemies. In Turn-Based Mode, your characters all act and move on the same turn, after which everything else in the world acts (including traps, surfaces, and other creatures). You can toggle in and out of Turn-Based Mode at any time.<br><br>[IE_UIEnterTurnBased] Toggle Turn-Based Mode<br><LSTag Type=\"Image\" Info=\"TutorialEndTurn\"/> End turn",
+      "category": "Tutorial",
+      "id": "998714b4-730b-42c2-887f-38490ea14296",
+      "sourceUid": "hb8629504gceeeg4d59g925age4775621ed02",
+      "sourceName": "Turn-Based Mode",
+      "descriptionSourceName": "Turn-Based Mode pauses the world around you, breaking down time into rounds of 6 seconds each - helpful for avoiding traps or sneaking past enemies. In Turn-Based Mode, your characters all act and move on the same turn, after which everything else in the world acts (including traps, surfaces, and other creatures). You can toggle in and out of Turn-Based Mode at any time.<br><br>[IE_UIEnterTurnBased] Toggle Turn-Based Mode<br><LSTag Type=\"Image\" Info=\"TutorialEndTurn\"/> End turn",
+      "section": "Exploration"
+    },
+    {
+      "name": "Traps (no disarm kits)",
+      "description": "No dungeon would be complete without a retinue of traps - some obvious, some hidden to all but the most perceptive. You can use a Trap Disarm Kit to make a Sleight Of Hand check to neutralise these traps when they are revealed in the world. Be careful, as a failed check will break your kit and trigger the trap.<br><br>[IE_ContextMenu] Open Context Menu to disarm traps",
+      "category": "Tutorial",
+      "id": "ccf63910-b483-4443-bf6d-f07d019d1d15",
+      "sourceUid": "h1df4e442gef9eg49faga157ge0db4db9b060",
+      "sourceName": "Disarming Traps",
+      "descriptionSourceName": "No dungeon would be complete without a retinue of traps - some obvious, some hidden to all but the most perceptive. You can use a Trap Disarm Kit to make a Sleight Of Hand check to neutralise these traps when they are revealed in the world. Be careful, as a failed check will break your kit and trigger the trap.<br><br>[IE_ContextMenu] Open Context Menu to disarm traps",
+      "section": "Exploration"
+    },
+    {
+      "name": "Traps (has disarm kit)",
+      "description": "You can use a Trap Disarm Toolkit <LSTag Type=\"Image\" Info=\"TutorialTrapDisarmKit\"/>to neutralise dangerous traps.",
+      "category": "Tutorial",
+      "id": "fff4a41e-af46-4657-9605-d5ea1036676f",
+      "sourceUid": "h2e14ce31g8322g49efg8799gedb96ad399cf",
+      "sourceName": "Disarming Traps",
+      "descriptionSourceName": "You can use a Trap Disarm Toolkit <LSTag Type=\"Image\" Info=\"TutorialTrapDisarmKit\"/>to neutralise dangerous traps.",
+      "section": "Exploration"
+    },
+    {
+      "name": "Camera Distance",
+      "description": "The camera can't move any further away from your character. Move your character to keep exploring.",
+      "category": "Tutorial",
+      "id": "69c641d6-e8d7-4893-bc66-4b52d7657e1b",
+      "sourceUid": "h3aee64e6g6ef7g4997g98f7geaf0bff2cd20",
+      "sourceName": "Camera Distance",
+      "descriptionSourceName": "The camera can't move any further away from your character. Move your character to keep exploring.",
+      "section": "Exploration"
+    },
+    {
+      "name": "Target Cycling (Items)",
+      "description": "While exploring the world, you can quickly switch your character's focus between things you encounter. In combat, you can use this to easily switch between the different enemies facing you.<br><br>[IE_PrevObject] [IE_NextObject] Switch focus",
+      "category": "Tutorial",
+      "id": "384d29df-237b-4b0d-af51-bcfd5571be33",
+      "sourceUid": "h44c870dag4700g4de5ga205g9ebf0a48b85d",
+      "sourceName": "Switch Focus",
+      "descriptionSourceName": "While exploring the world, you can quickly switch your character's focus between things you encounter. In combat, you can use this to easily switch between the different enemies facing you.<br><br>[IE_PrevObject] [IE_NextObject] Switch focus",
+      "section": "Exploration"
+    },
+    {
+      "name": "Target Cycling (Enemies)",
+      "description": "Effortlessly cycle your focus between different enemies in combat.",
+      "category": "Tutorial",
+      "id": "2707a1ee-a1a4-412e-9192-48309dfe7345",
+      "sourceUid": "h5058a2aag7302g4d0cgad23ge7482edd3030",
+      "sourceName": "Switch Targets",
+      "descriptionSourceName": "Effortlessly cycle your focus between different enemies in combat.",
+      "section": "Exploration"
+    },
+    {
+      "name": "Active Search",
+      "description": "You can use Active Search to highlight all nearby interactable items and containers. Be careful - not everything in the world is up for grabs, and stealing is a crime!<br><br>Hold [IE_Interact] to search area",
+      "category": "Tutorial",
+      "id": "b1eb92d6-5e73-4e28-9c59-f52b5b0cb308",
+      "sourceUid": "h89e9b3a8gb0b7g4245g8db9g49da4891a377",
+      "sourceName": "Active Search",
+      "descriptionSourceName": "You can use Active Search to highlight all nearby interactable items and containers. Be careful - not everything in the world is up for grabs, and stealing is a crime!<br><br>Hold [IE_Interact] to search area",
+      "section": "Exploration"
+    },
+    {
+      "name": "Follower Interactions",
+      "description": "You have less acute control over your followers and summons than your main party. Change to a party member for object interactions.",
+      "category": "Tutorial",
+      "id": "0a6d88a5-6917-44b6-a74d-f92d87bcd8b5",
+      "sourceUid": "ha24f724cgfa24g40f8ga310ged8ee100e4d8",
+      "sourceName": "Follower Interactions",
+      "descriptionSourceName": "You have less acute control over your followers and summons than your main party. Change to a party member for object interactions.",
+      "section": "Exploration"
+    },
+    {
+      "name": "Shadowcurse",
+      "description": "The Shadow Curse is a powerful threat that lurks and devours in the darkness. Surround yourself with light to avoid its most lethal effects.",
+      "category": "Tutorial",
+      "id": "d5060227-15d3-413a-9031-abe0055aab6b",
+      "sourceUid": "hbcadebb8g72ddg43c6g9752gedbc2ef8740d",
+      "sourceName": "The Shadow Curse",
+      "descriptionSourceName": "The Shadow Curse is a powerful threat that lurks and devours in the darkness. Surround yourself with light to avoid its most lethal effects.",
+      "section": "Exploration"
+    },
+    {
+      "name": "DLC Items",
+      "description": "Go to your personal chest in camp during a long rest to find some of your unique DLC items!",
+      "category": "Tutorial",
+      "id": "0f69a7be-e9ae-4470-a371-f0ec7bad2ade",
+      "sourceUid": "h9e4a53d2g629cg4dd8g9b36g03d30b8ea1ba",
+      "sourceName": "Unique Items",
+      "descriptionSourceName": "Go to your personal chest in camp during a long rest to find some of your unique DLC items!",
+      "section": "Exploration"
+    },
+    {
+      "name": "Camera Controls (JOURNAL)",
+      "description": "You can rotate and move your camera to get a better view of your surroundings and use Tactical View to see the world from a top-down perspective. If things get busy on screen, or you move the camera too far, you can refocus the camera on your current character at any time.<br><br>[IE_FreeCameraToggleMouseRotate] [IE_CameraRotateRight] [IE_CameraRotateLeft] Rotate Camera<br>[IE_CameraForward] [IE_CameraLeft] [IE_CameraBackward] [IE_CameraRight] Move Camera<br>[IE_ToggleTacticalCamera] Enter Tactical View<br>[IE_CameraCenter] Centre Camera",
+      "category": "Tutorial",
+      "id": "88dadee8-e6cf-4046-b4db-61199a1f16ed",
+      "sourceUid": "h2c22ee10gf47bg475ag838ag95d4884193f9",
+      "sourceName": "Camera Controls",
+      "descriptionSourceName": "You can rotate and move your camera to get a better view of your surroundings and use Tactical View to see the world from a top-down perspective. If things get busy on screen, or you move the camera too far, you can refocus the camera on your current character at any time.<br><br>[IE_FreeCameraToggleMouseRotate] [IE_CameraRotateRight] [IE_CameraRotateLeft] Rotate Camera<br>[IE_CameraForward] [IE_CameraLeft] [IE_CameraBackward] [IE_CameraRight] Move Camera<br>[IE_ToggleTacticalCamera] Enter Tactical View<br>[IE_CameraCenter] Centre Camera",
+      "section": "Exploration"
+    },
+    {
+      "name": "Restoration Pods",
+      "description": "You can use a restoration pod to fully recover your hit points and spell slots if you are hurt.",
+      "category": "Tutorial",
+      "id": "76ee8943-42f3-4b1f-ada2-a5c0965f6587",
+      "sourceUid": "h258f090bg241dg41e0gadf6g4b8cb21f08ed",
+      "sourceName": "Restoration Pods",
+      "descriptionSourceName": "You can use a restoration pod to fully recover your hit points and spell slots if you are hurt.",
+      "section": "Exploration"
+    },
+    {
+      "name": "Gas Pits",
+      "description": "Heavy objects can be placed over vents to stop anything dangerous exploding forth.",
+      "category": "Tutorial",
+      "id": "abfe8c5e-d789-45b3-ba1f-ddbf55dd223c",
+      "sourceUid": "h61308871g4d1fg4f0bgb0abg71bb9465b3ee",
+      "sourceName": "Vents",
+      "descriptionSourceName": "Heavy objects can be placed over vents to stop anything dangerous exploding forth.",
+      "section": "Exploration"
+    },
+    {
+      "name": "Multiclassing",
+      "description": "Multiclassing is an advanced character progression tool that allows you to level up in multiple classes. While these combinations can be powerful, you will lose out on some higher level class features.<br><br><LSTag Type=\"Image\" Info=\"SoftWarning\"/>Recommended for players familiar with the Dungeons and Dragons tabletop rules.",
+      "category": "Tutorial",
+      "id": "f2beafbb-b8f8-48ff-a1c5-9121aa366f53",
+      "sourceUid": "hf8945589ge5eeg4e0egaff0gce9ac5d390e6",
+      "sourceName": "Multiclassing",
+      "descriptionSourceName": "Multiclassing is an advanced character progression tool that allows you to level up in multiple classes. While these combinations can be powerful, you will lose out on some higher level class features.<br><br><LSTag Type=\"Image\" Info=\"SoftWarning\"/>Recommended for players familiar with the Dungeons and Dragons tabletop rules.",
+      "section": "Character"
+    },
+    {
+      "name": "Level Up",
+      "description": "When you gain enough experience, you can increase your character's level up to a maximum of twelve. Levelling up increases your <LSTag Tooltip=\"HitPoints\">hit points</LSTag>, <LSTag Tooltip=\"ProficiencyBonus\">Proficiency Bonus</LSTag>, and class features. At certain levels - four, eight, and twelve for most classes - you can choose a Feat or increase your <LSTag Tooltip=\"Abilities\">Ability Scores</LSTag>.<br><br><LSTag Type=\"Image\" Info=\"TutorialLevelUp\"/> Click arrow by portrait to Level Up",
+      "category": "Tutorial",
+      "id": "75d5e922-8de9-41c2-9a10-0c8e3305c3c1",
+      "sourceUid": "hdb1459abgd464g4506gbcfbgb859154f3187",
+      "sourceName": "Level Up",
+      "descriptionSourceName": "When you gain enough experience, you can increase your character's level up to a maximum of twelve. Levelling up increases your <LSTag Tooltip=\"HitPoints\">hit points</LSTag>, <LSTag Tooltip=\"ProficiencyBonus\">Proficiency Bonus</LSTag>, and class features. At certain levels - four, eight, and twelve for most classes - you can choose a Feat or increase your <LSTag Tooltip=\"Abilities\">Ability Scores</LSTag>.<br><br><LSTag Type=\"Image\" Info=\"TutorialLevelUp\"/> Click arrow by portrait to Level Up",
+      "section": "Character"
+    },
+    {
+      "name": "Summons",
+      "description": "Some spells and features allow strange and wonderful creatures to be summoned. They will follow their summoner around the world, but can be commanded to act separately. Summons cannot pick up items or start dialogues, and disappear when their master dies or dismisses them.",
+      "category": "Tutorial",
+      "id": "ad65827a-64fe-4d33-9eb2-20dd8c80b044",
+      "sourceUid": "h64b3682bgc135g491cg8602g18b61a881f64",
+      "sourceName": "Summons",
+      "descriptionSourceName": "Some spells and features allow strange and wonderful creatures to be summoned. They will follow their summoner around the world, but can be commanded to act separately. Summons cannot pick up items or start dialogues, and disappear when their master dies or dismisses them.",
+      "section": "Character"
+    },
+    {
+      "name": "Metamagic",
+      "description": "Metamagic allows sorcerers to spend sorcery points to change and enhance their spells. When the desired metamagic effect is toggled, all the spells it can affect will light up - choose one of these spells to cast the modified magic!",
+      "category": "Tutorial",
+      "id": "18a5b24d-082a-4017-879d-0c641af3cb3c",
+      "sourceUid": "heac0ab70g2c35g438fgb07bg3c123b872318",
+      "sourceName": "Metamagic",
+      "descriptionSourceName": "Metamagic allows sorcerers to spend sorcery points to change and enhance their spells. When the desired metamagic effect is toggled, all the spells it can affect will light up - choose one of these spells to cast the modified magic!",
+      "section": "Character"
+    },
+    {
+      "name": "Wild Magic Surge (sorcerer)",
+      "description": "The Weave's a fickle friend - some magic has unexpected consequences. <LSTag Tooltip=\"WildMagic\">Wild Magic</LSTag> Sorcerers and Barbarians can trigger a random magical effect when they cast spells or <LSTag Type=\"Spell\" Tooltip=\"Shout_Rage\">Rage</LSTag>. Be careful, as these effects could be deadly or ridiculous.",
+      "category": "Tutorial",
+      "id": "e7dcbdf4-52c1-4680-8e3b-fb684d2931d6",
+      "sourceUid": "h1ebe7105gcd70g42a7ga252ga02793105360",
+      "sourceName": "Wild Magic Surge",
+      "descriptionSourceName": "The Weave's a fickle friend - some magic has unexpected consequences. <LSTag Tooltip=\"WildMagic\">Wild Magic</LSTag> Sorcerers and Barbarians can trigger a random magical effect when they cast spells or <LSTag Type=\"Spell\" Tooltip=\"Shout_Rage\">Rage</LSTag>. Be careful, as these effects could be deadly or ridiculous.",
+      "section": "Character"
+    },
+    {
+      "name": "Wild Magic Surge (barbarian)",
+      "description": "You might trigger a random magical effect when you Rage - ranging from the deadly to the ridiculous.",
+      "category": "Tutorial",
+      "id": "1021124a-73df-4313-93d0-9f965d1c7bff",
+      "sourceUid": "h0613c9b1g8210g4fecg9f79gcdd4563bd2e5",
+      "sourceName": "Wild Magic Surge",
+      "descriptionSourceName": "You might trigger a random magical effect when you Rage - ranging from the deadly to the ridiculous.",
+      "section": "Character"
+    },
+    {
+      "name": "Barbarian Rage",
+      "description": "As a bonus action, Barbarians can <LSTag Type=\"Spell\" Tooltip=\"Shout_Rage\">Rage</LSTag> during combat, making them a much more formidable opponent. A Barbarian must attack or take damage every turn to maintain their Rage.",
+      "category": "Tutorial",
+      "id": "1547f2c8-0dd3-4986-970f-45eb18f31b5b",
+      "sourceUid": "h819a3e83gd3d2g4e65ga69bg8d35e4a03530",
+      "sourceName": "Barbarian Rage",
+      "descriptionSourceName": "As a bonus action, Barbarians can <LSTag Type=\"Spell\" Tooltip=\"Shout_Rage\">Rage</LSTag> during combat, making them a much more formidable opponent. A Barbarian must attack or take damage every turn to maintain their Rage.",
+      "section": "Character"
+    },
+    {
+      "name": "Bardic inspiration",
+      "description": "Bardic Inspiration can be given to allies to spend on improving a <LSTag Tooltip=\"AbilityCheck\">check</LSTag>, boosting an <LSTag Tooltip=\"AttackRoll\">attack</LSTag> or increasing <LSTag Tooltip=\"ArmourClass\">Armour Class</LSTag>. These options can be managed in the Hotbar and in the Reactions Menu.<br><br>[IE_ToggleReactions] Manage reactions",
+      "category": "Tutorial",
+      "id": "a64655c4-99b9-46ca-a7cb-af9b8021ad02",
+      "sourceUid": "h28ba1c30g8b93g49f3g9281g0604329721b4",
+      "sourceName": "Bardic Inspiration",
+      "descriptionSourceName": "Bardic Inspiration can be given to allies to spend on improving a <LSTag Tooltip=\"AbilityCheck\">check</LSTag>, boosting an <LSTag Tooltip=\"AttackRoll\">attack</LSTag> or increasing <LSTag Tooltip=\"ArmourClass\">Armour Class</LSTag>. These options can be managed in the Hotbar and in the Reactions Menu.<br><br>[IE_ToggleReactions] Manage reactions",
+      "section": "Character"
+    },
+    {
+      "name": "Prepare Spells",
+      "description": "Some spellcasters (Wizards, Druids, Clerics and Paladins) are incredibly versatile magic users, and can prepare different spells when not in combat. The list of available spells for these classes grows when levelling up, and Wizards can also learn new spells from Spell Scrolls.<br><br>[IE_ToggleSpells] Open Spellbook",
+      "category": "Tutorial",
+      "id": "8bf00f46-c0c6-405c-9749-21a64a45d158",
+      "sourceUid": "hb93fc75cg2987g43c9g986egfbcba0a248dd",
+      "sourceName": "Prepare Spells",
+      "descriptionSourceName": "Some spellcasters (Wizards, Druids, Clerics and Paladins) are incredibly versatile magic users, and can prepare different spells when not in combat. The list of available spells for these classes grows when levelling up, and Wizards can also learn new spells from Spell Scrolls.<br><br>[IE_ToggleSpells] Open Spellbook",
+      "section": "Character"
+    },
+    {
+      "name": "Dismiss Wildshape",
+      "description": "You have assumed a different shape. You can dismiss it to change back to your original form.",
+      "category": "Tutorial",
+      "id": "0c09044f-bfff-445e-aac1-a06d352e81c6",
+      "sourceUid": "hb69213b3ga51ag4e13ga2b4gc6a490c37a5e",
+      "sourceName": "Dismiss Wild Shape",
+      "descriptionSourceName": "You have assumed a different shape. You can dismiss it to change back to your original form.",
+      "section": "Character"
+    },
+    {
+      "name": "Sneak Attack (ally in melee distance)",
+      "description": "An ally is within melee distance of an enemy, allowing you to Sneak Attack it for more damage.",
+      "category": "Tutorial",
+      "id": "ebf3bd95-ffb7-4e00-9e71-e1c5adc8e43d",
+      "sourceUid": "hf4ac3a0ege953g4e75gb2c4ga397531d2b6e",
+      "sourceName": "Sneak Attack (Adjacent Ally)",
+      "descriptionSourceName": "An ally is within melee distance of an enemy, allowing you to Sneak Attack it for more damage.",
+      "section": "Character"
+    },
+    {
+      "name": "Sneak Attack (advantage)",
+      "description": "You have an Advantage on attacking an enemy, letting you Sneak Attack it to deal more damage.",
+      "category": "Tutorial",
+      "id": "608a969d-a156-40c8-b539-a77e856f2424",
+      "sourceUid": "h225b7fb0g0d2dg4919gad07gb53148d8ad9f",
+      "sourceName": "Sneak Attack (Advantage)",
+      "descriptionSourceName": "You have an Advantage on attacking an enemy, letting you Sneak Attack it to deal more damage.",
+      "section": "Character"
+    },
+    {
+      "name": "Unarmed Attack",
+      "description": "Your martial arts training lets you make an additional Unarmed Strike as a bonus action after attacking with a Monk Weapon or Unarmed Strike.",
+      "category": "Tutorial",
+      "id": "029be879-ba06-4f72-b728-74869732ce5a",
+      "sourceUid": "h1b753c25ge2d7g4d9eg854eg63fe36c4112c",
+      "sourceName": "Unarmed Strike",
+      "descriptionSourceName": "Your martial arts training lets you make an additional Unarmed Strike as a bonus action after attacking with a Monk Weapon or Unarmed Strike.",
+      "section": "Character"
+    },
+    {
+      "name": "Warlock Spellcasting",
+      "description": "Warlocks have a limited number of spell slots compared to other classes that refresh on a <LSTag Tooltip=\"ShortRest\">Short Rest</LSTag>. Rather than lots of spell slots of different levels, you have a smaller number of more powerful spell slots, supplemented by your invocations and <LSTag Tooltip=\"Cantrip\">cantrips</LSTag>. Your spells will automatically use these higher level spell slots to cast at a higher level - sometimes having additional effects.",
+      "category": "Tutorial",
+      "id": "2b331195-bd39-4bdf-be90-896d89229d13",
+      "sourceUid": "hc417b5feg3991g4425gacc9gf9a1e2f9731b",
+      "sourceName": "Warlock Spell Slots",
+      "descriptionSourceName": "Warlocks have a limited number of spell slots compared to other classes that refresh on a <LSTag Tooltip=\"ShortRest\">Short Rest</LSTag>. Rather than lots of spell slots of different levels, you have a smaller number of more powerful spell slots, supplemented by your invocations and <LSTag Tooltip=\"Cantrip\">cantrips</LSTag>. Your spells will automatically use these higher level spell slots to cast at a higher level - sometimes having additional effects.",
+      "section": "Character"
+    },
+    {
+      "name": "Learning Spells",
+      "description": "Wizards can learn some spells from scrolls they find in the world using the scroll's Context Menu or the Spellbook. Copying these spells into a Wizard's spellbook requires expensive materials, represented by a gold cost. A Wizard cannot learn a spell that is a higher level than the highest level spell they can cast.<br><br>[IE_ContextMenu] Use a scroll's Context Menu to learn a spell<br>[IE_ToggleSpells] Open Spellbook",
+      "category": "Tutorial",
+      "id": "3d80918d-5a85-4cf2-bc79-101e97f8c962",
+      "sourceUid": "h047fed16g159eg4dc6g8d0bg0678c85a4543",
+      "sourceName": "Learning Spells",
+      "descriptionSourceName": "Wizards can learn some spells from scrolls they find in the world using the scroll's Context Menu or the Spellbook. Copying these spells into a Wizard's spellbook requires expensive materials, represented by a gold cost. A Wizard cannot learn a spell that is a higher level than the highest level spell they can cast.<br><br>[IE_ContextMenu] Use a scroll's Context Menu to learn a spell<br>[IE_ToggleSpells] Open Spellbook",
+      "section": "Character"
+    },
+    {
+      "name": "Spellcasting (JOURNAL)",
+      "description": "Most characters that can cast spells do so by spending a magical resource called a Spell Slot. These vary in power - for example, you need a first level spell slot to cast a less powerful first level spell. Higher level spells require higher level spell slots. Some low level spells can also be cast using a higher level spell slot to achieve more powerful effects.<br><br>Minor magical effects can be achieved with cantrips - which can be cast at any time without spell slots and increase in potency as you level up.<br><br>Most classes restore their spell slots on a <LSTag Tooltip=\"LongRest\">Long Rest</LSTag>.",
+      "category": "Tutorial",
+      "id": "d0b62295-5aeb-441b-b7b0-98a7096f6296",
+      "sourceUid": "hb8cf5322gd47bg487ag85d6g09427d1b2a73",
+      "sourceName": "Spellcasting",
+      "descriptionSourceName": "Most characters that can cast spells do so by spending a magical resource called a Spell Slot. These vary in power - for example, you need a first level spell slot to cast a less powerful first level spell. Higher level spells require higher level spell slots. Some low level spells can also be cast using a higher level spell slot to achieve more powerful effects.<br><br>Minor magical effects can be achieved with cantrips - which can be cast at any time without spell slots and increase in potency as you level up.<br><br>Most classes restore their spell slots on a <LSTag Tooltip=\"LongRest\">Long Rest</LSTag>.",
+      "section": "Character"
+    },
+    {
+      "name": "Sneak Attack (JOURNAL)",
+      "description": "Rogues can do enormous damage against enemies with their <LSTag Type=\"Spell\" Tooltip=\"Target_SneakAttack\">Sneak Attack</LSTag>, whether they loose a deadly arrow from afar or sink a blade into the unsuspecting target. However, a Sneak Attack requires that the Rogue <i>either</i> has <LSTag Tooltip=\"Advantage\">Advantage</LSTag> on the <LSTag Tooltip=\"AttackRoll\">attack</LSTag> <i>or</i> an ally within melee distance of an enemy. Rogues can make a <LSTag Tooltip=\"Stealth\">Stealth</LSTag> check as a bonus action to try and gain Advantage on an attack roll.<br><br><LSTag Type=\"Image\" Info=\"SoftWarning\"/> You cannot Sneak Attack if you have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> on the attack roll.<br><LSTag Type=\"Image\" Info=\"TutorialSneakAttackMelee\"/><LSTag Type=\"Image\" Info=\"TutorialSneakAttackMelee\"/> Sneak Attack",
+      "category": "Tutorial",
+      "id": "f7d4a625-a2b5-42e4-afff-712dcdb3a1c3",
+      "sourceUid": "h961ba0c5g8bc0g4449g9543gb45a449a768c",
+      "sourceName": "Sneak Attack",
+      "descriptionSourceName": "Rogues can do enormous damage against enemies with their <LSTag Type=\"Spell\" Tooltip=\"Target_SneakAttack\">Sneak Attack</LSTag>, whether they loose a deadly arrow from afar or sink a blade into the unsuspecting target. However, a Sneak Attack requires that the Rogue <i>either</i> has <LSTag Tooltip=\"Advantage\">Advantage</LSTag> on the <LSTag Tooltip=\"AttackRoll\">attack</LSTag> <i>or</i> an ally within melee distance of an enemy. Rogues can make a <LSTag Tooltip=\"Stealth\">Stealth</LSTag> check as a bonus action to try and gain Advantage on an attack roll.<br><br><LSTag Type=\"Image\" Info=\"SoftWarning\"/> You cannot Sneak Attack if you have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> on the attack roll.<br><LSTag Type=\"Image\" Info=\"TutorialSneakAttackMelee\"/><LSTag Type=\"Image\" Info=\"TutorialSneakAttackMelee\"/> Sneak Attack",
+      "section": "Character"
+    },
+    {
+      "name": "Followers",
+      "description": "Some characters will join your party as a temporary ally. They will follow a companion or avatar, denoted by whose portrait they appear next to. Selecting this follower allows you to take direct control of its movement and actions.<br>Followers cannot pick up items or interact in dialogues for you.",
+      "category": "Tutorial",
+      "id": "09969abc-53ab-4fcc-aa78-5f1c85af1e51",
+      "sourceUid": "hb79cbc11g6b28g43d3gb3abg5fe8811f9731",
+      "sourceName": "Followers",
+      "descriptionSourceName": "Some characters will join your party as a temporary ally. They will follow a companion or avatar, denoted by whose portrait they appear next to. Selecting this follower allows you to take direct control of its movement and actions.<br>Followers cannot pick up items or interact in dialogues for you.",
+      "section": "Party"
+    },
+    {
+      "name": "Companions",
+      "description": "Some allies will stick by your side through thick and thin. Companions can join you on your adventures as part of your party, or wait in camp until you call upon them. All companions gain experience at the same time, regardless of if they fought by your side or stayed in camp. When companions are in your active party, you can control their movements and actions as if they were an avatar. <br><br>Remember - these are thinking and feeling people, with their own opinions and goals. If their attitude towards you drops low enough, they will leave - but if it is high enough, you may form a close bond with them.",
+      "category": "Tutorial",
+      "id": "d9652ca7-56a7-4f42-a6b8-96c73984e34d",
+      "sourceUid": "hfd4aa485g090fg4aeega8bbg3cea1a38ec8f",
+      "sourceName": "Companions",
+      "descriptionSourceName": "Some allies will stick by your side through thick and thin. Companions can join you on your adventures as part of your party, or wait in camp until you call upon them. All companions gain experience at the same time, regardless of if they fought by your side or stayed in camp. When companions are in your active party, you can control their movements and actions as if they were an avatar. <br><br>Remember - these are thinking and feeling people, with their own opinions and goals. If their attitude towards you drops low enough, they will leave - but if it is high enough, you may form a close bond with them.",
+      "section": "Party"
+    },
+    {
+      "name": "Partyline",
+      "description": "Your party is shown on the left side of your screen as character portraits showing their health, any statuses affecting them, and if they are ready to level up. Grouped party members will move together in the world if they aren't hiding - you can ungroup party members by dragging linked portraits apart and vice versa. Characters who are far apart in the world cannot be grouped together.<br>If you want to make room in your party for new allies, you can ask a companion to wait at camp at any time by speaking to them.",
+      "category": "Tutorial",
+      "id": "f3418e56-981b-4fe7-8f0e-10de5fe83506",
+      "sourceUid": "h19658c8eg485fg4553g9f3dg542e23e68790",
+      "sourceName": "Partyline",
+      "descriptionSourceName": "Your party is shown on the left side of your screen as character portraits showing their health, any statuses affecting them, and if they are ready to level up. Grouped party members will move together in the world if they aren't hiding - you can ungroup party members by dragging linked portraits apart and vice versa. Characters who are far apart in the world cannot be grouped together.<br>If you want to make room in your party for new allies, you can ask a companion to wait at camp at any time by speaking to them.",
+      "section": "Party"
+    },
+    {
+      "name": "Full Party",
+      "description": "You can only have four companions in your party at once. If your party is full, new recruits can be sent to camp or can immediately replace a current party member.<br><br>Replaced companions can be added back to your party at any time by talking to them at camp.",
+      "category": "Tutorial",
+      "id": "72bdfdaf-6f7a-4e38-9800-b3ee322bb479",
+      "sourceUid": "hb1d42bbfg9540g47f7ga20dg38b1bf211d33",
+      "sourceName": "Full Party",
+      "descriptionSourceName": "You can only have four companions in your party at once. If your party is full, new recruits can be sent to camp or can immediately replace a current party member.<br><br>Replaced companions can be added back to your party at any time by talking to them at camp.",
+      "section": "Party"
+    },
+    {
+      "name": "Camp",
+      "description": "Camp is a place of respite, recuperation, and reflection. You can talk to your companions about your adventure so far, and choose who will join you in future escapades. <br>You can also store items and take long rests here. Visitors may come and go from your camp throughout your adventure - be they friends or foes.",
+      "category": "Tutorial",
+      "id": "0dc3c736-083e-4195-856e-cd47f2a36e43",
+      "sourceUid": "he372598egbe73g4ce0ga85bgd97ae70b36c4",
+      "sourceName": "Camp",
+      "descriptionSourceName": "Camp is a place of respite, recuperation, and reflection. You can talk to your companions about your adventure so far, and choose who will join you in future escapades. <br>You can also store items and take long rests here. Visitors may come and go from your camp throughout your adventure - be they friends or foes.",
+      "section": "Camp"
+    },
+    {
+      "name": "End the day (low health and no short rests)",
+      "description": "You can end your day of adventuring and head to camp. If you have sufficient camp supplies, Long Resting at camp by interacting with the campfire or bedrolls will restore all hit points and resources, so if your health is running low and your resources are depleted, it may be time to rest! <br>Visiting camp at night also allows you to talk with any companions or followers you've gathered and reflect on your relationships and adventures. <br><br><LSTag Type=\"Image\" Info=\"TutorialCamp\"/> Open Rest Menu <br><LSTag Type=\"Image\" Info=\"TutorialLongRest\"/> Initiate Long Rest",
+      "category": "Tutorial",
+      "id": "3944e9b3-5090-4fc5-8a4d-a7ac204917ca",
+      "sourceUid": "h26aaa1aag68b6g4b61ga323g6d5655b9653c",
+      "sourceName": "End the Day",
+      "descriptionSourceName": "You can end your day of adventuring and head to camp. If you have sufficient camp supplies, Long Resting at camp by interacting with the campfire or bedrolls will restore all hit points and resources, so if your health is running low and your resources are depleted, it may be time to rest! <br>Visiting camp at night also allows you to talk with any companions or followers you've gathered and reflect on your relationships and adventures. <br><br><LSTag Type=\"Image\" Info=\"TutorialCamp\"/> Open Rest Menu <br><LSTag Type=\"Image\" Info=\"TutorialLongRest\"/> Initiate Long Rest",
+      "section": "Camp"
+    },
+    {
+      "name": "End the day (depleted short rest resource)",
+      "description": "Your replenishable resources are dwindling, but you've already taken 2 Short Rests. Take a Long Rest to restore hit points and other resources.",
+      "category": "Tutorial",
+      "id": "b931d222-c59c-41a1-9081-dca461606342",
+      "sourceUid": "h8ba40360gb2dbg457egb91egabf31e47c79f",
+      "sourceName": "End the Day",
+      "descriptionSourceName": "Your replenishable resources are dwindling, but you've already taken 2 Short Rests. Take a Long Rest to restore hit points and other resources.",
+      "section": "Camp"
+    },
+    {
+      "name": "End the day (depleted long rest resource)",
+      "description": "Your replenishable resources are dwindling. Take a Long Rest to restore hit points and other resources.",
+      "category": "Tutorial",
+      "id": "388fad02-67dc-4d8f-940c-9821322ec16b",
+      "sourceUid": "h13c0bde7g8db9g42a6g85e0g04ecfb90763b",
+      "sourceName": "End the Day",
+      "descriptionSourceName": "Your replenishable resources are dwindling. Take a Long Rest to restore hit points and other resources.",
+      "section": "Camp"
+    },
+    {
+      "name": "Sleeping",
+      "description": "When you're ready, use the bedrolls near the fire to end the day and take a Long Rest.",
+      "category": "Tutorial",
+      "id": "ec059164-013d-4937-b8ce-236f79153ad2",
+      "sourceUid": "he7a291a9g99b1g4897g852fg6ccbfdf46c68",
+      "sourceName": "Long Rest",
+      "descriptionSourceName": "When you're ready, use the bedrolls near the fire to end the day and take a Long Rest.",
+      "section": "Camp"
+    },
+    {
+      "name": "Camp Supplies",
+      "description": "Food and drink are needed to successfully complete a <LSTag Tooltip=\"LongRest\">Long Rest</LSTag> at your camp and are automatically added to your Camp Supply Sack when picked up. More nutritious food and drink will have higher value when used for Long Resting.",
+      "category": "Tutorial",
+      "id": "1b298039-4476-4b52-aaa5-afadb889c154",
+      "sourceUid": "h0320a4c0g8539g4bc1g9c6bgb2f33eb48140",
+      "sourceName": "Camp Supplies",
+      "descriptionSourceName": "Food and drink are needed to successfully complete a <LSTag Tooltip=\"LongRest\">Long Rest</LSTag> at your camp and are automatically added to your Camp Supply Sack when picked up. More nutritious food and drink will have higher value when used for Long Resting.",
+      "section": "Camp"
+    },
+    {
+      "name": "Fully Resting",
+      "description": "If you try and <LSTag Tooltip=\"LongRest\">Long Rest</LSTag> without sufficient Camp Supplies you will Partially Rest - only restoring half your maximum health and resources, and not regaining any <LSTag Tooltip=\"ShortRest\">Short Rests</LSTag>.",
+      "category": "Tutorial",
+      "id": "a664ec90-4367-49d0-9dab-08e544d01aa5",
+      "sourceUid": "h2a8b7babg989eg4a65g8e9dg9fa3a2226d3a",
+      "sourceName": "Fully Resting",
+      "descriptionSourceName": "If you try and <LSTag Tooltip=\"LongRest\">Long Rest</LSTag> without sufficient Camp Supplies you will Partially Rest - only restoring half your maximum health and resources, and not regaining any <LSTag Tooltip=\"ShortRest\">Short Rests</LSTag>.",
+      "section": "Camp"
+    },
+    {
+      "name": "Travellers Chest",
+      "description": "Your personal Traveller's Chest is marked on the camp map, and only you can open it. Use it to store items you don't want weighing you down while exploring - you can do this quickly on your adventures through an item's Context Menu.<br><br>[IE_ContextMenu] Send item to your Traveller's Chest",
+      "category": "Tutorial",
+      "id": "6091a3af-0c06-4f6f-90e8-ac6bf8687b67",
+      "sourceUid": "hebaec8d0ge9e4g4af8g9db9g5f4766c93433",
+      "sourceName": "Traveller's Chest",
+      "descriptionSourceName": "Your personal Traveller's Chest is marked on the camp map, and only you can open it. Use it to store items you don't want weighing you down while exploring - you can do this quickly on your adventures through an item's Context Menu.<br><br>[IE_ContextMenu] Send item to your Traveller's Chest",
+      "section": "Camp"
+    },
+    {
+      "name": "Camp Declutter",
+      "description": "When you move to a new camp location, all items left at the previous campsite are automatically stored in your Traveller's Chest.",
+      "category": "Tutorial",
+      "id": "f626dd18-1dd7-4c27-a8fc-bcb57a572024",
+      "sourceUid": "h4ea6ceb0g537ag42c9gb06dg69499bb503db",
+      "sourceName": "Camp Decluttering",
+      "descriptionSourceName": "When you move to a new camp location, all items left at the previous campsite are automatically stored in your Traveller's Chest.",
+      "section": "Camp"
+    },
+    {
+      "name": "Withers",
+      "description": "Withers is a strange wraith that commands many powers: he allows you to resurrect allies, hire help, and change your class. For a price, of course.",
+      "category": "Tutorial",
+      "id": "97c40dd5-7485-4011-8408-e83752d80de7",
+      "sourceUid": "h9f63646agad08g4220gb275ga97af6d18beb",
+      "sourceName": "Withers",
+      "descriptionSourceName": "Withers is a strange wraith that commands many powers: he allows you to resurrect allies, hire help, and change your class. For a price, of course.",
+      "section": "Camp"
+    },
+    {
+      "name": "Elfsong Dumbwaiter",
+      "description": "Foraging is a thing of the past in the Elfsong Tavern - to purchase camp supplies for resting simply visit the dumbwaiter hatch.",
+      "category": "Tutorial",
+      "id": "1ac1174a-2a54-4539-b21c-f6dd9fef5856",
+      "sourceUid": "h1726cc52g0e2eg4b2ag986ag915e4fd985e2",
+      "sourceName": "Elfsong Hospitality",
+      "descriptionSourceName": "Foraging is a thing of the past in the Elfsong Tavern - to purchase camp supplies for resting simply visit the dumbwaiter hatch.",
+      "section": "Camp"
+    },
+    {
+      "name": "Leave Camp",
+      "description": "Leave camp when you're ready to get back to your adventure.",
+      "category": "Tutorial",
+      "id": "605e1ae5-9c77-4a65-8a73-c538734a1174",
+      "sourceUid": "hf51915dbg67adg4b5cg92d2g9233485eb44b",
+      "sourceName": "Leave Camp",
+      "descriptionSourceName": "Leave camp when you're ready to get back to your adventure.",
+      "section": "Camp"
+    },
+    {
+      "name": "Alchemy",
+      "description": "Your party has found some alchemical ingredients - gather them into one inventory and use Alchemy to craft your own potions, poisons, and elixirs.",
+      "category": "Tutorial",
+      "id": "280a7ac6-0edf-418e-8c9f-8216cf17ef19",
+      "sourceUid": "h5fd98be2gf77dg4dedg9fbeg312c770c4aea",
+      "sourceName": "Alchemy",
+      "descriptionSourceName": "Your party has found some alchemical ingredients - gather them into one inventory and use Alchemy to craft your own potions, poisons, and elixirs.",
+      "section": "Alchemy"
+    },
+    {
+      "name": "Elixirs",
+      "description": "Elixirs can provide a wide range of possible benefits to a character when consumed until their next <LSTag Tooltip=\"LongRest\">Long Rest</LSTag>. Drinking a new Elixir will replace any benefits granted by previously consumed Elixirs. You can craft them in the Alchemy Menu.<br><br>Press [IE_UIToggleAlchemy] to open the Alchemy Menu and craft Elixirs.",
+      "category": "Tutorial",
+      "id": "9fb1bf0a-7f27-4721-b53d-7828533cd413",
+      "sourceUid": "hce3b4358gd1dag46fagb7fcgc047ce7d461e",
+      "sourceName": "Elixirs",
+      "descriptionSourceName": "Elixirs can provide a wide range of possible benefits to a character when consumed until their next <LSTag Tooltip=\"LongRest\">Long Rest</LSTag>. Drinking a new Elixir will replace any benefits granted by previously consumed Elixirs. You can craft them in the Alchemy Menu.<br><br>Press [IE_UIToggleAlchemy] to open the Alchemy Menu and craft Elixirs.",
+      "section": "Alchemy"
+    },
+    {
+      "name": "Pickpocketing",
+      "description": "You can pickpocket items from characters while hiding. While next to but hidden from a character, you can use the Context Menu to pickpocket, and then select which items you want to steal. You will have to succeed a <LSTag Tooltip=\"SleightOfHand\">Sleight of Hand</LSTag> check to successfully steal the items - more valuable items will make the check more <LSTag Tooltip=\"DifficultyClass\">difficult</LSTag>. Failing the check will mean you are noticed, and branded a criminal. <br><br><LSTag Type=\"Image\" Info=\"TutorialHide\"/> Hide<br>[IE_ContextMenu] Begin pickpocketing",
+      "category": "Tutorial",
+      "id": "c158eea5-cd10-4454-816a-b33cfebf8f28",
+      "sourceUid": "hb2afb52egf3f9g4746ga757g0ee6378c99b3",
+      "sourceName": "Pickpocketing",
+      "descriptionSourceName": "You can pickpocket items from characters while hiding. While next to but hidden from a character, you can use the Context Menu to pickpocket, and then select which items you want to steal. You will have to succeed a <LSTag Tooltip=\"SleightOfHand\">Sleight of Hand</LSTag> check to successfully steal the items - more valuable items will make the check more <LSTag Tooltip=\"DifficultyClass\">difficult</LSTag>. Failing the check will mean you are noticed, and branded a criminal. <br><br><LSTag Type=\"Image\" Info=\"TutorialHide\"/> Hide<br>[IE_ContextMenu] Begin pickpocketing",
+      "section": "Crimes"
+    },
+    {
+      "name": "Crimes",
+      "description": "Remember: your actions most definitely have consequences! Taking items highlighted red will count as a crime, as will acts of violence. If you're causing trouble, characters may call their associated guards on you - leading to fines, jail time, or possibly worse.",
+      "category": "Tutorial",
+      "id": "a38bbd39-0f05-46a0-bf54-7aab932ca110",
+      "sourceUid": "hd1b9a3e8g57f0g47ecg92cag2c7135179736",
+      "sourceName": "Crimes",
+      "descriptionSourceName": "Remember: your actions most definitely have consequences! Taking items highlighted red will count as a crime, as will acts of violence. If you're causing trouble, characters may call their associated guards on you - leading to fines, jail time, or possibly worse.",
+      "section": "Crimes"
+    },
+    {
+      "name": "Prison",
+      "description": "If you're imprisoned for criminal activity, your items and equipment will be confiscated by guards and kept under lock and key. If you want you your freedom back, you'll need to muster all your wiles and take it.",
+      "category": "Tutorial",
+      "id": "fba136ef-4e12-4098-9d61-14c64bc4e88b",
+      "sourceUid": "h139ea741g675bg4ba5g977dgd7aab3df30a0",
+      "sourceName": "Prison",
+      "descriptionSourceName": "If you're imprisoned for criminal activity, your items and equipment will be confiscated by guards and kept under lock and key. If you want you your freedom back, you'll need to muster all your wiles and take it.",
+      "section": "Crimes"
+    },
+    {
+      "name": "Temporarily Hostile",
+      "description": "If a character's attitude towards you drops low enough, they might become temporarily hostile towards you. You can knock out or flee from these characters and return later. They might resent you, but will not be actively hostile.",
+      "category": "Tutorial",
+      "id": "3565e29c-0446-4907-90ca-d84a33093f92",
+      "sourceUid": "h7f0aecefge874g45ebga010g85b9abe820fa",
+      "sourceName": "Temporarily Hostile",
+      "descriptionSourceName": "If a character's attitude towards you drops low enough, they might become temporarily hostile towards you. You can knock out or flee from these characters and return later. They might resent you, but will not be actively hostile.",
+      "section": "Crimes"
+    },
+    {
+      "name": "Fugitive",
+      "description": "You have committed enough crimes to become a fugitive from the law. Nearby guards will do their best to bring you to justice - but your notoriety will eventually pass after short resting or waiting.",
+      "category": "Tutorial",
+      "id": "5f7da749-8cfc-4d14-b46e-d4eb0f5d3df3",
+      "sourceUid": "hc94e5ad9g568cg4b87gb9deg7e9ec4072002",
+      "sourceName": "Stop, Criminal!",
+      "descriptionSourceName": "You have committed enough crimes to become a fugitive from the law. Nearby guards will do their best to bring you to justice - but your notoriety will eventually pass after short resting or waiting.",
+      "section": "Crimes"
+    },
+    {
+      "name": "Items Deck",
+      "description": "Usable items are automatically added to your hotbar - and can be removed by clicking and dragging the icon. You can manage which items are added automatically in the Options Menu.",
+      "category": "Tutorial",
+      "id": "4043901d-e214-498f-b232-0f81d894608f",
+      "sourceUid": "h364ef14dg5963g48abg84e0gc5f0d33c9955",
+      "sourceName": "Items",
+      "descriptionSourceName": "Usable items are automatically added to your hotbar - and can be removed by clicking and dragging the icon. You can manage which items are added automatically in the Options Menu.",
+      "section": "Hotbar"
+    },
+    {
+      "name": "Hotbar Assignment (Spellbook)",
+      "description": "To assign a spell to the hotbar, drag its icon from your spellbook to the desired location.",
+      "category": "Tutorial",
+      "id": "b1e7f214-338a-4081-b351-db6cbffcc057",
+      "sourceUid": "h58b6abe0g534bg4c1eg9a64g666d011055b1",
+      "sourceName": "Hotbar Assignment (Spells)",
+      "descriptionSourceName": "To assign a spell to the hotbar, drag its icon from your spellbook to the desired location.",
+      "section": "Hotbar"
+    },
+    {
+      "name": "Hotbar Assignment (Items)",
+      "description": "To assign an item to the hotbar, drag its icon from your inventory to the desired location.",
+      "category": "Tutorial",
+      "id": "5919023d-7c74-4a63-859f-f3e42530b438",
+      "sourceUid": "ha11bf14bg8211g47c1gb574g7868a441aabc",
+      "sourceName": "Hotbar Assignment (Items)",
+      "descriptionSourceName": "To assign an item to the hotbar, drag its icon from your inventory to the desired location.",
+      "section": "Hotbar"
+    },
+    {
+      "name": "Consuming Parasites",
+      "description": "When an illithid parasite infects a mind, it feeds and fattens itself upon the individual's psionic potential. If you kill an infected individual, you can take their parasite and consume its stored psychic energy to unlock new powers.<br><br>After consuming your first parasite, you will automatically absorb the psionic potential of future illithid specimens. The psionic essence absorbed from these tadpoles is shared across your party.<br><br>[IE_ToggleInventory] Open Inventory <br><LSTag Type=\"Image\" Info=\"TutorialConsumableTadpole\"/> Consume Tadpole",
+      "category": "Tutorial",
+      "id": "03651128-f8ec-4b2b-bada-f93248fa14fb",
+      "sourceUid": "hf0d844a1gdecag46c7g8997gf287c68b2a9c",
+      "sourceName": "Consuming Parasites",
+      "descriptionSourceName": "When an illithid parasite infects a mind, it feeds and fattens itself upon the individual's psionic potential. If you kill an infected individual, you can take their parasite and consume its stored psychic energy to unlock new powers.<br><br>After consuming your first parasite, you will automatically absorb the psionic potential of future illithid specimens. The psionic essence absorbed from these tadpoles is shared across your party.<br><br>[IE_ToggleInventory] Open Inventory <br><LSTag Type=\"Image\" Info=\"TutorialConsumableTadpole\"/> Consume Tadpole",
+      "section": "Illithid Powers"
+    },
+    {
+      "name": "Illithid Powers",
+      "description": "Consuming the psychic potential of illithid parasites grants you new powers - be they active abilities or passive enhancements. When you consume a tadpole, you can use it to unlock a new feature in the Illithid Powers Menu.<br>Companions can also learn illithid powers, but may have mixed feelings about meddling in mind flayer magic, but could be convinced.<br><br><LSTag Type=\"Image\" Info=\"TutorialIllithidPowers\"/> [IE_UIToggleTadpolePowers] Open Illithid Powers Menu",
+      "category": "Tutorial",
+      "id": "fada8022-7043-445f-9e0e-c2fad68eb4a5",
+      "sourceUid": "h0a1de833g9d4bg43dfg9d5fg9cdf6534f6c8",
+      "sourceName": "Illithid Powers",
+      "descriptionSourceName": "Consuming the psychic potential of illithid parasites grants you new powers - be they active abilities or passive enhancements. When you consume a tadpole, you can use it to unlock a new feature in the Illithid Powers Menu.<br>Companions can also learn illithid powers, but may have mixed feelings about meddling in mind flayer magic, but could be convinced.<br><br><LSTag Type=\"Image\" Info=\"TutorialIllithidPowers\"/> [IE_UIToggleTadpolePowers] Open Illithid Powers Menu",
+      "section": "Illithid Powers"
+    },
+    {
+      "name": "Half-Illithid",
+      "description": "You have embraced ceremorphosis and become half-illithid. You can now unlock even more powerful psionics.",
+      "category": "Tutorial",
+      "id": "115cc695-d6f2-42b8-b758-f025b7044d96",
+      "sourceUid": "he44c18bagc9e1g4547g9bebg75a909419f91",
+      "sourceName": "Half-Illithid",
+      "descriptionSourceName": "You have embraced ceremorphosis and become half-illithid. You can now unlock even more powerful psionics.",
+      "section": "Illithid Powers"
+    },
+    {
+      "name": "Not Ready",
+      "description": "You cannot consume illithid parasites yet - your dream visitor will inform you when it is time.",
+      "category": "Tutorial",
+      "id": "19f3b19a-b51e-46d5-8349-47b907d8c003",
+      "sourceUid": "hbcbf7c97g00c4g4a1dgaa51g07870cb51895",
+      "sourceName": "Unready",
+      "descriptionSourceName": "You cannot consume illithid parasites yet - your dream visitor will inform you when it is time.",
+      "section": "Illithid Powers"
+    },
+    {
+      "name": "Convincing Companions (refuse)",
+      "description": "Your companion does not want to become half-illithid and will need further convincing.",
+      "category": "Tutorial",
+      "id": "cfa08d5f-d1d3-4995-aeac-f2167e49eae6",
+      "sourceUid": "h9beb9e23g29edg4e44ga2b8g7bf825dad818",
+      "sourceName": "Companion Unconvinced",
+      "descriptionSourceName": "Your companion does not want to become half-illithid and will need further convincing.",
+      "section": "Illithid Powers"
+    },
+    {
+      "name": "Convincing Companions (accepted)",
+      "description": "Your companion is willing to become a half-illithid and can use the Astral Tadpole to transform.",
+      "category": "Tutorial",
+      "id": "6ca7bc17-776f-4ee3-adc3-611ece8adc13",
+      "sourceUid": "h08ba9144g2981g4b86gbf13g35db38c9178b",
+      "sourceName": "Companion Convinced",
+      "descriptionSourceName": "Your companion is willing to become a half-illithid and can use the Astral Tadpole to transform.",
+      "section": "Illithid Powers"
+    },
+    {
+      "name": "Consuming Parasites (no parasite)",
+      "description": "Find mind flayer parasites around Faerûn and on infected individuals. You can consume them to access Illithid Powers.",
+      "category": "Tutorial",
+      "id": "e03002b8-b14c-4112-885e-60112f3879ae",
+      "sourceUid": "h8f3f9a34ge8f7g4df9gbe1ag6858c0d6489b",
+      "sourceName": "Consuming Parasites",
+      "descriptionSourceName": "Find mind flayer parasites around Faerûn and on infected individuals. You can consume them to access Illithid Powers.",
+      "section": "Illithid Powers"
+    },
+    {
+      "name": "Context Menu (items)",
+      "description": "The Context Menu allows you to use items, tag them as wares, or send them to other party members. Some items or objects in the world have special interactions such as lockpicking or climbing that can be found in the Context Menu. <br><br>[IE_ContextMenu] Open Context Menu",
+      "category": "Tutorial",
+      "id": "31f73f43-06a9-4a4c-9729-0029e6d5264b",
+      "sourceUid": "h47885aa3gd6f9g4e23ga36cg035dc7c60adf",
+      "sourceName": "Item Context Menu",
+      "descriptionSourceName": "The Context Menu allows you to use items, tag them as wares, or send them to other party members. Some items or objects in the world have special interactions such as lockpicking or climbing that can be found in the Context Menu. <br><br>[IE_ContextMenu] Open Context Menu",
+      "section": "Inventory"
+    },
+    {
+      "name": "Books",
+      "description": "You can read books and notes you have picked up in your inventory.",
+      "category": "Tutorial",
+      "id": "e9297013-6a19-4c86-9f35-1cfd4edddb5b",
+      "sourceUid": "h1fe59cc6gc30dg4e37gabd8g82b32b327c6e",
+      "sourceName": "Books",
+      "descriptionSourceName": "You can read books and notes you have picked up in your inventory.",
+      "section": "Inventory"
+    },
+    {
+      "name": "Equipment",
+      "description": "You can equip items from your inventory by double-clicking them or dragging them into an equipment slot.",
+      "category": "Tutorial",
+      "id": "24382480-0b5b-4aa9-8f39-d7af8e188410",
+      "sourceUid": "h7555a51cg20c4g4448ga202g3b1e1afe7703",
+      "sourceName": "Equipment",
+      "descriptionSourceName": "You can equip items from your inventory by double-clicking them or dragging them into an equipment slot.",
+      "section": "Inventory"
+    },
+    {
+      "name": "Party Inventory",
+      "description": "The Party View allows you to manage character inventories, spells, and reactions. Equipment can also be managed here, letting you handle encumbrance, split stacks of items, search for specific items, and mark wares. The Party View also lets you compare the character sheets of party members and examine class features.<br><br>[IE_TogglePartyCharacterView] <LSTag Type=\"Image\" Info=\"TutorialPartyInventory\"/> Open Party View<br>[IE_DragSingleToggle] and click to select multiple items.",
+      "category": "Tutorial",
+      "id": "bb14da73-4205-41b8-b911-8a3adc8b1850",
+      "sourceUid": "h690c31aeg6ad1g4de8g8eb9ga960b04f08c1",
+      "sourceName": "Party View",
+      "descriptionSourceName": "The Party View allows you to manage character inventories, spells, and reactions. Equipment can also be managed here, letting you handle encumbrance, split stacks of items, search for specific items, and mark wares. The Party View also lets you compare the character sheets of party members and examine class features.<br><br>[IE_TogglePartyCharacterView] <LSTag Type=\"Image\" Info=\"TutorialPartyInventory\"/> Open Party View<br>[IE_DragSingleToggle] and click to select multiple items.",
+      "section": "Inventory"
+    },
+    {
+      "name": "Encumbered",
+      "description": "If you pick up too many heavy items, you will become <LSTag Type=\"Image\" Info=\"TutorialEncumbered\"/>Encumbered. <br><br>Lightly Encumbered characters will have a reduced <LSTag Tooltip=\"MovementSpeed\">Movement Speed</LSTag> and halved Jump distance.<br>Heavily Encumbered characters move much more slowly, cannot jump or climb, and have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> on <LSTag Tooltip=\"AbilityCheck\">Ability Checks</LSTag> and <LSTag Tooltip=\"AttackRoll\">Attack Rolls</LSTag>, as well as Strength, Dexterity, and Constitution <LSTag Tooltip=\"SavingThrow\">Saving Throws</LSTag>. Drop items or change your equipment to become unencumbered.<br><br>[IE_ToggleInventory] Open Inventory to drop items",
+      "category": "Tutorial",
+      "id": "a3ad1e91-0888-4eac-a3dd-3ff40c9941e6",
+      "sourceUid": "h94c832c5gb71fg4d9dgbb03gffff5bf0cc83",
+      "sourceName": "Encumbered",
+      "descriptionSourceName": "If you pick up too many heavy items, you will become <LSTag Type=\"Image\" Info=\"TutorialEncumbered\"/>Encumbered. <br><br>Lightly Encumbered characters will have a reduced <LSTag Tooltip=\"MovementSpeed\">Movement Speed</LSTag> and halved Jump distance.<br>Heavily Encumbered characters move much more slowly, cannot jump or climb, and have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> on <LSTag Tooltip=\"AbilityCheck\">Ability Checks</LSTag> and <LSTag Tooltip=\"AttackRoll\">Attack Rolls</LSTag>, as well as Strength, Dexterity, and Constitution <LSTag Tooltip=\"SavingThrow\">Saving Throws</LSTag>. Drop items or change your equipment to become unencumbered.<br><br>[IE_ToggleInventory] Open Inventory to drop items",
+      "section": "Inventory"
+    },
+    {
+      "name": "Inventory Containers",
+      "description": "Certain items, such as keys, ingredients, and camp supplies are sorted into handy containers in your Inventory.",
+      "category": "Tutorial",
+      "id": "cda6fcdd-74e8-4b63-bfa8-6ef3edca4779",
+      "sourceUid": "h4905d08eg2466g4d35gafe2g377e3f46b690",
+      "sourceName": "Inventory Containers",
+      "descriptionSourceName": "Certain items, such as keys, ingredients, and camp supplies are sorted into handy containers in your Inventory.",
+      "section": "Inventory"
+    },
+    {
+      "name": "Dye Remover",
+      "description": "You can remove Dye colouring your equipment with a Dye Remover. This item can be purchased from traders.",
+      "category": "Tutorial",
+      "id": "f4537347-0551-45c0-bd00-42fc5ffc51ac",
+      "sourceUid": "h79e10d83gefa3g40ccga899g34f07bd3480b",
+      "sourceName": "Removing Dyes",
+      "descriptionSourceName": "You can remove Dye colouring your equipment with a Dye Remover. This item can be purchased from traders.",
+      "section": "Inventory"
+    },
+    {
+      "name": "Your Journal",
+      "description": "The Journal records your adventure so far - who you've helped, where you've been, and where you might need to go next. If a goal points you to a specific location, it will appear as a marker on your map. You can also view every conversation you've had so far in the Dialogue History tab.<br><br>[IE_ToggleJournal] Open Journal",
+      "category": "Tutorial",
+      "id": "504d7a73-a518-4a6e-ac55-6d47fe04f44d",
+      "sourceUid": "h849dd4dbgcd60g47c4g9850g4d5eb005fa31",
+      "sourceName": "Your Journal",
+      "descriptionSourceName": "The Journal records your adventure so far - who you've helped, where you've been, and where you might need to go next. If a goal points you to a specific location, it will appear as a marker on your map. You can also view every conversation you've had so far in the Dialogue History tab.<br><br>[IE_ToggleJournal] Open Journal",
+      "section": "Journal"
+    },
+    {
+      "name": "Waypoints",
+      "description": "Specific locations across Faerûn are marked with glowing transportation sigils - Waypoints. Canny adventurers can use these Waypoints to immediately travel to locations they've been to before.<br><br>[IE_ToggleMap] Open Map",
+      "category": "Tutorial",
+      "id": "c3e13218-7574-48ea-b99d-90089e8816ae",
+      "sourceUid": "hc03b7416g2b96g4451g912cge48ed0ceff6e",
+      "sourceName": "Waypoints",
+      "descriptionSourceName": "Specific locations across Faerûn are marked with glowing transportation sigils - Waypoints. Canny adventurers can use these Waypoints to immediately travel to locations they've been to before.<br><br>[IE_ToggleMap] Open Map",
+      "section": "World Map"
+    },
+    {
+      "name": "Worldmap",
+      "description": "The Map shows the areas you've explored along your adventure. As you travel further afield, more of the world will be shown on the Map. You can use it to view quest locations, custom markers, and instantly travel between Waypoints that have been discovered in the world.<br>Characters in the world also appear on the map as coloured circles: green allies, red enemies, and yellow neutral parties. Small arrows near these circles indicate if the character is below or above you.<br>While travelling, a minimap will be shown in the corner of the screen - you can change how the minimap works in the Options Menu.<br><br>[IE_ToggleMap] Open Map",
+      "category": "Tutorial",
+      "id": "516781ab-ac9a-4104-96c5-1eb3eb434b0b",
+      "sourceUid": "he600cdbag39e2g4618gb7c0g56ddb980cdc6",
+      "sourceName": "Map",
+      "descriptionSourceName": "The Map shows the areas you've explored along your adventure. As you travel further afield, more of the world will be shown on the Map. You can use it to view quest locations, custom markers, and instantly travel between Waypoints that have been discovered in the world.<br>Characters in the world also appear on the map as coloured circles: green allies, red enemies, and yellow neutral parties. Small arrows near these circles indicate if the character is below or above you.<br>While travelling, a minimap will be shown in the corner of the screen - you can change how the minimap works in the Options Menu.<br><br>[IE_ToggleMap] Open Map",
+      "section": "World Map"
+    },
+    {
+      "name": "Friends Container",
+      "description": "You can bring your friend's avatar back to the party by using Withers' Wardrobe of Wayward Friends in your camp. They'll join as long as there's a free spot in your party. You cannot do this at night.",
+      "category": "Tutorial",
+      "id": "00eb939c-b30e-4660-bba8-0439e022d091",
+      "sourceUid": "hdd09e1a1g1facg4aa8gbb31g31b88af95877",
+      "sourceName": "Withers' Wardrobe of Wayward Friends",
+      "descriptionSourceName": "You can bring your friend's avatar back to the party by using Withers' Wardrobe of Wayward Friends in your camp. They'll join as long as there's a free spot in your party. You cannot do this at night.",
+      "section": "Multiplayer"
+    },
+    {
+      "name": "Dismiss Avatar",
+      "description": "Your friend's avatar will remain in your party while they're offline. You can dismiss them by talking to them and selecting the option to wait in camp. Certain limitations apply. You can only dismiss custom avatars, not origin characters, and only when a camp is reachable. You can bring avatars back by interacting with Withers' Wardrobe of Wayward Friends in camp. If any player joins your game later, they will be assigned a dismissed avatar if there is any. Only when there is no unclaimed avatar will they be able to create a new one.",
+      "category": "Tutorial",
+      "id": "ea544a76-afd2-48c1-88b0-4fa2edb45598",
+      "sourceUid": "hbf3c6b55gdf68g4383gb742g5413bfa5470e",
+      "sourceName": "Dismiss Avatar",
+      "descriptionSourceName": "Your friend's avatar will remain in your party while they're offline. You can dismiss them by talking to them and selecting the option to wait in camp. Certain limitations apply. You can only dismiss custom avatars, not origin characters, and only when a camp is reachable. You can bring avatars back by interacting with Withers' Wardrobe of Wayward Friends in camp. If any player joins your game later, they will be assigned a dismissed avatar if there is any. Only when there is no unclaimed avatar will they be able to create a new one.",
+      "section": "Multiplayer"
+    },
+    {
+      "name": "Ping System",
+      "description": "You can Ping objects, locations, and creatures to highlight it for yourself and other players.<br><br><LSTag Type=\"Image\" Info=\"TutorialPing\"/> [IE_Ping] Ping",
+      "category": "Tutorial",
+      "id": "317bfe49-8c4d-4947-8852-46dfa8b51ef9",
+      "sourceUid": "ha43e67c6g1084g4848g8960ga6b472431da3",
+      "sourceName": "Ping System",
+      "descriptionSourceName": "You can Ping objects, locations, and creatures to highlight it for yourself and other players.<br><br><LSTag Type=\"Image\" Info=\"TutorialPing\"/> [IE_Ping] Ping",
+      "section": "Multiplayer"
+    },
+    {
+      "name": "Listening In Conversations",
+      "description": "In multiplayer sessions, you can listen into another player's conversation by clicking on the characters engaged in it. While listening in this way, you can select dialogue options to suggest it to the player speaking.",
+      "category": "Tutorial",
+      "id": "f745eac2-8ca5-4a79-9646-1aefb8285510",
+      "sourceUid": "h0e30e0b4gb466g4d83ga40bg2771df2a3b7c",
+      "sourceName": "Listening To Conversations",
+      "descriptionSourceName": "In multiplayer sessions, you can listen into another player's conversation by clicking on the characters engaged in it. While listening in this way, you can select dialogue options to suggest it to the player speaking.",
+      "section": "Multiplayer"
+    },
+    {
+      "name": "Trader Attitude",
+      "description": "Be careful near a trader's watchful eyes - their attitude towards you affects the price of their stock.",
+      "category": "Tutorial",
+      "id": "fcc5a529-effc-46e6-9cd5-e07f856736f8",
+      "sourceUid": "h5a5e5769gcf43g48e9g9942g20f1674874f1",
+      "sourceName": "Trader Attitude",
+      "descriptionSourceName": "Be careful near a trader's watchful eyes - their attitude towards you affects the price of their stock.",
+      "section": "Trading"
+    },
+    {
+      "name": "Trading",
+      "description": "Many people are willing to trade with you - but how good a deal you get depends on how well-liked you are.<br>You can trade to quickly buy and sell items, or haggle to get a better value - haggling in a trader's favour will make them like you more and get you better prices in future.",
+      "category": "Tutorial",
+      "id": "59b2d8ef-f74e-44b2-aaa3-0a16bd8a17b8",
+      "sourceUid": "h9f26bb85g3e31g447cgbb02g228612b2a37d",
+      "sourceName": "Trading and Bartering",
+      "descriptionSourceName": "Many people are willing to trade with you - but how good a deal you get depends on how well-liked you are.<br>You can trade to quickly buy and sell items, or haggle to get a better value - haggling in a trader's favour will make them like you more and get you better prices in future.",
+      "section": "Trading"
+    }
+  ]
+}

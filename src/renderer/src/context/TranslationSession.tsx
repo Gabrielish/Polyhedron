@@ -20,6 +20,11 @@ import type { TranslationHistoryEntry, XmlEntry, XmlLoadProgress } from '@/types
 import { normalizeSearchText, stripSearchDiacritics } from '@/utils/search'
 import { hasLarianTagMismatch } from '@/utils/larianTags'
 import { hasQuoteStyleMismatch } from '@/utils/quoteStyle'
+import {
+  getUntranslatedEnglishWords,
+  isEnglishResidueApproved,
+  isFilterWarningApproved
+} from '@/features/translate/utils/englishResidue'
 import type { GameProfileId } from '@/features/translate/gameProfiles'
 import { prepareSessionEntries } from '@/features/translate/utils/prepareSessionEntries'
 import { useLocation } from 'react-router-dom'
@@ -45,14 +50,17 @@ export type FilterMode =
   | 'quote-mismatch'
 export interface FilterSpec {
   mode: FilterMode
+  warningSubfilter?: 'all' | 'english-residue' | 'tag-mismatch' | 'capitalization'
   referenceTag: ReferenceTag | 'all'
   dialogueFilters: DialogueFilter[]
   dialogueScope: DialogueScope | null
   search: string
   exactMatch: boolean
   startsWith: boolean
+  endsWith?: boolean
   matchCase?: boolean
   wholeWord?: boolean
+  allWords?: boolean
   searchField?: 'all' | 'source' | 'target'
   linkNameDescription: boolean
 }
@@ -113,17 +121,22 @@ export function createEntrySearchMatcher(
   options: {
     matchCase?: boolean
     wholeWord?: boolean
+    allWords?: boolean
+    endsWith?: boolean
     searchField?: 'all' | 'source' | 'target'
     includeId?: boolean
   } = {}
 ): (entry: TranslationSessionEntry) => boolean {
   const matchCase = options.matchCase ?? false
   const wholeWord = options.wholeWord ?? false
+  const allWords = options.allWords ?? false
+  const endsWith = options.endsWith ?? false
   const searchField = options.searchField ?? 'all'
   const includeId = options.includeId ?? false
   const normalizedQuery = matchCase
     ? stripSearchDiacritics(query.trim())
     : normalizeSearchText(query.trim())
+  const queryTerms = allWords ? normalizedQuery.split(/\s+/).filter(Boolean) : []
   const wholeWordPattern = wholeWord
     ? new RegExp(
         `(?<![\\p{L}\\p{N}_])${normalizedQuery.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`,
@@ -131,8 +144,21 @@ export function createEntrySearchMatcher(
       )
     : null
   const matches = (normalizedValue: string): boolean => {
+    if (allWords) {
+      return queryTerms.length > 0 && queryTerms.every((term) => {
+        if (!wholeWord) return normalizedValue.includes(term)
+        const pattern = new RegExp(
+          `(?<![\\p{L}\\p{N}_])${term.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`,
+          'u'
+        )
+        return pattern.test(normalizedValue)
+      })
+    }
     if (startsWith) {
       return normalizedValue.startsWith(normalizedQuery)
+    }
+    if (endsWith) {
+      return normalizedValue.endsWith(normalizedQuery)
     }
     if (exactMatch) {
       return normalizedValue === normalizedQuery
@@ -163,6 +189,8 @@ export function entryMatchesSearch(
   options: {
     matchCase?: boolean
     wholeWord?: boolean
+    allWords?: boolean
+    endsWith?: boolean
     searchField?: 'all' | 'source' | 'target'
   } = {}
 ): boolean {
@@ -176,13 +204,24 @@ export function entryMatchesFilter(entry: TranslationSessionEntry, filter: Filte
   if (filter.mode === 'tags' && !hasXmlTags(entry)) return false
   if (filter.mode === 'brackets' && !/\[[^\]\r\n]+\]/.test(entry.source)) return false
   if (filter.mode === 'needs-review' && !entry.needsReview) return false
+  if (filter.mode === 'warnings') {
+    if (isFilterWarningApproved(entry, 'danger')) return false
+    const hasTagMismatch = hasLarianTagMismatch(entry.source, entry.target)
+    const hasCapitalizationProblem = hasCapitalizationMismatch(entry)
+    const hasEnglishResidue =
+      getUntranslatedEnglishWords(entry).length > 0 && !isEnglishResidueApproved(entry)
+    const subfilter = filter.warningSubfilter ?? 'all'
+    if (subfilter === 'tag-mismatch' && !hasTagMismatch) return false
+    if (subfilter === 'capitalization' && !hasCapitalizationProblem) return false
+    if (subfilter === 'english-residue' && !hasEnglishResidue) return false
+    if (subfilter === 'all' && !hasTagMismatch && !hasCapitalizationProblem && !hasEnglishResidue)
+      return false
+  }
   if (
-    filter.mode === 'warnings' &&
-    !hasLarianTagMismatch(entry.source, entry.target) &&
-    !hasCapitalizationMismatch(entry)
+    filter.mode === 'quote-mismatch' &&
+    (!hasQuoteStyleMismatch(entry.source, entry.target) ||
+      isFilterWarningApproved(entry, 'quote-mismatch'))
   ) return false
-  if (filter.mode === 'quote-mismatch' && !hasQuoteStyleMismatch(entry.source, entry.target))
-    return false
   if (
     filter.referenceTag !== 'all' &&
     !getReferenceTags(entry.source).includes(filter.referenceTag)
@@ -197,7 +236,7 @@ export function entryMatchesFilter(entry: TranslationSessionEntry, filter: Filte
       filter.search,
       filter.exactMatch,
       filter.startsWith,
-      { matchCase: filter.matchCase, wholeWord: filter.wholeWord, searchField: filter.searchField }
+      { matchCase: filter.matchCase, wholeWord: filter.wholeWord, allWords: filter.allWords, endsWith: filter.endsWith, searchField: filter.searchField }
     )
     if (directMatch) return true
     if (filter.linkNameDescription) {

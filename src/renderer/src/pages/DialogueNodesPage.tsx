@@ -40,6 +40,7 @@ import { AITranslateModal } from '@/components/translation/AITranslateModal'
 import { SimilarityExamplesModal } from '@/components/translation/SimilarityExamplesModal'
 import { TranslationHistoryDialog } from '@/components/translation/TranslationHistoryDialog'
 import { NeedsReviewNoteModal } from '@/components/translation/NeedsReviewNoteModal'
+import { NotesButton } from '@/components/shared/NotesButton'
 import {
   type DialogueCategory,
   type DialogueNodeMetadata,
@@ -60,6 +61,7 @@ import { cn } from '@/lib/utils'
 import { btnGhostIcon } from '@/features/translate/components/styles'
 import { DialogueGraphSkeleton, DialogueNodeLoadingSkeleton } from '@/components/layout/RouteLoadingSkeleton'
 import { extractLarianTags, wrapSelectionWithTag, type TextSelection } from '@/utils/larianTags'
+import { useTranslateToolbarCustomization, type RowToolbarItemId } from '@/features/translate/utils/toolbarCustomization'
 
 const DIALOGUE_VIEW_STATE_KEY = 'polyhedron.dialogue-nodes.view'
 const dialogueGroupsCache = new Map<string, ReturnType<typeof loadDialogueGroups>>()
@@ -530,6 +532,7 @@ type DialogueEntryIndex = Map<
 
 export function DialogueNodesPage(): React.JSX.Element {
   const session = useTranslationSession()
+  const toolbarCustomization = useTranslateToolbarCustomization()
   const location = useLocation()
   const navigationState = (location.state ?? {}) as DialogueNavigationState
   const graphWebviewRef = useRef<HTMLElement | null>(null)
@@ -1381,121 +1384,60 @@ export function DialogueNodesPage(): React.JSX.Element {
                                       }}
                                     />
                                     <div className="mt-1 flex flex-wrap items-center gap-1">
-                                      {(['default', 'female', 'neutral'] as GenderVariant[]).map(
-                                        (item) => {
-                                          const value =
-                                            item === 'default' || entry.genderVariant === item
-                                              ? entry.target
-                                              : (entry.genderTargets?.[item] ?? '')
+                                      {(() => {
+                                        const genderButton = (item: GenderVariant) => {
+                                          const translated = item === 'default' || entry.genderVariant === item
+                                            ? entry.target
+                                            : (entry.genderTargets?.[item] ?? '')
                                           return (
                                             <button
-                                              key={item}
                                               type="button"
-                                              onClick={() =>
-                                                setGenderVariants((previous) => ({
-                                                  ...previous,
-                                                  [entry.rowId]: item
-                                                }))
-                                              }
+                                              onClick={() => setGenderVariants(previous => ({ ...previous, [entry.rowId]: item }))}
                                               className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] uppercase ${variant === item ? 'border-amber-500/40 bg-amber-500/10 text-amber-300' : 'border-[#1f2329] text-neutral-600 hover:text-neutral-400'}`}
                                             >
-                                              {value.trim() && (
-                                                <Check
-                                                  size={9}
-                                                  className="mr-0.5 text-emerald-400"
-                                                />
-                                              )}{' '}
-                                              {item}
+                                              {translated.trim() && <Check size={9} className="mr-0.5 text-emerald-400" />}{item}
                                             </button>
                                           )
                                         }
-                                      )}
-                                      <span
-                                        className="mx-1 h-4 border-l border-[#2a2f37]"
-                                        aria-hidden="true"
-                                      />
-                                      <DialogueTooltipButton
-                                        tooltip="Translate with Gemini"
-                                        onClick={(event) => {
-                                          event.stopPropagation()
-                                          setAiEntry(entry)
-                                        }}
-                                        className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-300 hover:border-amber-500/60 hover:text-amber-400"
-                                      >
-                                        <Sparkles size={13} />
-                                      </DialogueTooltipButton>
-                                      <DialogueTooltipButton
-                                        tooltip="Show similarity examples"
-                                        onClick={(event) => {
-                                          event.stopPropagation()
-                                          setSimilarityEntry(entry)
-                                        }}
-                                        className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 hover:border-[#2a2f37] hover:text-neutral-200"
-                                      >
-                                        <BookOpen size={13} />
-                                      </DialogueTooltipButton>
-                                      <DialogueTooltipButton
-                                        tooltip="History of changes"
-                                        onClick={(event) => {
-                                          event.stopPropagation()
-                                          setHistoryEntry(entry)
-                                        }}
-                                        className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 hover:border-[#2a2f37] hover:text-neutral-200"
-                                      >
-                                        <History size={13} />
-                                      </DialogueTooltipButton>
-                                      {extractLarianTags(entry.source).length > 0 && (
-                                        <DialogueTooltipButton
-                                          tooltip="Apply next source tag"
-                                          onClick={(event) => {
-                                            event.stopPropagation()
-                                            applyNextSourceTag(entry, value, variant)
-                                          }}
-                                          className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 hover:border-amber-500/60 hover:text-amber-400"
-                                        >
-                                          <Code2 size={13} />
-                                        </DialogueTooltipButton>
-                                      )}
-                                      <DialogueTooltipButton
-                                        tooltip="Flag for review"
-                                        onClick={(event) => {
-                                          event.stopPropagation()
-                                          setNeedsReviewEntry(entry)
-                                        }}
-                                        className={cn(
-                                          'inline-flex h-6 w-6 items-center justify-center rounded border transition-colors',
-                                          entry.needsReview
-                                            ? 'border-rose-400/40 bg-rose-500/15 text-rose-300'
-                                            : 'border-[#1f2329] bg-[#131518] text-neutral-500 hover:border-rose-400/40 hover:text-rose-300'
-                                        )}
-                                      >
-                                        <Flag size={12} />
-                                      </DialogueTooltipButton>
-                                      <span
-                                        className="mx-1 h-4 border-l border-[#2a2f37]"
-                                        aria-hidden="true"
-                                      />
-                                      {reviewStatusOptions.map((option) => {
-                                        const Icon = option.icon
-                                        return (
-                                          <DialogueTooltipButton
-                                            key={option.value}
-                                            tooltip={option.title}
-                                            onClick={(event) => {
-                                              event.stopPropagation()
-                                              session.setReviewStatus(entry.rowId, option.value)
-                                            }}
-                                            className={cn(
-                                              'inline-flex h-6 w-6 items-center justify-center rounded border transition-colors',
-                                              reviewStatus(entry) === option.value
-                                                ? option.active
-                                                : option.idle
-                                            )}
-                                          >
-                                            <Icon size={13} />
-                                          </DialogueTooltipButton>
-                                        )
-                                      })}
+                                        const statusButton = (value: ReviewStatus) => {
+                                          const option = reviewStatusOptions.find(item => item.value === value)!
+                                          const Icon = option.icon
+                                          return (
+                                            <DialogueTooltipButton
+                                              tooltip={option.title}
+                                              onClick={event => { event.stopPropagation(); session.setReviewStatus(entry.rowId, value) }}
+                                              className={cn('inline-flex h-6 w-6 items-center justify-center rounded border transition-colors', reviewStatus(entry) === value ? option.active : option.idle)}
+                                            ><Icon size={13} /></DialogueTooltipButton>
+                                          )
+                                        }
+                                        const renderers: Record<RowToolbarItemId, React.ReactNode> = {
+                                          'reveal-in-translate': null,
+                                          'gender-default': genderButton('default'),
+                                          'gender-female': genderButton('female'),
+                                          'gender-neutral': genderButton('neutral'),
+                                          ai: <DialogueTooltipButton tooltip="Translate with Gemini" onClick={event => { event.stopPropagation(); setAiEntry(entry) }} className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-300 hover:border-amber-500/60 hover:text-amber-400"><Sparkles size={13} /></DialogueTooltipButton>,
+                                          similarity: <DialogueTooltipButton tooltip="Show similarity examples" onClick={event => { event.stopPropagation(); setSimilarityEntry(entry) }} className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 hover:border-[#2a2f37] hover:text-neutral-200"><BookOpen size={13} /></DialogueTooltipButton>,
+                                          history: <DialogueTooltipButton tooltip="History of changes" onClick={event => { event.stopPropagation(); setHistoryEntry(entry) }} className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 hover:border-[#2a2f37] hover:text-neutral-200"><History size={13} /></DialogueTooltipButton>,
+                                          'apply-tag': extractLarianTags(entry.source).length > 0 ? <DialogueTooltipButton tooltip="Apply next source tag" onClick={event => { event.stopPropagation(); applyNextSourceTag(entry, value, variant) }} className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 hover:border-amber-500/60 hover:text-amber-400"><Code2 size={13} /></DialogueTooltipButton> : null,
+                                          'review-note': <DialogueTooltipButton tooltip="Flag for review" onClick={event => { event.stopPropagation(); setNeedsReviewEntry(entry) }} className={cn('inline-flex h-6 w-6 items-center justify-center rounded border transition-colors', entry.needsReview ? 'border-rose-400/40 bg-rose-500/15 text-rose-300' : 'border-[#1f2329] bg-[#131518] text-neutral-500 hover:border-rose-400/40 hover:text-rose-300')}><Flag size={12} /></DialogueTooltipButton>,
+                                          notes: <NotesButton scope={`dialogue:${session.modName || 'current'}:${session.sourceLang}:${session.targetLang}`} entryKey={entry.uid || entry.rowId} entryLabel={entry.source} legacyScopes={[`dialogue:${session.storedPath ?? session.inputPath ?? session.modName}:${session.sourceLang}:${session.targetLang}`]} />,
+                                          'status-untranslated': statusButton('untranslated'),
+                                          'status-not-verified': statusButton('not-verified'),
+                                          'status-needs-review': statusButton('needs-review'),
+                                          'status-verified': statusButton('verified')
+                                        }
+                                        const section = (id: RowToolbarItemId) => id.startsWith('gender-') ? 'gender' : id.startsWith('status-') ? 'statuses' : 'actions'
+                                        const rows = toolbarCustomization.row.order
+                                          .filter(id => !toolbarCustomization.row.hidden.includes(id))
+                                          .map(id => ({ id, content: renderers[id] }))
+                                          .filter(item => item.content !== null)
+                                        return rows.map((item, index) => (
+                                          <span key={`${entry.rowId}-${item.id}`} className="contents">
+                                            {index > 0 && section(rows[index - 1].id) !== section(item.id) && <span className="mx-1 h-4 border-l border-[#2a2f37]" aria-hidden="true" />}
+                                            {item.content}
+                                          </span>
+                                        ))
+                                      })()}
                                     </div>
                                   </>
                                 )

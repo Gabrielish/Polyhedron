@@ -40,6 +40,7 @@ import {
   useSpellsRememberedState
 } from '@/hooks/useSpellsViewMemory'
 import { DeferredSpellCard } from '@/components/shared/DeferredSpellCard'
+import { NotesButton } from '@/components/shared/NotesButton'
 import { createSourceResolver } from '@/utils/sourceResolver'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
@@ -1876,10 +1877,13 @@ function LoadedSpellsPage({
               </SpellTooltipButton>
             )
           })}
-          <span className="ml-auto inline-flex max-w-full items-center gap-1 rounded border border-amber-500/25 bg-amber-500/8 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
-            <EntryIcon entry={spell} />
-            <span className="whitespace-nowrap">{entryLabel(spell)}</span>
-          </span>
+          <div className="ml-auto inline-flex max-w-full items-center gap-1.5">
+            <NotesButton scope="spells" entryKey={spellKey} entryLabel={spell.name} />
+            <span className="inline-flex items-center gap-1 rounded border border-amber-500/25 bg-amber-500/8 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+              <EntryIcon entry={spell} />
+              <span className="whitespace-nowrap">{entryLabel(spell)}</span>
+            </span>
+          </div>
         </div>
       </article>
     )

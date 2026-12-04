@@ -5,6 +5,7 @@ import { useTranslationSession } from '@/context/TranslationSession'
 import { useConfig } from '@/hooks/useConfig'
 import { getTermGlossaryStorageKey, loadTermGlossary } from '@/utils/termGlossary'
 import { loadGameDataOverrides, parseGameDataOverrides, saveGameDataOverrides } from '@/data/gameDataOverrides'
+import { exportNotesForCloud, getNotesFingerprint, importNotesFromCloud, NOTES_CHANGED_EVENT, type NotesChangedDetail, type NotesCloudScopeAlias } from '@/utils/notes'
 import { calculateSessionFingerprint } from '@/utils/sessionFingerprint'
 import { formatSyncDate } from '@/utils/formatSyncDate'
 
@@ -14,6 +15,8 @@ type SyncResult = {
   total: number
   fingerprint: string
 }
+const NOTES_SYNC_FINGERPRINT_KEY = 'polyhedron.cloud-notes-fingerprint'
+const NOTES_DIRTY_KEY = 'polyhedron.cloud-notes-dirty'
 
 function formatElapsed(seconds: number): string {
   const minutes = Math.floor(seconds / 60)
@@ -73,6 +76,13 @@ export function CloudSyncMenu(): React.JSX.Element {
   const [lastUploadedAt, setLastUploadedAt] = useState<string | null>(null)
   const [lastDownloadedAt, setLastDownloadedAt] = useState<string | null>(null)
   const [autoSyncBlocked, setAutoSyncBlocked] = useState(false)
+  const [notesDirty, setNotesDirty] = useState(() => {
+    const localNotes = exportNotesForCloud()
+    const lastSynced = localStorage.getItem(NOTES_SYNC_FINGERPRINT_KEY)
+    return lastSynced
+      ? lastSynced !== getNotesFingerprint(localNotes)
+      : Object.keys(localNotes).length > 0
+  })
   const [autoSyncStatus, setAutoSyncStatus] = useState<string | null>(null)
   const [autoSyncNextAt, setAutoSyncNextAt] = useState<number | null>(null)
   const [clock, setClock] = useState(() => Date.now())
@@ -85,16 +95,46 @@ export function CloudSyncMenu(): React.JSX.Element {
     busy: false,
     remoteChanged: false,
     autoSyncBlocked: false,
+    notesDirty: false,
     savedFingerprint: null as string | null,
     currentFingerprint: ''
   })
   const uploadRef = useRef<((showResult?: boolean, automatic?: boolean) => Promise<void>) | null>(null)
+  const notesRevisionRef = useRef(0)
   const sessionKey = `${session.storedPath ?? session.inputPath ?? session.modName}|${session.sourceLang}|${session.targetLang}`
   const termGlossaryKey = getTermGlossaryStorageKey(
     session.storedPath ?? session.inputPath ?? session.modName ?? 'current',
     session.sourceLang,
     session.targetLang
   )
+  const notesScopeAliases = useMemo<NotesCloudScopeAlias[]>(() => {
+    const fileScope = session.storedPath ?? session.inputPath ?? session.modName
+    const modScope = session.modName || 'current'
+    const entryKeys = session.entries.map(entry => entry.uid || entry.rowId)
+    return [
+      {
+        legacyScope: `translate:${fileScope}:${session.sourceLang}:${session.targetLang}`,
+        stableScope: `translate:${modScope}:${session.sourceLang}:${session.targetLang}`,
+        entryKeys
+      },
+      {
+        legacyScope: `dialogue:${fileScope}:${session.sourceLang}:${session.targetLang}`,
+        stableScope: `dialogue:${modScope}:${session.sourceLang}:${session.targetLang}`,
+        entryKeys
+      }
+    ]
+  }, [session.entries, session.inputPath, session.modName, session.sourceLang, session.storedPath, session.targetLang])
+  useEffect(() => {
+    const handleNotesChanged = (event: Event) => {
+      const detail = (event as CustomEvent<NotesChangedDetail>).detail
+      if (detail?.source !== 'local') return
+      notesRevisionRef.current += 1
+      localStorage.setItem(NOTES_DIRTY_KEY, 'true')
+      setNotesDirty(true)
+    }
+    window.addEventListener(NOTES_CHANGED_EVENT, handleNotesChanged)
+    return () => window.removeEventListener(NOTES_CHANGED_EVENT, handleNotesChanged)
+  }, [])
   // The workspace importer can rewrite stored/input paths. Keep the UI's saved
   // fingerprint keyed by the stable session identity so Download remains
   // "Synced" after the imported workspace is loaded or the app is restarted.
@@ -141,6 +181,7 @@ export function CloudSyncMenu(): React.JSX.Element {
     busy: busy || !fingerprintReady,
     remoteChanged,
     autoSyncBlocked,
+    notesDirty,
     savedFingerprint,
     currentFingerprint
   }
@@ -174,6 +215,7 @@ export function CloudSyncMenu(): React.JSX.Element {
     fingerprintReady &&
     !remoteChanged &&
     savedFingerprint !== null &&
+    !notesDirty &&
     savedFingerprint === currentFingerprint &&
     (remoteFingerprint === currentFingerprint ||
       (remoteFingerprint === null && downloadedFingerprint === currentFingerprint))
@@ -201,7 +243,7 @@ export function CloudSyncMenu(): React.JSX.Element {
           // unsynced local edits. If local state is already synced, advance the
           // baseline instead of leaving auto-sync paused forever.
           const state = autoSyncStateRef.current
-          if (!state.busy && state.savedFingerprint !== null && state.savedFingerprint === state.currentFingerprint) {
+          if (!state.busy && !state.notesDirty && state.savedFingerprint !== null && state.savedFingerprint === state.currentFingerprint) {
             localStorage.setItem(remoteStampKey, stamp)
             setRemoteChanged(false)
           } else {
@@ -244,7 +286,7 @@ export function CloudSyncMenu(): React.JSX.Element {
         state.busy ||
         state.remoteChanged ||
         state.autoSyncBlocked ||
-        state.savedFingerprint === state.currentFingerprint
+        (state.savedFingerprint === state.currentFingerprint && !state.notesDirty)
       ) {
         setAutoSyncStatus(
           state.busy
@@ -334,13 +376,17 @@ export function CloudSyncMenu(): React.JSX.Element {
         }
       }
       await saveCurrentSession()
+      const notesForUpload = exportNotesForCloud(notesScopeAliases)
+      const notesFingerprintAtUpload = getNotesFingerprint(notesForUpload)
+      const notesRevisionAtUpload = notesRevisionRef.current
       const result = await window.api.cloud.upload({
         sessionKey,
         termGlossary: {
           key: termGlossaryKey,
           entries: loadTermGlossary(termGlossaryKey)
         },
-        gameDataOverrides: { ...loadGameDataOverrides() }
+        gameDataOverrides: { ...loadGameDataOverrides() },
+        notes: notesForUpload
       })
       // The in-memory session is the source of truth for the status badge. The
       // workspace archive may normalize its persisted payload, so comparing its
@@ -356,6 +402,11 @@ export function CloudSyncMenu(): React.JSX.Element {
       localStorage.setItem(lastUploadedTranslatedKey, String(translatedCount))
       setLastUploadedAt(uploadedAt)
       setAutoSyncBlocked(false)
+      localStorage.setItem(NOTES_SYNC_FINGERPRINT_KEY, notesFingerprintAtUpload)
+      if (notesRevisionRef.current === notesRevisionAtUpload) {
+        localStorage.setItem(NOTES_DIRTY_KEY, 'false')
+        setNotesDirty(false)
+      }
       const stamp = await window.api.cloud.syncStamp()
       if (stamp) localStorage.setItem(remoteStampKey, stamp)
       setRemoteChanged(false)
@@ -393,6 +444,14 @@ export function CloudSyncMenu(): React.JSX.Element {
       if (result.gameDataOverrides) {
         saveGameDataOverrides(parseGameDataOverrides(result.gameDataOverrides))
       }
+      if (result.notes) importNotesFromCloud(result.notes)
+      const currentLocalNotes = exportNotesForCloud()
+      const remoteNotes = result.notes ?? {}
+      const notesFingerprintInDrive = getNotesFingerprint(remoteNotes)
+      const localNotesMissingFromDrive = getNotesFingerprint(currentLocalNotes) !== notesFingerprintInDrive
+      localStorage.setItem(NOTES_SYNC_FINGERPRINT_KEY, notesFingerprintInDrive)
+      localStorage.setItem(NOTES_DIRTY_KEY, String(localNotesMissingFromDrive))
+      setNotesDirty(localNotesMissingFromDrive)
       downloadInitiatedThisRun.current = true
       localStorage.setItem(syncKey, 'download-pending')
       setSavedFingerprint('download-pending')

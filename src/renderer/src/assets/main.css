@@ -273,6 +273,13 @@ input:not(:disabled):is(:not([type]), [type="text"], [type="search"], [type="ema
   background: color-mix(in srgb, var(--poly-accent, #ed1c24) 35%, transparent);
 }
 
+.search-text-warning-highlight {
+  color: #17130a;
+  border-radius: 0.125rem;
+  background: #facc15;
+  box-shadow: 0 0 0 1px rgb(250 204 21 / 35%);
+}
+
 /* The search field uses the outer capsule for focus feedback; do not add a
    second accent-colored outline around the native input itself. */
 .translation-search-input,

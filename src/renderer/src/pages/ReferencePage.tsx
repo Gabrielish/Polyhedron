@@ -46,6 +46,7 @@ import { AITranslateModal } from '@/components/translation/AITranslateModal'
 import { SimilarityExamplesModal } from '@/components/translation/SimilarityExamplesModal'
 import { TranslationHistoryDialog } from '@/components/translation/TranslationHistoryDialog'
 import { NeedsReviewNoteModal } from '@/components/translation/NeedsReviewNoteModal'
+import { NotesButton } from '@/components/shared/NotesButton'
 import {
   type ReviewStatus,
   type TranslationSessionEntry,
@@ -77,6 +78,7 @@ import {
   loadTermGlossary,
   type TermGlossaryEntry
 } from '@/utils/termGlossary'
+import { useTranslateToolbarCustomization, type RowToolbarItemId } from '@/features/translate/utils/toolbarCustomization'
 
 const CATEGORIES: Array<{ label: string; value?: ReferenceCategory }> = [
   { label: 'Quests', value: 'Quest' },
@@ -85,7 +87,9 @@ const CATEGORIES: Array<{ label: string; value?: ReferenceCategory }> = [
   { label: 'Items', value: 'Item' },
   { label: 'Alchemy', value: 'Alchemy' },
   { label: 'NPCs', value: 'NPC' },
-  { label: 'Char. Creation', value: 'Character Creation' }
+  { label: 'Char. Creation', value: 'Character Creation' },
+  { label: 'Tutorials', value: 'Tutorial' },
+  { label: 'Inspiration', value: 'Inspiration' }
 ]
 const TITLE_TRANSLATION_PREFERENCE = 'polyhedron:game-data:show-translated-item-titles'
 const CHARACTER_CREATION_UNCOMPLETED_ONLY_PREFERENCE = 'polyhedron:game-data:character-creation-uncompleted-only'
@@ -175,6 +179,8 @@ function iconFor(category: string): typeof Swords {
   if (category === 'NPC') return UsersRound
   if (category === 'Location') return MapPin
   if (category === 'Character Creation') return UsersRound
+  if (category === 'Tutorial') return BookOpen
+  if (category === 'Inspiration') return Sparkles
   if (category === 'Armour') return Shield
   if (category === 'Spell' || category === 'Status') return Sparkles
   if (category === 'Object') return FlaskConical
@@ -196,7 +202,9 @@ function wikiPath(category: ReferenceCategory, name?: string): string {
     Alchemy: 'Alchemy',
     NPC: 'List_of_characters',
     Location: 'Locations',
-    'Character Creation': 'Character_creation'
+    'Character Creation': 'Character_creation',
+    Tutorial: 'Tutorials',
+    Inspiration: 'Background_goals'
   }
   if (!name) return `/wiki/${names[category]}`
   const [title, section] = name.split('#', 2)
@@ -356,7 +364,7 @@ function QuestTreeList({
                   data-game-data-group-path={entry.section || 'Other quests'}
                   className={cn('game-data-quest-title min-w-0 flex-1 truncate rounded-md border-0 px-1 py-1.5 text-left text-[11px] transition-colors', selected ? 'text-amber-300' : 'text-neutral-300 hover:text-neutral-100')}
                 >
-                  <span className="min-w-0 flex-1 truncate">{entry.name}{translatedTitle && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{translatedTitle}</span></>}</span>
+                  <span className="min-w-0 flex-1 truncate">{entry.category === 'Tutorial' || entry.category === 'Inspiration' ? referenceTitleSource(entry) : entry.name}{translatedTitle && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{stripGameMarkup(translatedTitle)}</span></>}</span>
                 </button>
                 {entry.category === 'Quest' && onAddToSection && <AppTooltip label="Add entry" focusable={false}>
                   <button
@@ -405,7 +413,7 @@ function QuestTreeList({
                       onClick={() => onSelectObjective(entry, objective)}
                       className={cn('game-data-objective-title min-w-0 flex-1 truncate rounded px-1 py-1 text-left text-[10px] transition-colors', active ? 'text-amber-300' : 'text-neutral-400 hover:text-neutral-200')}
                     >
-                      <span className="mr-1 text-[9px] text-neutral-600">•</span>{objective.title}{translatedObjectiveTitle && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{translatedObjectiveTitle}</span></>}
+                      <span className="mr-1 text-[9px] text-neutral-600">•</span>{objective.title}{translatedObjectiveTitle && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{stripGameMarkup(translatedObjectiveTitle)}</span></>}
                     </button>
                     <ObjectiveMissingFields entry={entry} objective={objective} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} className="relative -translate-x-1.5" />
                     <ReferenceStatusRings stats={fieldStats} endIndex={1} className="relative -translate-x-1.5" />
@@ -549,7 +557,7 @@ function CharacterCreationTreeList({
             selected ? 'before:bg-amber-500/10' : 'hover:before:bg-[#262626]'
           )} style={{ paddingLeft: 9 + depth * 12 }}>
             <button type="button" onClick={() => onSelect(entry)} data-game-data-selected={selected ? 'true' : undefined} data-game-data-entry-key={referenceEntryKey(entry)} data-game-data-group-path={path} className={cn('game-data-character-title relative z-[1] min-w-0 flex-1 truncate rounded-md border-0 px-2 py-1.5 text-left text-[11px] transition-colors', selected ? 'text-amber-300' : 'text-neutral-300 hover:text-neutral-100')}>
-              {entry.name}{translatedTitle && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{translatedTitle}</span></>}
+              {entry.name}{translatedTitle && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{stripGameMarkup(translatedTitle)}</span></>}
             </button>
             <ReferenceMissingFields entry={entry} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} className="relative z-[1] -translate-x-1.5" />
             <ReferenceStatusRings stats={statusByEntry.get(referenceEntryKey(entry)) ?? emptyReferenceStatusCounts()} className="relative z-[1] -translate-x-1.5" />
@@ -707,7 +715,7 @@ function NpcTreeList({
       )}
       style={{ paddingLeft: `${12 + depth * 12}px`, paddingRight: 0 }}
     >
-      <span className="min-w-0 flex-1 truncate">{entry.name}{translatedTitle && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{translatedTitle}</span></>}</span>
+      <span className="min-w-0 flex-1 truncate">{entry.name}{translatedTitle && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{stripGameMarkup(translatedTitle)}</span></>}</span>
       <ReferenceMissingFields entry={entry} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} className="relative -translate-x-1.5" />
       <ReferenceStatusRings stats={statusByEntry.get(referenceEntryKey(entry)) ?? emptyReferenceStatusCounts()} className="relative -translate-x-1.5" />
     </button>
@@ -841,7 +849,7 @@ function AlchemyTreeList({
       : undefined
     return <>
       <span className={cn('min-w-0 truncate', className)}>{name}</span>
-      {translation && <><span className="shrink-0 text-neutral-600"> · </span><span className="min-w-0 truncate font-normal normal-case tracking-normal text-[var(--poly-accent)]">{translation}</span></>}
+      {translation && <><span className="shrink-0 text-neutral-600"> · </span><span className="min-w-0 truncate font-normal normal-case tracking-normal text-[var(--poly-accent)]">{stripGameMarkup(translation)}</span></>}
     </>
   }
   const renderCategoryEditButton = (name: string) => <AppTooltip label={`Translate ${name}`} focusable={false}>
@@ -872,7 +880,7 @@ function AlchemyTreeList({
           selected ? 'before:bg-amber-500/10' : 'hover:before:bg-[#262626]'
         )} style={{ paddingLeft: depth * 10 }}>
           <button type="button" onClick={() => onSelect(entry)} data-game-data-selected={selected ? 'true' : undefined} data-game-data-entry-key={referenceEntryKey(entry)} data-game-data-group-path={entry.alchemyGroup ?? parent} className={cn('game-data-alchemy-title relative z-[1] min-w-0 flex-1 truncate rounded-md border-0 px-2 py-1.5 text-left text-[11px] transition-colors', selected ? 'text-amber-300' : 'text-neutral-300 hover:text-neutral-100')}>
-            <span className="inline-flex min-w-0 items-center gap-1.5">{entryIcon(entry, 'h-4 w-4')}<span className="truncate">{entry.name}</span>{translation && <><span className="shrink-0 text-neutral-500"> · </span><span className="truncate text-[var(--poly-accent)]">{translation}</span></>}</span>
+            <span className="inline-flex min-w-0 items-center gap-1.5">{entryIcon(entry, 'h-4 w-4')}<span className="truncate">{entry.name}</span>{translation && <><span className="shrink-0 text-neutral-500"> · </span><span className="truncate text-[var(--poly-accent)]">{stripGameMarkup(translation)}</span></>}</span>
           </button>
           <ReferenceMissingFields entry={entry} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} className="relative z-[1] -translate-x-1.5" />
           <ReferenceStatusRings stats={statusByEntry.get(referenceEntryKey(entry)) ?? emptyReferenceStatusCounts()} className="relative z-[1] -translate-x-1.5" />
@@ -1273,6 +1281,15 @@ function normalize(value: string): string {
   if (normalizedSources.size >= 50000) normalizedSources.clear()
   normalizedSources.set(cacheKey, normalized)
   return normalized
+}
+function stripGameMarkup(value: string): string {
+  return value
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/<br\b[^>]*\/?>/gi, ' ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 const normalizedSources = new Map<string, string>()
 const SOURCE_NORMALIZATION_VERSION = 3
@@ -1724,6 +1741,7 @@ function TranslationField({
   sourceAssociationLabel?: 'Add' | 'Edit'
   onSourceAssociation?: () => void
 }): React.JSX.Element {
+  const toolbarCustomization = useTranslateToolbarCustomization()
   const reveal = (uid: string) => {
     window.sessionStorage.setItem('polyhedron:reveal-uid', uid)
     window.location.hash = '#/translate'
@@ -1783,73 +1801,40 @@ function TranslationField({
         onCommit={(value) => update(entry.rowId, value)}
       />
       <div className="mt-1 flex min-h-6 flex-wrap items-center gap-1">
-        <GameDataTooltipButton
-          tooltip="Reveal in Translate"
-          onClick={() => reveal(entry.uid)}
-          className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-amber-300 transition-colors hover:border-amber-400/60 hover:text-amber-200"
-        >
-          <Eye size={11} />
-        </GameDataTooltipButton>
-        <span className="mx-1 h-4 border-l border-[#2a2f37]" aria-hidden="true" />
-        <GameDataTooltipButton
-          tooltip="Translate with Gemini"
-          onClick={() => onGemini(entry)}
-          className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-200 transition-colors hover:border-[#2a2f37] hover:text-white"
-        >
-          <Sparkles size={13} />
-        </GameDataTooltipButton>
-        <GameDataTooltipButton
-          tooltip="Show similarity examples"
-          onClick={() => onSimilarity(entry)}
-          className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 transition-colors hover:border-[#2a2f37] hover:text-neutral-200"
-        >
-          <BookOpen size={13} />
-        </GameDataTooltipButton>
-        <GameDataTooltipButton
-          tooltip="History of changes"
-          onClick={() => onHistory(entry)}
-          className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 transition-colors hover:border-[#2a2f37] hover:text-neutral-200"
-        >
-          <History size={11} />
-        </GameDataTooltipButton>
-        {extractLarianTags(entry.source).length > 0 && (
-          <GameDataTooltipButton
-            tooltip="Apply next source tag"
-            onClick={() => onTag(entry)}
-            className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 transition-colors hover:border-amber-400/60 hover:text-amber-400"
-          >
-            <Code2 size={13} />
-          </GameDataTooltipButton>
-        )}
-        <GameDataTooltipButton
-          tooltip="Flag for review"
-          onClick={() => toggleNeedsReview(entry.rowId)}
-          className={cn(
-            'inline-flex h-6 w-6 items-center justify-center rounded border transition-colors',
-            entry.needsReview
-              ? 'border-rose-400/40 bg-rose-500/15 text-rose-300'
-              : 'border-[#1f2329] bg-[#131518] text-neutral-500 hover:border-rose-400/40 hover:text-rose-300'
-          )}
-        >
-          <Flag size={12} />
-        </GameDataTooltipButton>
-        <span className="mx-1 h-4 border-l border-[#2a2f37]" aria-hidden="true" />
-        {reviewStatusOptions.map((option) => {
-          const Icon = option.icon
-          return (
-            <GameDataTooltipButton
-              key={option.value}
-              tooltip={option.title}
-              onClick={() => setReviewStatus(entry.rowId, option.value)}
-              className={cn(
-                'inline-flex h-6 w-6 items-center justify-center rounded border transition-colors',
-                entryReviewStatus(entry) === option.value ? option.active : option.idle
-              )}
-            >
-              <Icon size={13} />
-            </GameDataTooltipButton>
-          )
-        })}
+        {(() => {
+          const statusButton = (value: ReviewStatus) => {
+            const option = reviewStatusOptions.find(item => item.value === value)!
+            const Icon = option.icon
+            return <GameDataTooltipButton tooltip={option.title} onClick={() => setReviewStatus(entry.rowId, value)} className={cn('inline-flex h-6 w-6 items-center justify-center rounded border transition-colors', entryReviewStatus(entry) === value ? option.active : option.idle)}><Icon size={13} /></GameDataTooltipButton>
+          }
+          const renderers: Record<RowToolbarItemId, React.ReactNode> = {
+            'reveal-in-translate': <GameDataTooltipButton tooltip="Reveal in Translate" onClick={() => reveal(entry.uid)} className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-amber-300 transition-colors hover:border-amber-400/60 hover:text-amber-200"><Eye size={11} /></GameDataTooltipButton>,
+            'gender-default': null,
+            'gender-female': null,
+            'gender-neutral': null,
+            ai: <GameDataTooltipButton tooltip="Translate with Gemini" onClick={() => onGemini(entry)} className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-200 transition-colors hover:border-[#2a2f37] hover:text-white"><Sparkles size={13} /></GameDataTooltipButton>,
+            similarity: <GameDataTooltipButton tooltip="Show similarity examples" onClick={() => onSimilarity(entry)} className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 transition-colors hover:border-[#2a2f37] hover:text-neutral-200"><BookOpen size={13} /></GameDataTooltipButton>,
+            history: <GameDataTooltipButton tooltip="History of changes" onClick={() => onHistory(entry)} className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 transition-colors hover:border-[#2a2f37] hover:text-neutral-200"><History size={11} /></GameDataTooltipButton>,
+            'apply-tag': extractLarianTags(entry.source).length > 0 ? <GameDataTooltipButton tooltip="Apply next source tag" onClick={() => onTag(entry)} className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 transition-colors hover:border-amber-400/60 hover:text-amber-400"><Code2 size={13} /></GameDataTooltipButton> : null,
+            'review-note': <GameDataTooltipButton tooltip="Flag for review" onClick={() => toggleNeedsReview(entry.rowId)} className={cn('inline-flex h-6 w-6 items-center justify-center rounded border transition-colors', entry.needsReview ? 'border-rose-400/40 bg-rose-500/15 text-rose-300' : 'border-[#1f2329] bg-[#131518] text-neutral-500 hover:border-rose-400/40 hover:text-rose-300')}><Flag size={12} /></GameDataTooltipButton>,
+            notes: <NotesButton scope="game-data" entryKey={entry.uid || entry.rowId} entryLabel={entry.source} />,
+            'status-untranslated': statusButton('untranslated'),
+            'status-not-verified': statusButton('not-verified'),
+            'status-needs-review': statusButton('needs-review'),
+            'status-verified': statusButton('verified')
+          }
+          const section = (id: RowToolbarItemId) => id.startsWith('gender-') ? 'gender' : id.startsWith('status-') ? 'statuses' : 'actions'
+          const rows = toolbarCustomization.row.order
+            .filter(id => !toolbarCustomization.row.hidden.includes(id))
+            .map(id => ({ id, content: renderers[id] }))
+            .filter(item => item.content !== null)
+          return rows.map((item, index) => (
+            <span key={`${entry.rowId}-${item.id}`} className="contents">
+              {index > 0 && section(rows[index - 1].id) !== section(item.id) && <span className="mx-1 h-4 border-l border-[#2a2f37]" aria-hidden="true" />}
+              {item.content}
+            </span>
+          ))
+        })()}
       </div>
     </div>
   )
@@ -2027,7 +2012,7 @@ function GameDataList({
   if (category === 'Character Creation') {
     return <CharacterCreationTreeList stateKey={stateKey} entries={entries} current={current} onSelect={onSelect} statusByEntry={statusByEntry} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} showTranslatedTitles={showTranslatedTitles} customFolders={customCharacterCreationFolders} onAddToFolder={onAddToFolder} />
   }
-  if (category === 'Quest' || category === 'Book' || category === 'Location') {
+  if (category === 'Quest' || category === 'Book' || category === 'Location' || category === 'Tutorial' || category === 'Inspiration') {
     return (
       <QuestTreeList
         stateKey={stateKey}
@@ -2932,7 +2917,7 @@ export function ReferencePage(): React.JSX.Element {
                 <>
                   <div className="mb-2 flex items-center gap-2">
                     <Icon size={18} className="text-amber-400" />
-                    <h2 className="text-lg font-semibold">{activeQuestObjective?.title ?? current.name}</h2>
+                    <h2 className="text-lg font-semibold">{activeQuestObjective?.title ?? (current.category === 'Tutorial' || current.category === 'Inspiration' ? referenceTitleSource(current) : current.name)}</h2>
                     <span className="rounded border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-300">
                       {activeQuestObjective ? 'Objective' : current.category}
                     </span>

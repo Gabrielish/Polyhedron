@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 interface ModalShellProps {
   open: boolean
   title: string
-  description?: string
+  description?: ReactNode
   icon?: ReactNode
   sizeClassName?: string
   panelClassName?: string

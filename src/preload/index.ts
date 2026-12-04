@@ -474,6 +474,7 @@ const api: AppApi = {
         sessionKey?: string
         termGlossary?: { key: string; entries: Array<{ id: string; source: string; translation: string }> }
         gameDataOverrides?: Record<string, unknown>
+        notes?: Record<string, Array<{ id: string; text: string }>>
       } = {}
     ): Promise<{
       fileName: string
@@ -488,6 +489,7 @@ const api: AppApi = {
       stats: { translated: number; total: number; fingerprint: string }
       termGlossary?: Array<{ id: string; source: string; translation: string }>
       gameDataOverrides?: Record<string, unknown>
+      notes?: Record<string, Array<{ id: string; text: string }>>
     }> => ipcRenderer.invoke('cloud:download', params),
     syncStamp: (): Promise<string | null> => ipcRenderer.invoke('cloud:syncStamp'),
     status: (): Promise<{

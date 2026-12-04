@@ -5,6 +5,7 @@ import {
 } from '@/context/TranslationSession'
 import { larianTagSignature } from '@/utils/larianTags'
 import { quoteStyleSignature, quoteStyleSignaturesMismatch } from '@/utils/quoteStyle'
+import { getUntranslatedEnglishWords } from './englishResidue'
 
 export function analyzeTranslateEntries(
   entries: TranslationSessionEntry[],
@@ -23,6 +24,9 @@ export function analyzeTranslateEntries(
   let brackets = 0
   let needsReview = 0
   let warnings = 0
+  let tagMismatchWarnings = 0
+  let capitalizationWarnings = 0
+  let englishResidueWarnings = 0
   let quoteMismatches = 0
   for (const entry of entries) {
     if (hideDeveloperNotes && isDeveloperNote(entry.source)) continue
@@ -53,10 +57,14 @@ export function analyzeTranslateEntries(
         flags.larianTagSignature !== targetTagSignature
     }
     const hasCaseMismatch = hasCapitalizationMismatch(entry)
+    const hasEnglishResidue = getUntranslatedEnglishWords(entry).length > 0
     const hasQuotesMismatch = entry.target.trim()
       ? quoteStyleSignaturesMismatch(flags.quoteStyleSignature, quoteStyleSignature(entry.target))
       : false
-    if (hasTagMismatch || hasCaseMismatch) warnings++
+    if (hasTagMismatch) tagMismatchWarnings++
+    if (hasCaseMismatch) capitalizationWarnings++
+    if (hasEnglishResidue) englishResidueWarnings++
+    if (hasTagMismatch || hasCaseMismatch || hasEnglishResidue) warnings++
     if (hasQuotesMismatch) quoteMismatches++
   }
   return {
@@ -69,6 +77,9 @@ export function analyzeTranslateEntries(
     brackets,
     needsReview,
     warnings,
+    tagMismatchWarnings,
+    capitalizationWarnings,
+    englishResidueWarnings,
     quoteMismatches
   }
 }

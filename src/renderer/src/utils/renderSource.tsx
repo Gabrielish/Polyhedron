@@ -6,7 +6,9 @@ import { normalizeSearchText } from './search'
 interface RenderSourceOptions {
   variant?: 'display' | 'editor'
   highlightQuery?: string
-  searchHighlight?: 'underline' | 'select' | 'off'
+  highlightAllWords?: boolean
+  highlightWholeWords?: boolean
+  searchHighlight?: 'underline' | 'select' | 'warning' | 'off'
   termGlossary?: TermGlossaryEntry[]
   floatingGlossary?: boolean
   whitespaceHighlight?: boolean
@@ -50,6 +52,8 @@ export function renderSource(
   {
     variant = 'display',
     highlightQuery = '',
+    highlightAllWords = false,
+    highlightWholeWords = false,
     searchHighlight = 'select',
     termGlossary = [],
     floatingGlossary = false,
@@ -75,17 +79,29 @@ export function renderSource(
       originalOffset += character.length
     }
     const foldedQuery = normalizeSearchText(query)
-    let from = 0
-    while (foldedQuery && from < foldedText.length) {
-      const index = foldedText.indexOf(foldedQuery, from)
-      if (index < 0) break
-      const end = index + foldedQuery.length
-      const startOffset = foldedStarts[index]
-      const endOffset = foldedEnds[end - 1]
-      if (startOffset !== undefined && endOffset !== undefined) {
-        matchRanges.push([startOffset, endOffset])
+    const highlightTerms = highlightAllWords ? foldedQuery.split(/\s+/).filter(Boolean) : [foldedQuery]
+    for (const term of highlightTerms) {
+      let from = 0
+      while (term && from < foldedText.length) {
+        const index = foldedText.indexOf(term, from)
+        if (index < 0) break
+        const end = index + term.length
+        const isWordCharacter = (character: string | undefined) =>
+          Boolean(character && /[\p{L}\p{N}_]/u.test(character))
+        if (
+          highlightWholeWords &&
+          (isWordCharacter(foldedText[index - 1]) || isWordCharacter(foldedText[end]))
+        ) {
+          from = index + 1
+          continue
+        }
+        const startOffset = foldedStarts[index]
+        const endOffset = foldedEnds[end - 1]
+        if (startOffset !== undefined && endOffset !== undefined) {
+          matchRanges.push([startOffset, endOffset])
+        }
+        from = index + Math.max(1, term.length)
       }
-      from = index + Math.max(1, foldedQuery.length)
     }
   }
   const glossaryMatches: Array<{
@@ -208,7 +224,11 @@ export function renderSource(
         node = (
           <mark
             className={
-              searchHighlight === 'underline' ? 'search-text-underline' : 'search-text-highlight'
+              searchHighlight === 'underline'
+                ? 'search-text-underline'
+                : searchHighlight === 'warning'
+                  ? 'search-text-warning-highlight'
+                  : 'search-text-highlight'
             }
           >
             {node}
