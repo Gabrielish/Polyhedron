@@ -17,6 +17,7 @@ interface TextSearchInputProps {
   onScopeChange?: (value: string) => void
   scopeOptions?: ThemedSelectOption[]
   leadingToggle?: { label: string; active: boolean; onClick: () => void; icon: React.ReactNode }
+  searchToggle?: { label: string; active: boolean; onClick: () => void }
 }
 
 function ToggleButton({
@@ -56,6 +57,32 @@ function ToggleButton({
   )
 }
 
+export function SearchModeToggle({
+  active,
+  label,
+  onClick
+}: {
+  active: boolean
+  label: string
+  onClick: () => void
+}): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={active}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+      className={cn(
+        'group/search-toggle relative z-30 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded transition-colors hover:text-amber-400 focus:outline-none',
+        active ? 'text-amber-400' : 'text-neutral-500'
+      )}
+    >
+      <Search size={13} />
+    </button>
+  )
+}
+
 export function TextSearchInput({
   value,
   onChange,
@@ -69,7 +96,8 @@ export function TextSearchInput({
   scopeValue,
   onScopeChange,
   scopeOptions,
-  leadingToggle
+  leadingToggle,
+  searchToggle
 }: TextSearchInputProps): React.JSX.Element {
   const { t } = useAppTranslation('common')
 
@@ -92,7 +120,21 @@ export function TextSearchInput({
         className
       )}
     >
-      <Search size={13} className="shrink-0 text-neutral-500" />
+      {searchToggle ? (
+        <button
+          type="button"
+          aria-label={searchToggle.label}
+          aria-pressed={searchToggle.active}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={searchToggle.onClick}
+          className={cn(
+            'group/search-toggle relative z-30 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded transition-colors hover:text-amber-400 focus:outline-none',
+            searchToggle.active ? 'text-amber-400' : 'text-neutral-500'
+          )}
+        >
+          <Search size={13} />
+        </button>
+      ) : <Search size={13} className="shrink-0 text-neutral-500" />}
       {scopeValue !== undefined && onScopeChange && scopeOptions && (
         <ThemedSelect
           value={scopeValue}
@@ -126,27 +168,45 @@ export function TextSearchInput({
           <X size={13} />
         </button>
       )}
-      <div className="flex shrink-0 items-center gap-0.5 border-l border-[#1f2329] pl-1.5">
-        {leadingToggle && (
-          <ToggleButton active={leadingToggle.active} label={leadingToggle.label} onClick={leadingToggle.onClick}>
-            {leadingToggle.icon}
-          </ToggleButton>
-        )}
-        <ToggleButton
-          active={matchCase}
-          label="Match case"
-          onClick={() => onMatchCaseChange(!matchCase)}
-        >
-          <CaseSensitive size={14} />
+      <SearchMatchToggles
+        matchCase={matchCase}
+        onMatchCaseChange={onMatchCaseChange}
+        matchWholeWord={matchWholeWord}
+        onMatchWholeWordChange={onMatchWholeWordChange}
+        leadingToggle={leadingToggle}
+      />
+    </div>
+  )
+}
+
+export function SearchMatchToggles({
+  matchCase,
+  onMatchCaseChange,
+  matchWholeWord,
+  onMatchWholeWordChange,
+  leadingToggle,
+  className
+}: {
+  matchCase: boolean
+  onMatchCaseChange: (value: boolean) => void
+  matchWholeWord: boolean
+  onMatchWholeWordChange: (value: boolean) => void
+  leadingToggle?: TextSearchInputProps['leadingToggle']
+  className?: string
+}): React.JSX.Element {
+  return (
+    <div className={cn('flex shrink-0 items-center gap-0.5 border-l border-[#1f2329] pl-1.5', className)}>
+      {leadingToggle && (
+        <ToggleButton active={leadingToggle.active} label={leadingToggle.label} onClick={leadingToggle.onClick}>
+          {leadingToggle.icon}
         </ToggleButton>
-        <ToggleButton
-          active={matchWholeWord}
-          label="Whole word"
-          onClick={() => onMatchWholeWordChange(!matchWholeWord)}
-        >
-          <WholeWord size={13} />
-        </ToggleButton>
-      </div>
+      )}
+      <ToggleButton active={matchCase} label="Match case" onClick={() => onMatchCaseChange(!matchCase)}>
+        <CaseSensitive size={14} />
+      </ToggleButton>
+      <ToggleButton active={matchWholeWord} label="Whole word" onClick={() => onMatchWholeWordChange(!matchWholeWord)}>
+        <WholeWord size={13} />
+      </ToggleButton>
     </div>
   )
 }

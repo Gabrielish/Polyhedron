@@ -62,6 +62,8 @@ export interface FilterSpec {
   wholeWord?: boolean
   allWords?: boolean
   searchField?: 'all' | 'source' | 'target'
+  translationSearch?: string
+  dualSearch?: boolean
   linkNameDescription: boolean
 }
 export type SelectionState =
@@ -230,6 +232,23 @@ export function entryMatchesFilter(entry: TranslationSessionEntry, filter: Filte
   }
   if (!matchesDialogueFilters(entry.source, filter.dialogueFilters)) return false
   if (!matchesDialogueScope(entry.source, filter.dialogueScope)) return false
+  if (filter.dualSearch) {
+    if (filter.search && !entryMatchesSearch(
+      entry,
+      filter.search,
+      filter.exactMatch,
+      filter.startsWith,
+      { matchCase: filter.matchCase, wholeWord: filter.wholeWord, allWords: filter.allWords, endsWith: filter.endsWith, searchField: 'source' }
+    )) return false
+    if (filter.translationSearch && !entryMatchesSearch(
+      entry,
+      filter.translationSearch,
+      filter.exactMatch,
+      filter.startsWith,
+      { matchCase: filter.matchCase, wholeWord: filter.wholeWord, allWords: filter.allWords, endsWith: filter.endsWith, searchField: 'target' }
+    )) return false
+    return true
+  }
   if (filter.search) {
     const directMatch = entryMatchesSearch(
       entry,

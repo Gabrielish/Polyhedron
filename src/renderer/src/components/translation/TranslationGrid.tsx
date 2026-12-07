@@ -58,7 +58,7 @@ import { toast } from 'sonner'
 import { useTranslationSuggestionAvailability } from '@/hooks/useTranslationSuggestionAvailability'
 import { HighlightedTextarea } from '@/components/shared/HighlightedTextarea'
 import { StyledWebview } from '@/components/shared/StyledWebview'
-import { TextSearchInput } from '@/components/shared/TextSearchInput'
+import { SearchMatchToggles, SearchModeToggle, TextSearchInput } from '@/components/shared/TextSearchInput'
 import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/ThemedSelect'
 import { AITranslateModal } from '@/components/translation/AITranslateModal'
 import { SimilarityExamplesModal } from '@/components/translation/SimilarityExamplesModal'
@@ -205,6 +205,9 @@ type TranslateViewState = {
   startsWith?: boolean
   endsWith?: boolean
   searchField?: 'all' | 'source' | 'target'
+  translationSearch?: string
+  dualSearch?: boolean
+  dualSearchPreviousField?: 'all' | 'source' | 'target'
   showId?: boolean
   speakerFilter?: string
   reviewFilter?: ReviewStatus | 'all'
@@ -579,6 +582,11 @@ export function TranslationGrid({
   if (!initialViewState.current) initialViewState.current = loadTranslateViewState()
   const savedViewState = initialViewState.current
   const [search, setSearch] = useState(savedViewState.search ?? '')
+  const [translationSearch, setTranslationSearch] = useState(savedViewState.translationSearch ?? '')
+  const [dualSearchEnabled, setDualSearchEnabled] = useState(savedViewState.dualSearch ?? false)
+  const previousSearchFieldRef = useRef<'all' | 'source' | 'target'>(
+    savedViewState.dualSearchPreviousField ?? savedViewState.searchField ?? 'all'
+  )
   const [replaceOpen, setReplaceOpen] = useState(false)
   const [replaceFind, setReplaceFind] = useState('')
   const [replaceWith, setReplaceWith] = useState('')
@@ -650,6 +658,9 @@ export function TranslationGrid({
       TRANSLATE_VIEW_STATE_KEY,
       JSON.stringify({
         search,
+        translationSearch,
+        dualSearch: dualSearchEnabled,
+        dualSearchPreviousField: previousSearchFieldRef.current,
         exactMatch,
         matchCase,
         wholeWord,
@@ -672,6 +683,8 @@ export function TranslationGrid({
     )
   }, [
     search,
+    translationSearch,
+    dualSearchEnabled,
     exactMatch,
     matchCase,
     wholeWord,
@@ -763,6 +776,8 @@ export function TranslationGrid({
     }
   }, [])
   const effectiveSearch = useDeferredValue(search)
+  const effectiveTranslationSearch = useDeferredValue(translationSearch)
+  const deferredDualSearchEnabled = useDeferredValue(dualSearchEnabled)
   const deferredExactMatch = useDeferredValue(exactMatch)
   const deferredMatchCase = useDeferredValue(matchCase)
   const deferredWholeWord = useDeferredValue(wholeWord)
@@ -970,7 +985,7 @@ export function TranslationGrid({
   const filteredEntries = useMemo(() => {
     // The default view is already ordered and includes every visible row.
     // Reuse the array rather than test every predicate again on tab remount.
-    if (!effectiveSearch && deferredFilter === 'all' && deferredReferenceTag === 'all' &&
+    if (!effectiveSearch && !effectiveTranslationSearch && deferredFilter === 'all' && deferredReferenceTag === 'all' &&
         deferredDialogueFilters.length === 0 && !dialogueScope && speakerFilter === 'all' &&
         reviewFilter === 'all' && edgeSpaceSortMode === 'default' &&
         lengthSortMode === 'default' && sortMode === 'default') return entries
@@ -980,8 +995,17 @@ export function TranslationGrid({
           wholeWord: deferredWholeWord,
           allWords: deferredAllWords,
           endsWith: deferredEndsWith,
-          searchField: deferredSearchField,
+          searchField: deferredDualSearchEnabled ? 'source' : deferredSearchField,
           includeId: showId
+        })
+      : null
+    const translationSearchMatcher = effectiveTranslationSearch
+      ? createEntrySearchMatcher(effectiveTranslationSearch, deferredExactMatch, deferredStartsWith, {
+          matchCase: deferredMatchCase,
+          wholeWord: deferredWholeWord,
+          allWords: deferredAllWords,
+          endsWith: deferredEndsWith,
+          searchField: 'target'
         })
       : null
     const matchingEntries = entries.filter((entry) => {
@@ -989,7 +1013,10 @@ export function TranslationGrid({
       // Otherwise Exact Match can remove its textarea on the first keystroke.
       if (editingRowId === entry.rowId) return true
       if (stickyRowIds.has(entry.rowId)) return true
-      if (effectiveSearch) {
+      if (deferredDualSearchEnabled) {
+        if (effectiveSearch && !(searchMatcher?.(entry) ?? false)) return false
+        if (effectiveTranslationSearch && !(translationSearchMatcher?.(entry) ?? false)) return false
+      } else if (effectiveSearch) {
         const directMatch = searchMatcher?.(entry) ?? false
         if (!directMatch && !deferredLinkNameDescription) return false
         if (!directMatch && deferredLinkNameDescription) {
@@ -1147,6 +1174,8 @@ export function TranslationGrid({
     deferredWholeWord,
     deferredAllWords,
     deferredSearchField,
+    effectiveTranslationSearch,
+    deferredDualSearchEnabled,
     deferredFilter,
     deferredWarningSubfilter,
     xmlTagFilter,
@@ -1182,6 +1211,8 @@ export function TranslationGrid({
     speakerFilter,
     reviewFilter,
     effectiveSearch,
+    effectiveTranslationSearch,
+    deferredDualSearchEnabled,
     xmlTagFilter,
     bracketFilter
   ])
@@ -1204,6 +1235,8 @@ export function TranslationGrid({
     speakerFilter,
     reviewFilter,
     effectiveSearch,
+    effectiveTranslationSearch,
+    deferredDualSearchEnabled,
     xmlTagFilter,
     bracketFilter,
     clearSelection
@@ -1215,6 +1248,8 @@ export function TranslationGrid({
       mode: deferredFilter,
       warningSubfilter: deferredWarningSubfilter,
       search: effectiveSearch,
+      translationSearch: effectiveTranslationSearch,
+      dualSearch: deferredDualSearchEnabled,
       exactMatch: deferredExactMatch,
       startsWith: deferredStartsWith,
       endsWith: deferredEndsWith,
@@ -1231,6 +1266,8 @@ export function TranslationGrid({
       deferredFilter,
       deferredWarningSubfilter,
       effectiveSearch,
+      effectiveTranslationSearch,
+      deferredDualSearchEnabled,
       deferredExactMatch,
       deferredStartsWith,
       deferredEndsWith,
@@ -1333,6 +1370,8 @@ export function TranslationGrid({
   // catches up, then fades them slightly instead of collapsing the list.
   const listIsStale =
     search !== effectiveSearch ||
+    translationSearch !== effectiveTranslationSearch ||
+    dualSearchEnabled !== deferredDualSearchEnabled ||
     exactMatch !== deferredExactMatch ||
     startsWith !== deferredStartsWith ||
     endsWith !== deferredEndsWith ||
@@ -1419,6 +1458,8 @@ export function TranslationGrid({
     selection.excluded.size === 0 &&
     selection.filter.mode === deferredFilter &&
     selection.filter.search === effectiveSearch &&
+    selection.filter.translationSearch === effectiveTranslationSearch &&
+    (selection.filter.dualSearch ?? false) === deferredDualSearchEnabled &&
     selection.filter.exactMatch === deferredExactMatch &&
     selection.filter.startsWith === deferredStartsWith &&
     (selection.filter.endsWith ?? false) === deferredEndsWith &&
@@ -3048,23 +3089,107 @@ export function TranslationGrid({
       </SearchToolbarToggle>
     )
   }
+  const primarySearchInput = (
+    <TextSearchInput
+      value={search}
+      onChange={setSearch}
+      placeholder={t('grid.searchPlaceholder', { ns: 'translate' })}
+      matchCase={matchCase}
+      onMatchCaseChange={setMatchCase}
+      matchWholeWord={wholeWord}
+      onMatchWholeWordChange={setWholeWord}
+      inputRef={searchInputRef}
+      className="w-[clamp(360px,38vw,560px)] min-w-45 max-w-full shrink-0"
+      scopeValue={searchField}
+      onScopeChange={(value) => setSearchField(value as 'all' | 'source' | 'target')}
+      scopeOptions={searchFieldOptions}
+      searchToggle={{
+        active: false,
+        label: 'Search both',
+        onClick: () => {
+          previousSearchFieldRef.current = searchField
+          setSearchField('source')
+          setDualSearchEnabled(true)
+        }
+      }}
+    />
+  )
+
   const searchBar = (
     <div className="translation-search-bar flex min-w-0 shrink-0 flex-col gap-1 overflow-visible border-b border-[#1f2329] bg-[#0c0d0f] px-5 py-1">
       <div className="translation-search-controls relative z-40 flex min-w-0 flex-wrap items-center gap-3 overflow-visible">
-        <TextSearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder={t('grid.searchPlaceholder', { ns: 'translate' })}
-          matchCase={matchCase}
-          onMatchCaseChange={setMatchCase}
-          matchWholeWord={wholeWord}
-          onMatchWholeWordChange={setWholeWord}
-          inputRef={searchInputRef}
-          className="w-[clamp(360px,38vw,560px)] min-w-45 max-w-full shrink-0"
-          scopeValue={searchField}
-          onScopeChange={(value) => setSearchField(value as 'all' | 'source' | 'target')}
-          scopeOptions={searchFieldOptions}
-        />
+        {dualSearchEnabled ? (
+          <div className="text-search-input-shell flex h-8 w-[clamp(560px,52vw,760px)] min-w-0 max-w-full shrink-0 items-center overflow-visible rounded-md border border-[#1f2329] bg-[#131518] transition-colors focus-within:border-neutral-600">
+            <div className="flex h-full shrink-0 items-center gap-2 px-3">
+              <SearchModeToggle
+                active
+                label="Search both"
+                onClick={() => {
+                  setDualSearchEnabled(false)
+                  setSearchField(previousSearchFieldRef.current)
+                }}
+              />
+              <ThemedSelect
+                value="source"
+                onChange={() => undefined}
+                options={[{ value: 'source', label: 'Both' }]}
+                className="w-20 shrink-0"
+                triggerClassName="h-6 border-0 bg-transparent px-1.5 text-[11px] shadow-none hover:border-transparent hover:bg-[#1c1f24]"
+                menuMinWidth={100}
+              />
+            </div>
+            <span className="h-4 w-px shrink-0 bg-[#1f2329]" />
+            <div className="flex min-w-0 flex-1 items-center px-3">
+              <input
+                ref={searchInputRef}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search source..."
+                aria-label="Search source"
+                className="translation-search-input min-w-0 flex-1 border-0 bg-transparent text-xs font-medium text-neutral-300 placeholder:text-neutral-600 outline-none focus:border-0 focus:outline-none focus:ring-0"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => setSearch('')}
+                  aria-label="Clear source search"
+                  className="shrink-0 cursor-pointer text-neutral-500 transition-colors hover:text-neutral-300"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+            <span className="h-4 w-px shrink-0 bg-[#1f2329]" />
+            <div className="flex min-w-0 flex-1 items-center px-3">
+              <input
+                value={translationSearch}
+                onChange={(event) => setTranslationSearch(event.target.value)}
+                placeholder="Search translation..."
+                aria-label="Search translation"
+                className="translation-search-input min-w-0 flex-1 border-0 bg-transparent text-xs font-medium text-neutral-300 placeholder:text-neutral-600 outline-none focus:border-0 focus:outline-none focus:ring-0"
+              />
+              {translationSearch && (
+                <button
+                  type="button"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => setTranslationSearch('')}
+                  aria-label="Clear translation search"
+                  className="shrink-0 cursor-pointer text-neutral-500 transition-colors hover:text-neutral-300"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+            <SearchMatchToggles
+              matchCase={matchCase}
+              onMatchCaseChange={setMatchCase}
+              matchWholeWord={wholeWord}
+              onMatchWholeWordChange={setWholeWord}
+              className="px-2"
+            />
+          </div>
+        ) : primarySearchInput}
 
         <div className="inline-flex h-8 w-fit max-w-full shrink-0 items-center gap-1 rounded-md border border-[#1f2329] bg-[#131518] px-1.5">
           {toolbarCustomization.search.order.map(id => toolbarCustomization.search.hidden.includes(id)
