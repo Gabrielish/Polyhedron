@@ -3488,6 +3488,10 @@ export function TranslationGrid({
               const highlightQuery = highlightEnglishResidue
                 ? getUntranslatedEnglishWords(entry).join(' ')
                 : effectiveSearch
+              const sourceHighlightQuery = deferredDualSearchEnabled ? effectiveSearch : highlightQuery
+              const translationHighlightQuery = deferredDualSearchEnabled
+                ? effectiveTranslationSearch
+                : highlightQuery
               const highlightAllWords = highlightEnglishResidue || deferredAllWords
               const highlightMode = highlightEnglishResidue ? 'warning' as const : searchMatchDisplayMode
               const globalIndex = (currentPage - 1) * pageSize + virtualItem.index
@@ -3537,7 +3541,7 @@ export function TranslationGrid({
                       <div className="translation-source-text min-w-0 flex-1 wrap-break-word text-[13px] leading-[1.6] text-neutral-200 whitespace-pre-wrap">
                         {entry.source ? (
                           renderSource(entry.source, {
-                            highlightQuery,
+                            highlightQuery: sourceHighlightQuery,
                             highlightAllWords,
                             highlightWholeWords: highlightEnglishResidue,
                             searchHighlight: highlightMode,
@@ -3622,7 +3626,7 @@ export function TranslationGrid({
                           end: event.currentTarget.selectionEnd
                         })
                       }
-                      highlightQuery={highlightQuery}
+                      highlightQuery={translationHighlightQuery}
                       highlightAllWords={highlightAllWords}
                       highlightWholeWords={highlightEnglishResidue}
                       searchHighlight={highlightMode}
@@ -3720,6 +3724,10 @@ export function TranslationGrid({
             const highlightQuery = highlightEnglishResidue
               ? getUntranslatedEnglishWords(entry).join(' ')
               : effectiveSearch
+            const sourceHighlightQuery = deferredDualSearchEnabled ? effectiveSearch : highlightQuery
+            const translationHighlightQuery = deferredDualSearchEnabled
+              ? effectiveTranslationSearch
+              : highlightQuery
             const highlightAllWords = highlightEnglishResidue || deferredAllWords
             const highlightMode = highlightEnglishResidue ? 'warning' as const : searchMatchDisplayMode
             const globalIndex = (currentPage - 1) * pageSize + virtualItem.index
@@ -3852,7 +3860,7 @@ export function TranslationGrid({
                         <div className="translation-source-text min-w-0 flex-1 wrap-break-word text-[14px] leading-[1.65] text-neutral-200 whitespace-pre-wrap">
                           {entry.source ? (
                             renderSource(entry.source, {
-                              highlightQuery,
+                              highlightQuery: sourceHighlightQuery,
                               highlightAllWords,
                               highlightWholeWords: highlightEnglishResidue,
                               searchHighlight: highlightMode,
@@ -3922,7 +3930,7 @@ export function TranslationGrid({
                             end: event.currentTarget.selectionEnd
                           })
                         }
-                        highlightQuery={highlightQuery}
+                        highlightQuery={translationHighlightQuery}
                         highlightAllWords={highlightAllWords}
                         highlightWholeWords={highlightEnglishResidue}
                         searchHighlight={highlightMode}
