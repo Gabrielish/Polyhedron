@@ -208,8 +208,7 @@ export function TermGlossaryModal({
               Term Glossary
             </h2>
             <p className="text-xs text-neutral-500">
-              Preferred translations are shown as dotted underlines in Source{' '}
-              {sourceLang.toUpperCase()}.
+              {entries.length.toLocaleString()} {entries.length === 1 ? 'term' : 'terms'}
             </p>
           </div>
           {onOpenCreatureGuide && (

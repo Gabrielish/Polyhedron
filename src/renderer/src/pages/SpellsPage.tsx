@@ -57,6 +57,7 @@ import { TermGlossaryModal } from '@/features/translate/components/TermGlossaryM
 import {
   getTermGlossaryStorageKey,
   loadTermGlossary,
+  saveTermGlossary,
   type TermGlossaryEntry
 } from '@/utils/termGlossary'
 import { btnGhostIcon } from '@/features/translate/components/styles'
@@ -625,7 +626,7 @@ function LoadedSpellsPage({
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(termGlossaryKey, JSON.stringify(termGlossary))
+      saveTermGlossary(termGlossaryKey, termGlossary)
     } catch {
       // The glossary remains available for the current session if storage is unavailable.
     }

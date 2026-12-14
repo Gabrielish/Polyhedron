@@ -16,6 +16,7 @@ import type { Language } from '@/types'
 import {
   getTermGlossaryStorageKey,
   loadTermGlossary,
+  saveTermGlossary,
   type TermGlossaryEntry
 } from '@/utils/termGlossary'
 import { useBatchTranslation } from '../hooks/useBatchTranslation'
@@ -78,7 +79,7 @@ export function TranslateLoadedScreen({ session }: TranslateLoadedScreenProps): 
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(termGlossaryKey, JSON.stringify(termGlossary))
+      saveTermGlossary(termGlossaryKey, termGlossary)
     } catch {
       // Glossary remains available for the current session if storage is unavailable.
     }

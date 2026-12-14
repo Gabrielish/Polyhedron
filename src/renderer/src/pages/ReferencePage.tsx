@@ -76,6 +76,7 @@ import { normalizeSearchText, stripSearchDiacritics } from '@/utils/search'
 import {
   getTermGlossaryStorageKey,
   loadTermGlossary,
+  saveTermGlossary,
   type TermGlossaryEntry
 } from '@/utils/termGlossary'
 import { useTranslateToolbarCustomization, type RowToolbarItemId } from '@/features/translate/utils/toolbarCustomization'
@@ -2226,7 +2227,7 @@ export function ReferencePage(): React.JSX.Element {
   }, [showCharacterCreationUncompletedOnly])
   useEffect(() => {
     try {
-      window.localStorage.setItem(termGlossaryKey, JSON.stringify(termGlossary))
+      saveTermGlossary(termGlossaryKey, termGlossary)
     } catch {
       // The glossary remains available for the current session if storage is unavailable.
     }

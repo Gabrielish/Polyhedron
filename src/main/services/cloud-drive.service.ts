@@ -38,6 +38,7 @@ export type CloudAccount = {
 type CloudTermGlossaryDocument = {
   version: 1
   glossaries: Record<string, CloudTermGlossaryEntry[]>
+  updatedAt?: Record<string, string>
 }
 type CloudGameDataOverridesDocument = {
   version: 1
@@ -432,7 +433,7 @@ async function readTermGlossaryDocument(
     pageSize: 1
   })
   const fileId = result.data.files?.[0]?.id ?? undefined
-  if (!fileId) return { document: { version: 1, glossaries: {} } }
+  if (!fileId) return { document: { version: 1, glossaries: {}, updatedAt: {} } }
   try {
     const response = await drive.files.get({ fileId, alt: 'media' }, { responseType: 'json' })
     const value = response.data as Partial<CloudTermGlossaryDocument>
@@ -441,14 +442,18 @@ async function readTermGlossaryDocument(
         fileId,
         document: {
           version: 1,
-          glossaries: value.glossaries as Record<string, CloudTermGlossaryEntry[]>
+          glossaries: value.glossaries as Record<string, CloudTermGlossaryEntry[]>,
+          updatedAt:
+            value.updatedAt && typeof value.updatedAt === 'object'
+              ? (value.updatedAt as Record<string, string>)
+              : {}
         }
       }
     }
   } catch {
     // Rebuild the document if the existing file is empty or malformed.
   }
-  return { fileId, document: { version: 1, glossaries: {} } }
+  return { fileId, document: { version: 1, glossaries: {}, updatedAt: {} } }
 }
 
 async function uploadTermGlossaryFile(
@@ -462,6 +467,8 @@ async function uploadTermGlossaryFile(
   // data instead of replacing it with an empty array during upload.
   document.glossaries[glossary.key] =
     glossary.entries.length > 0 ? glossary.entries : (existingEntries ?? [])
+  document.updatedAt ??= {}
+  document.updatedAt[glossary.key] = new Date().toISOString()
   const media = { mimeType: 'application/json', body: JSON.stringify(document) }
   if (fileId) await drive.files.update({ fileId, media })
   else
@@ -612,9 +619,18 @@ function resolveTermGlossaryEntries(
   // absolute path. Match the stable part after `/mods/` instead.
   const identity = getTermGlossaryIdentity(glossaryKey)
   if (!identity) return exact
-  const matchingDocuments = Object.entries(document.glossaries).filter(
-    ([key, entries]) => entries.length > 0 && getTermGlossaryIdentity(key) === identity
-  )
+  const matchingDocuments = Object.entries(document.glossaries)
+    .filter(([key, entries]) => entries.length > 0 && getTermGlossaryIdentity(key) === identity)
+    .sort(([keyA], [keyB]) => {
+      const timeA = Date.parse(document.updatedAt?.[keyA] ?? '') || 0
+      const timeB = Date.parse(document.updatedAt?.[keyB] ?? '') || 0
+      if (timeA !== timeB) return timeA - timeB
+      // Older cloud files have no per-machine timestamps. Prefer the exact
+      // current-machine key in that case, while keeping legacy terms merged.
+      if (keyA === glossaryKey) return 1
+      if (keyB === glossaryKey) return -1
+      return 0
+    })
   if (matchingDocuments.length === 0) return legacy?.[1] ?? exact
 
   // Older Drive files may contain both the old Icosa key and the newer

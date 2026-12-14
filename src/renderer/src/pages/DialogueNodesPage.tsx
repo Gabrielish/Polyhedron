@@ -54,6 +54,7 @@ import { normalizeSearchText, stripSearchDiacritics } from '@/utils/search'
 import {
   getTermGlossaryStorageKey,
   loadTermGlossary,
+  saveTermGlossary,
   type TermGlossaryEntry
 } from '@/utils/termGlossary'
 import { renderSource } from '@/utils/renderSource'
@@ -626,7 +627,7 @@ export function DialogueNodesPage(): React.JSX.Element {
   }, [activeAct, selectedKey, dialogueSearch, expandedNodes])
   useEffect(() => {
     try {
-      window.localStorage.setItem(termGlossaryKey, JSON.stringify(termGlossary))
+      saveTermGlossary(termGlossaryKey, termGlossary)
     } catch {
       // The glossary remains available for the current session if storage is unavailable.
     }

@@ -4,6 +4,21 @@ export interface TermGlossaryEntry {
   translation: string
 }
 
+export const TERM_GLOSSARY_CHANGED_EVENT = 'polyhedron:term-glossary-changed'
+
+export function getTermGlossarySyncFingerprint(entries: TermGlossaryEntry[]): string {
+  return JSON.stringify(
+    entries
+      .map(({ source, translation }) => ({ source: source.trim(), translation: translation.trim() }))
+      .sort((a, b) => a.source.localeCompare(b.source, undefined, { sensitivity: 'base' }))
+  )
+}
+
+export function saveTermGlossary(key: string, entries: TermGlossaryEntry[]): void {
+  window.localStorage.setItem(key, JSON.stringify(entries))
+  window.dispatchEvent(new CustomEvent(TERM_GLOSSARY_CHANGED_EVENT, { detail: { key } }))
+}
+
 export function countTermOccurrencesInCorpus(term: string, corpus: string): number {
   const needle = term.trim().toLocaleLowerCase()
   if (!needle) return 0

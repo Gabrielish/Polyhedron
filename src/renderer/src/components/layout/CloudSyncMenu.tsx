@@ -3,7 +3,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslationSession } from '@/context/TranslationSession'
 import { useConfig } from '@/hooks/useConfig'
-import { getTermGlossaryStorageKey, loadTermGlossary } from '@/utils/termGlossary'
+import {
+  getTermGlossaryStorageKey,
+  getTermGlossarySyncFingerprint,
+  loadTermGlossary,
+  TERM_GLOSSARY_CHANGED_EVENT
+} from '@/utils/termGlossary'
 import { loadGameDataOverrides, parseGameDataOverrides, saveGameDataOverrides } from '@/data/gameDataOverrides'
 import { exportNotesForCloud, getNotesFingerprint, importNotesFromCloud, NOTES_CHANGED_EVENT, type NotesChangedDetail, type NotesCloudScopeAlias } from '@/utils/notes'
 import { calculateSessionFingerprint } from '@/utils/sessionFingerprint'
@@ -83,6 +88,7 @@ export function CloudSyncMenu(): React.JSX.Element {
       ? lastSynced !== getNotesFingerprint(localNotes)
       : Object.keys(localNotes).length > 0
   })
+  const [termGlossaryDirty, setTermGlossaryDirty] = useState(false)
   const [autoSyncStatus, setAutoSyncStatus] = useState<string | null>(null)
   const [autoSyncNextAt, setAutoSyncNextAt] = useState<number | null>(null)
   const [clock, setClock] = useState(() => Date.now())
@@ -96,6 +102,7 @@ export function CloudSyncMenu(): React.JSX.Element {
     remoteChanged: false,
     autoSyncBlocked: false,
     notesDirty: false,
+    termGlossaryDirty: false,
     savedFingerprint: null as string | null,
     currentFingerprint: ''
   })
@@ -107,6 +114,24 @@ export function CloudSyncMenu(): React.JSX.Element {
     session.sourceLang,
     session.targetLang
   )
+  const termGlossarySyncFingerprintKey = `polyhedron.cloud-glossary-fingerprint:${termGlossaryKey}`
+  useEffect(() => {
+    const refreshDirtyState = () => {
+      const entries = loadTermGlossary(termGlossaryKey)
+      const currentFingerprint = getTermGlossarySyncFingerprint(entries)
+      const syncedFingerprint = localStorage.getItem(termGlossarySyncFingerprintKey)
+      setTermGlossaryDirty(
+        syncedFingerprint === null ? entries.length > 0 : currentFingerprint !== syncedFingerprint
+      )
+    }
+    const handleGlossaryChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ key?: string }>).detail
+      if (detail?.key === termGlossaryKey) refreshDirtyState()
+    }
+    refreshDirtyState()
+    window.addEventListener(TERM_GLOSSARY_CHANGED_EVENT, handleGlossaryChanged)
+    return () => window.removeEventListener(TERM_GLOSSARY_CHANGED_EVENT, handleGlossaryChanged)
+  }, [termGlossaryKey, termGlossarySyncFingerprintKey])
   const notesScopeAliases = useMemo<NotesCloudScopeAlias[]>(() => {
     const fileScope = session.storedPath ?? session.inputPath ?? session.modName
     const modScope = session.modName || 'current'
@@ -182,6 +207,7 @@ export function CloudSyncMenu(): React.JSX.Element {
     remoteChanged,
     autoSyncBlocked,
     notesDirty,
+    termGlossaryDirty,
     savedFingerprint,
     currentFingerprint
   }
@@ -216,6 +242,7 @@ export function CloudSyncMenu(): React.JSX.Element {
     !remoteChanged &&
     savedFingerprint !== null &&
     !notesDirty &&
+    !termGlossaryDirty &&
     savedFingerprint === currentFingerprint &&
     (remoteFingerprint === currentFingerprint ||
       (remoteFingerprint === null && downloadedFingerprint === currentFingerprint))
@@ -243,7 +270,7 @@ export function CloudSyncMenu(): React.JSX.Element {
           // unsynced local edits. If local state is already synced, advance the
           // baseline instead of leaving auto-sync paused forever.
           const state = autoSyncStateRef.current
-          if (!state.busy && !state.notesDirty && state.savedFingerprint !== null && state.savedFingerprint === state.currentFingerprint) {
+          if (!state.busy && !state.notesDirty && !state.termGlossaryDirty && state.savedFingerprint !== null && state.savedFingerprint === state.currentFingerprint) {
             localStorage.setItem(remoteStampKey, stamp)
             setRemoteChanged(false)
           } else {
@@ -286,7 +313,7 @@ export function CloudSyncMenu(): React.JSX.Element {
         state.busy ||
         state.remoteChanged ||
         state.autoSyncBlocked ||
-        (state.savedFingerprint === state.currentFingerprint && !state.notesDirty)
+        (state.savedFingerprint === state.currentFingerprint && !state.notesDirty && !state.termGlossaryDirty)
       ) {
         setAutoSyncStatus(
           state.busy
@@ -377,13 +404,15 @@ export function CloudSyncMenu(): React.JSX.Element {
       }
       await saveCurrentSession()
       const notesForUpload = exportNotesForCloud(notesScopeAliases)
+      const glossaryEntriesAtUpload = loadTermGlossary(termGlossaryKey)
+      const glossaryFingerprintAtUpload = getTermGlossarySyncFingerprint(glossaryEntriesAtUpload)
       const notesFingerprintAtUpload = getNotesFingerprint(notesForUpload)
       const notesRevisionAtUpload = notesRevisionRef.current
       const result = await window.api.cloud.upload({
         sessionKey,
         termGlossary: {
           key: termGlossaryKey,
-          entries: loadTermGlossary(termGlossaryKey)
+          entries: glossaryEntriesAtUpload
         },
         gameDataOverrides: { ...loadGameDataOverrides() },
         notes: notesForUpload
@@ -393,6 +422,10 @@ export function CloudSyncMenu(): React.JSX.Element {
       // service-side fingerprint directly can leave a successful upload marked
       // as unsynced even though the current UI state was uploaded.
       const uploadedFingerprint = result.stats.fingerprint
+      localStorage.setItem(termGlossarySyncFingerprintKey, glossaryFingerprintAtUpload)
+      setTermGlossaryDirty(
+        getTermGlossarySyncFingerprint(loadTermGlossary(termGlossaryKey)) !== glossaryFingerprintAtUpload
+      )
       localStorage.setItem(syncKey, uploadedFingerprint)
       setSavedFingerprint(uploadedFingerprint)
       setRemoteFingerprint(result.stats.fingerprint)
@@ -440,6 +473,11 @@ export function CloudSyncMenu(): React.JSX.Element {
       const result = await window.api.cloud.download({ sessionKey, termGlossaryKey })
       if (result.termGlossary) {
         localStorage.setItem(termGlossaryKey, JSON.stringify(result.termGlossary))
+        localStorage.setItem(
+          termGlossarySyncFingerprintKey,
+          getTermGlossarySyncFingerprint(result.termGlossary)
+        )
+        setTermGlossaryDirty(false)
       }
       if (result.gameDataOverrides) {
         saveGameDataOverrides(parseGameDataOverrides(result.gameDataOverrides))
