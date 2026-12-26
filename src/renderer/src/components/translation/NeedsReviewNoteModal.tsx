@@ -41,9 +41,9 @@ export function NeedsReviewNoteModal({
             session.setNeedsReview(entry.rowId, false, '')
             onClose()
           }}
-          className="group inline-flex items-center gap-2 rounded-lg border border-[#34343e] px-3 py-2 text-xs text-neutral-300 transition hover:bg-neutral-800 hover:text-white"
+          className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/8 px-3.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/18"
         >
-          <Flag size={14} strokeWidth={2} className="text-rose-300 transition-colors group-hover:text-white" /> Remove
+          <Flag size={13} strokeWidth={1.9} /> Remove
         </button>}
         <button
           type="button"
@@ -51,11 +51,11 @@ export function NeedsReviewNoteModal({
             session.setNeedsReview(entry.rowId, true, draft.trim())
             onClose()
           }}
-          className="accent-solid-button inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium"
+          className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
         >
           {entry.needsReview
-            ? <><Pencil size={14} strokeWidth={2} style={{ width: 14, height: 14 }} /> Edit</>
-            : <><Plus size={14} strokeWidth={2} style={{ width: 14, height: 14 }} /> Add</>}
+            ? <><Pencil size={13} strokeWidth={1.9} /> Save</>
+            : <><Plus size={13} strokeWidth={2} /> Add</>}
         </button>
       </div>}
     >
@@ -67,7 +67,7 @@ export function NeedsReviewNoteModal({
         onChange={(event) => setDraft(event.target.value)}
         placeholder="What should be checked or edited?"
         rows={1}
-        className="min-h-[2.5rem] max-h-60 w-full resize-none overflow-hidden rounded-lg border border-[#30343b] bg-[#0c0d0f] px-3 py-2.5 text-sm text-neutral-100 outline-none transition focus:border-amber-500"
+        className="min-h-[2.5rem] max-h-60 w-full resize-none overflow-hidden rounded-xl border border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#131317)] px-3.5 py-2.5 text-[13.5px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#656772] outline-none transition-colors focus:border-[var(--poly-border-strong,#3c3c48)]"
       />
     </ModalShell>
   )

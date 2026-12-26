@@ -70,23 +70,14 @@ export function UsageEditDialog({
   }
 
   const footer = (
-    <>
-      <button
-        type="button"
-        onClick={onClose}
-        className="rounded-md border border-neutral-700/50 bg-neutral-800 px-4 py-2 text-sm font-medium text-neutral-300 hover:bg-neutral-700 transition-colors"
-      >
-        {t('usage.editDialog.cancel')}
-      </button>
-      <button
-        type="button"
-        onClick={handleSave}
-        className="inline-flex items-center gap-1.5 rounded-md bg-amber-500 px-4 py-2 text-sm font-medium text-black hover:bg-amber-400 transition-colors"
-      >
-        <Save size={14} aria-hidden="true" />
-        {t('usage.editDialog.save')}
-      </button>
-    </>
+    <button
+      type="button"
+      onClick={handleSave}
+      className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
+    >
+      <Save size={12} aria-hidden="true" />
+      {t('usage.editDialog.save')}
+    </button>
   )
 
   return (

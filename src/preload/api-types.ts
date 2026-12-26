@@ -727,6 +727,20 @@ export interface SessionApi {
       history?: TranslationHistoryEntry[]
     }>
   }): Promise<{ success: boolean }>
+  patch(params: {
+    key: string
+    entries: Array<{
+      uid: string
+      source?: string
+      target: string
+      genderTargets?: Partial<Record<'default' | 'female' | 'neutral', string>>
+      matchType: XmlMatchType
+      needsReview: boolean
+      needsReviewReason?: string
+      reviewStatus?: ReviewStatus
+      history?: TranslationHistoryEntry[]
+    }>
+  }): Promise<{ success: boolean; needsFullSave?: boolean }>
   load(params: { key: string }): Promise<Array<{
     uid: string
     target: string

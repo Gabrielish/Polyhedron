@@ -32,7 +32,7 @@ html[data-theme="liquid-glass"]:root {
 html[data-theme="polyhedron-green"], html[data-theme="duolingo-dark"] {
   --app-panel-radius: 0.65rem;
 }
-.app-panel-surface, .app-modal-panel {
+.app-panel-surface {
   background: var(--app-panel-bg) !important;
   border-color: var(--app-panel-border) !important;
   border-radius: var(--app-panel-radius) !important;
@@ -40,41 +40,56 @@ html[data-theme="polyhedron-green"], html[data-theme="duolingo-dark"] {
   -webkit-backdrop-filter: var(--app-panel-filter) !important;
   backdrop-filter: var(--app-panel-filter) !important;
 }
+.app-modal-panel {
+  background: var(--poly-bg, #09090c) !important;
+  border-color: var(--poly-border-strong, #27272e) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 28px 80px rgb(0 0 0 / 80%) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: var(--poly-fg, #f1f1f1);
+  animation: polyDropdownIn 110ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
 .app-modal-overlay {
-  background: rgb(0 0 0 / 60%) !important;
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  background: rgb(0 0 0 / 68%) !important;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
 }
 .app-modal-panel .app-modal-title,
 .app-modal-panel > div:first-child h2 {
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35rem;
+  color: var(--poly-fg, #f1f1f1);
 }
 .app-modal-panel :is([class~="border-[#34343e]"], [class~="border-[#2c2e37]"],
-    [class~="border-[#4a4d58]"], [class~="border-[#1f2329]"], [class~="border-[#2a2f37]"]) {
-  border-color: var(--app-panel-border) !important;
+    [class~="border-[#4a4d58]"], [class~="border-[#1f2329]"], [class~="border-[#2a2f37]"],
+    [class~="border-neutral-800"], [class~="border-neutral-800/80"], [class~="border-neutral-700"]) {
+  border-color: var(--poly-border, #1e1e25) !important;
 }
-.app-modal-panel :is([class~="border-[#2a2c34]"], [class~="border-[#2b2e36]"]) {
-  border-color: var(--app-panel-divider) !important;
+.app-modal-panel :is([class~="border-[#2a2c34]"], [class~="border-[#2b2e36]"], [class~="border-neutral-800/50"]) {
+  border-color: var(--poly-border, #1b1b22) !important;
 }
 .app-modal-panel :is([class~="bg-[#15161b]"], [class~="bg-[#101115]"]) {
-  background: var(--app-panel-bg) !important;
+  background: var(--poly-surface-deep, #0b0b0e) !important;
 }
 .app-modal-panel :is([class~="bg-[#1b1c21]"], [class~="bg-[#111216]"],
     [class~="bg-[#121318]"], [class~="bg-[#0c0d0f]"], [class~="bg-[#0a0a0c]"],
-    [class~="bg-[#0f1013]"], [class~="bg-[#0f1114]"], [class~="bg-[#131518]"]) {
-  background: var(--app-modal-inset-bg) !important;
+    [class~="bg-[#0f1013]"], [class~="bg-[#0f1114]"], [class~="bg-[#131518]"],
+    [class~="bg-[#141416]"]) {
+  background: var(--poly-surface-deep, #0d0d11) !important;
 }
 .app-modal-panel :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select),
 .app-modal-panel .highlighted-textarea-shell {
-  background: var(--app-modal-input-bg) !important;
-  border-color: var(--app-modal-input-border) !important;
+  background: var(--poly-surface, #131317) !important;
+  border-color: var(--poly-border, #23232a) !important;
+  color: var(--poly-fg, #f1f1f1);
 }
-.app-modal-panel :is(input, textarea, select):focus,
+.app-modal-panel :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select):focus,
 .app-modal-panel .highlighted-textarea-shell:focus-within {
-  border-color: rgb(var(--poly-accent-rgb, 237 28 36) / 72%) !important;
-  box-shadow: 0 0 0 3px rgb(var(--poly-accent-rgb, 237 28 36) / 12%);
+  border-color: var(--poly-border-strong, #3c3c48) !important;
+  box-shadow: none !important;
+  outline: none;
 }
 /* Highlighted editors paint text in an overlay; the textarea stays transparent. */
 .app-modal-panel .highlighted-textarea-shell textarea {
@@ -82,16 +97,16 @@ html[data-theme="polyhedron-green"], html[data-theme="duolingo-dark"] {
   border-color: transparent !important;
   box-shadow: none !important;
 }
-/* Match the simple search field and entry cards used in Term Glossary. */
+/* Unified Antigravity search shells & result rows inside modals. */
 .app-modal-panel.game-data-source-modal .game-data-source-search,
 .app-modal-panel.game-data-source-modal .game-data-source-search:focus,
 .app-modal-panel.game-data-source-modal .game-data-source-search:focus-visible {
-  background: #101010 !important;
-  border-color: #34343e !important;
+  background: var(--poly-surface, #131317) !important;
+  border-color: var(--poly-border, #23232a) !important;
 }
 .app-modal-panel.game-data-source-modal .quick-search-search-shell:focus-within {
-  border-color: #34343e !important;
-  box-shadow: 0 0 0 3px rgb(var(--poly-accent-rgb, 237 28 36) / 12%) !important;
+  border-color: var(--poly-border-strong, #3c3c48) !important;
+  box-shadow: none !important;
 }
 .app-modal-panel.game-data-source-modal input.quick-search-input,
 .app-modal-panel.game-data-source-modal input.quick-search-input:focus,
@@ -102,38 +117,28 @@ html[data-theme="polyhedron-green"], html[data-theme="duolingo-dark"] {
   outline: none !important;
 }
 .app-modal-panel.game-data-source-modal .game-data-source-result.is-selected {
-  border-color: var(--poly-accent) !important;
+  border-color: var(--poly-border-strong, #3c3c48) !important;
+  background-color: var(--poly-surface-elevated, #1e1e26) !important;
   box-shadow: none !important;
 }
 .app-modal-panel.game-data-source-modal button.quick-search-result:hover {
-  background-color: #1b1c21 !important;
-  border-color: #2c2e37 !important;
+  background-color: var(--poly-surface-elevated, #1b1b22) !important;
+  border-color: var(--poly-border-strong, #2c2c35) !important;
   color: inherit !important;
   box-shadow: none !important;
 }
-.app-modal-panel.game-data-source-modal button:not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed):not([role="switch"]):not([class*="bg-amber-"]):not(.accent-solid-button):not(.accent-solid-control):not([class*="bg-red-"]):not([aria-pressed="true"]):hover.quick-search-result {
-  background-color: #1b1c21 !important;
-  border-color: #2c2e37 !important;
-  color: inherit !important;
-  box-shadow: none !important;
-}
-.app-modal-panel.game-data-source-modal button:not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed):not([role="switch"]):not([class*="bg-amber-"]):not(.accent-solid-button):not(.accent-solid-control):not([class*="bg-red-"]):not([aria-pressed="true"]):hover.quick-search-options-trigger,
-.app-modal-panel.game-data-source-modal button:not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed):not([role="switch"]):not([class*="bg-amber-"]):not(.accent-solid-button):not(.accent-solid-control):not([class*="bg-red-"]):not([aria-pressed="true"]):hover.quick-search-field-toggle {
+.app-modal-panel.game-data-source-modal button.quick-search-options-trigger:hover,
+.app-modal-panel.game-data-source-modal button.quick-search-field-toggle:hover,
+.app-modal-panel.game-data-source-modal button.quick-search-option:hover {
   background-color: transparent !important;
   border-color: transparent !important;
-  color: var(--poly-accent) !important;
-  box-shadow: none !important;
-}
-.app-modal-panel.game-data-source-modal button:not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed):not([role="switch"]):not([class*="bg-amber-"]):not(.accent-solid-button):not(.accent-solid-control):not([class*="bg-red-"]):not([aria-pressed="true"]):hover.quick-search-option {
-  background-color: transparent !important;
-  border-color: transparent !important;
-  color: var(--color-amber-400) !important;
+  color: var(--poly-fg, #ffffff) !important;
   box-shadow: none !important;
 }
 .app-modal-panel.game-data-source-modal button.quick-search-option[aria-pressed="true"]:hover {
-  background-color: color-mix(in srgb, var(--color-amber-400) 10%, transparent) !important;
+  background-color: var(--poly-surface-elevated, #23232a) !important;
   border-color: transparent !important;
-  color: var(--color-amber-400) !important;
+  color: var(--poly-fg, #ffffff) !important;
   box-shadow: none !important;
 }
 .game-data-source-modal > div:nth-child(2) {
@@ -145,51 +150,40 @@ html[data-theme="polyhedron-green"], html[data-theme="duolingo-dark"] {
   padding: 1.25rem;
 }
 .game-data-source-action {
-  border-top: 1px solid var(--app-panel-divider);
+  border-top: 1px solid var(--poly-border, #1b1b22);
   padding-top: 1rem;
 }
 .app-modal-panel button:not(:disabled):not([aria-disabled="true"]) {
-  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
 }
-.app-modal-panel button:not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed):not([role="switch"]):not([class*="bg-amber-"]):not(.accent-solid-button):not(.accent-solid-control):not([class*="bg-red-"]):not([aria-pressed="true"]):hover {
-  background-color: #181818 !important;
-  border-color: #454545 !important;
-  color: #fff;
-  box-shadow: 0 0 22px rgb(var(--poly-accent-rgb, 237 28 36) / 12%);
+/* Unified Antigravity 'Restart to apply' dark pill style for primary buttons across all modals. */
+html[data-theme] .app-modal-panel button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-button, .accent-solid-control):not([role="switch"]) {
+  border-radius: 9999px !important;
+  background-color: var(--poly-surface, #17171c) !important;
+  border: 1px solid var(--poly-border-strong, #2c2c35) !important;
+  color: var(--poly-fg, #f1f1f1) !important;
+  box-shadow: none !important;
+  font-weight: 500 !important;
 }
-.app-modal-panel button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-button, .accent-solid-control):not([role="switch"]) {
-  background-color: var(--poly-accent, var(--color-amber-500)) !important;
-  border-color: var(--poly-accent, var(--color-amber-500)) !important;
-  color: var(--poly-accent-foreground, #fff) !important;
-}
-.app-modal-panel button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-button, .accent-solid-control):not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed):not([role="switch"]):hover {
-  filter: brightness(1.08);
-}
-html[data-theme="liquid-glass"] .app-modal-panel button:not(:disabled) {
-  border-radius: 10px;
-}
-html[data-theme="liquid-glass"] .app-modal-panel button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-button, .accent-solid-control):not([role="switch"]) {
-  border-radius: 999px;
-  box-shadow: 0 0 18px rgb(var(--poly-accent-rgb, 237 28 36) / 18%), inset 0 1px 0 rgb(255 255 255 / 18%);
-}
-html[data-theme="liquid-glass"] .app-modal-panel button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-button, .accent-solid-control):not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed):not([role="switch"]):hover {
-  background-color: var(--color-amber-400) !important;
-  border-color: var(--color-amber-400) !important;
-  box-shadow: 0 0 24px rgb(var(--poly-accent-rgb, 237 28 36) / 32%);
-  filter: none;
+html[data-theme] .app-modal-panel button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-button, .accent-solid-control):not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed):not([role="switch"]):hover {
+  background-color: var(--poly-surface-elevated, #23232a) !important;
+  border-color: var(--poly-border-strong, #3a3a45) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+  filter: none !important;
 }
 .app-modal-panel button:is(:disabled, [aria-disabled="true"], .cursor-not-allowed):hover {
   box-shadow: none !important;
   filter: none !important;
 }
 html[data-theme] .app-content-shell main button.game-data-list-entry:not([data-game-data-selected="true"]):hover {
-  background-color: #262626 !important;
+  background-color: var(--poly-surface-elevated, #1d1d24) !important;
   border-color: transparent !important;
   box-shadow: none !important;
   filter: none !important;
 }
 html[data-theme] .app-content-shell main button.game-data-list-entry[data-game-data-selected="true"]:hover {
-  background-color: color-mix(in srgb, var(--poly-accent) 10%, transparent) !important;
+  background-color: var(--poly-surface-elevated, #22222b) !important;
   border-color: transparent !important;
   box-shadow: none !important;
   filter: none !important;
@@ -233,7 +227,12 @@ input:not(:disabled):is(:not([type]), [type="text"], [type="search"], [type="ema
 }
 
 .translation-source-text {
-  font-family: "Cascadia Code";
+  font-family: var(--poly-source-font, "Cascadia Code");
+}
+
+.poly-larian-tag {
+  background-color: var(--poly-larian-tag-bg, rgb(168 85 247 / 16%));
+  color: var(--poly-larian-tag-fg, #d8b4fe);
 }
 
 .translation-selection-checkbox {
@@ -390,16 +389,21 @@ html body .titlebar-close-button:hover {
 .dialogue-tree-item:hover,
 .dialogue-tree-choice:not([aria-current="true"]):hover {
   border: 0 !important;
-  background-color: #262626 !important;
-  color: #eeeeee !important;
+  background-color: var(--poly-surface-elevated, #1d1d24) !important;
+  color: var(--poly-fg, #f1f1f1) !important;
 }
 
-.dialogue-tree-item[aria-expanded="true"],
+.dialogue-tree-item[aria-expanded="true"] {
+  border: 0 !important;
+  background-color: color-mix(in srgb, var(--poly-surface, #15151b) 85%, transparent) !important;
+  color: var(--poly-fg, #f1f1f1) !important;
+}
+
 .dialogue-tree-choice[aria-current="true"],
 .dialogue-tree-choice[aria-current="true"]:hover {
   border: 0 !important;
-  background-color: color-mix(in srgb, var(--poly-accent) 10%, transparent) !important;
-  color: var(--poly-accent) !important;
+  background-color: var(--poly-surface-elevated, #22222b) !important;
+  color: var(--poly-fg, #ffffff) !important;
 }
 
 .dialogue-tree-choice:not([aria-current="true"]) {
@@ -413,8 +417,7 @@ html body .titlebar-close-button:hover {
   box-shadow: none !important;
 }
 
-/* The Liquid Glass theme adds a generic glow to every hovered button. These
-   tree rows use the same flat interaction treatment as the All statuses menu. */
+/* Tree rows use calm Antigravity hover/active surfaces with no glow or border. */
 html[data-theme] .app-content-shell main button.dialogue-tree-item:not(:disabled):hover,
 html[data-theme] .app-content-shell main button.dialogue-tree-choice:not(:disabled):hover,
 html[data-theme] .app-content-shell main button.dialogue-tree-choice:focus,
@@ -424,14 +427,14 @@ html[data-theme] .app-content-shell main button.dialogue-tree-choice:focus-visib
 }
 
 html[data-theme] .app-content-shell main button.dialogue-tree-choice:not([aria-current="true"]):hover {
-  background-color: #262626 !important;
-  color: #e5e5e5 !important;
+  background-color: var(--poly-surface-elevated, #1d1d24) !important;
+  color: var(--poly-fg, #f1f1f1) !important;
 }
 
 html[data-theme] .app-content-shell main button.dialogue-tree-choice[aria-current="true"],
 html[data-theme] .app-content-shell main button.dialogue-tree-choice[aria-current="true"]:hover {
-  background-color: rgb(var(--poly-accent-rgb, 237 28 36) / 10%) !important;
-  color: var(--color-amber-400, #c4b5fd) !important;
+  background-color: var(--poly-surface-elevated, #22222b) !important;
+  color: var(--poly-fg, #ffffff) !important;
 }
 
 html[data-theme] .app-content-shell aside button.game-data-list-row:hover,
@@ -446,16 +449,16 @@ html[data-theme] .app-content-shell aside button.translation-special-filter-opti
 
 html[data-theme] .app-content-shell aside button.game-data-list-row:not(.is-selected):hover,
 html[data-theme] .app-content-shell aside button.translation-special-filter-option:not(.is-selected):hover {
-  background-color: #262626 !important;
-  color: #e5e5e5 !important;
+  background-color: var(--poly-surface-elevated, #1d1d24) !important;
+  color: var(--poly-fg, #f1f1f1) !important;
 }
 
 html[data-theme] .app-content-shell aside button.game-data-list-row.is-selected,
 html[data-theme] .app-content-shell aside button.game-data-list-row.is-selected:hover,
 html[data-theme] .app-content-shell aside button.translation-special-filter-option.is-selected,
 html[data-theme] .app-content-shell aside button.translation-special-filter-option.is-selected:hover {
-  background-color: rgb(var(--poly-accent-rgb, 237 28 36) / 10%) !important;
-  color: var(--color-amber-400, #c4b5fd) !important;
+  background-color: var(--poly-surface-elevated, #22222b) !important;
+  color: var(--poly-fg, #ffffff) !important;
 }
 
 
@@ -568,6 +571,63 @@ aside div.polyhedron-scroll button[class~="bg-amber-500/10"] {
   src: url("./fonts/BreatheFireIII.otf") format("opentype");
   font-style: normal;
   font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Google Sans";
+  src: url("./fonts/GoogleSans-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Google Sans";
+  src: url("./fonts/GoogleSans-Italic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Google Sans";
+  src: url("./fonts/GoogleSans-Medium.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Google Sans";
+  src: url("./fonts/GoogleSans-MediumItalic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Google Sans";
+  src: url("./fonts/GoogleSans-SemiBold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Google Sans";
+  src: url("./fonts/GoogleSans-SemiBoldItalic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Google Sans";
+  src: url("./fonts/GoogleSans-Bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Google Sans";
+  src: url("./fonts/GoogleSans-BoldItalic.ttf") format("truetype");
+  font-style: italic;
+  font-weight: 700;
   font-display: swap;
 }
 
@@ -763,16 +823,16 @@ html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#0f1114]"] {
     0 12px 30px rgb(0 0 0 / 18%);
   backdrop-filter: blur(18px) saturate(125%);
 }
-html[data-theme="liquid-glass"] .app-content-shell main button:not(:disabled),
+html[data-theme="liquid-glass"] .app-content-shell main button:not(:disabled):not(.translate-row-ghost-btn):not(.translate-gender-btn):not(.translate-status-btn):not(.translate-batch-pill):not(.translate-uid-pill):not(.translate-pagination-btn):not([aria-haspopup="listbox"]):not([aria-haspopup="menu"]),
 html[data-theme="liquid-glass"] .app-content-shell main input,
 html[data-theme="liquid-glass"] .app-content-shell main textarea,
 html[data-theme="liquid-glass"] .app-content-shell main select {
-  border-color: rgb(var(--poly-accent-rgb, 237 28 36) / 18%);
+  border-color: var(--poly-border, #23232b);
 }
-html[data-theme="liquid-glass"] .app-content-shell main button:not(:disabled):hover {
-  background-color: rgb(var(--poly-accent-rgb, 237 28 36) / 12%);
-  border-color: rgb(var(--poly-accent-rgb, 237 28 36) / 38%);
-  box-shadow: 0 0 22px rgb(var(--poly-accent-rgb, 237 28 36) / 12%);
+html[data-theme="liquid-glass"] .app-content-shell main button:not(:disabled):not(.translate-row-ghost-btn):not(.translate-gender-btn):not(.translate-status-btn):not(.translate-batch-pill):not(.translate-uid-pill):not(.translate-pagination-btn):hover {
+  background-color: var(--poly-surface-elevated, #181818);
+  border-color: var(--poly-border-strong, #454545);
+  box-shadow: none;
 }
 html[data-theme] .app-content-shell main button.game-data-folder-toggle:hover {
   background-color: transparent !important;
@@ -781,19 +841,19 @@ html[data-theme] .app-content-shell main button.game-data-folder-toggle:hover {
   filter: none !important;
 }
 html[data-theme] .app-content-shell main .game-data-folder-row:hover {
-  background-color: #181818 !important;
+  background-color: var(--poly-surface-elevated, #1d1d24) !important;
 }
 html[data-theme] .app-content-shell main button.game-data-folder-add:hover {
-  background-color: color-mix(in srgb, var(--poly-accent) 15%, transparent) !important;
-  border-color: #343a33 !important;
-  color: var(--poly-accent) !important;
+  background-color: var(--poly-surface-elevated, #22222b) !important;
+  border-color: transparent !important;
+  color: var(--poly-fg, #ffffff) !important;
   box-shadow: none !important;
   filter: none !important;
 }
 html[data-theme] .app-content-shell main button.game-data-entry-context-menu-option:hover,
 html[data-theme] .app-content-shell main button.game-data-entry-context-menu-option:focus,
 html[data-theme] .app-content-shell main button.game-data-entry-context-menu-option:focus-visible {
-  background-color: #262626 !important;
+  background-color: var(--poly-surface-elevated, #23232b) !important;
   border-color: transparent !important;
   box-shadow: none !important;
   filter: none !important;
@@ -809,9 +869,7 @@ html[data-theme="liquid-glass"] .app-content-shell main button.workspace-action-
 html[data-theme="liquid-glass"] .app-content-shell main button[class~="bg-amber-500"],
 html[data-theme="liquid-glass"] .app-content-shell main button[class~="bg-amber-500/90"] {
   color: #071018;
-  box-shadow:
-    0 0 18px rgb(var(--poly-accent-rgb, 237 28 36) / 20%),
-    inset 0 1px 0 rgb(255 255 255 / 20%);
+  box-shadow: none;
 }
 
 /* Duolingo-style primary buttons: a small lower shadow gives the button
@@ -830,8 +888,7 @@ html[data-theme="classic"] .app-content-shell main button[class~="bg-amber-500/9
 }
 html[data-theme="classic"] .app-content-shell main button[class~="bg-amber-500"]:active,
 html[data-theme="classic"] .app-content-shell main button[class~="bg-amber-500/90"]:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--color-amber-700, #a80f15);
+  transform: none;
 }
 
 html[data-theme="polyhedron-green"] .app-content-shell main button[class~="bg-amber-500"],
@@ -854,8 +911,7 @@ html[data-theme="polyhedron-green"] .app-content-shell main button[class~="bg-am
 html[data-theme="polyhedron-green"] .app-content-shell main button[class~="bg-amber-500/90"]:active,
 html[data-theme="duolingo-dark"] .app-content-shell main button[class~="bg-amber-500"]:active,
 html[data-theme="duolingo-dark"] .app-content-shell main button[class~="bg-amber-500/90"]:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #347a02;
+  transform: none;
 }
 
 /* Full Duolingo treatment for the two green themes. Secondary controls get
@@ -884,8 +940,7 @@ html[data-theme="duolingo-dark"] .app-content-shell main button:not(:disabled):h
 }
 html[data-theme="polyhedron-green"] .app-content-shell main button:not(:disabled):active,
 html[data-theme="duolingo-dark"] .app-content-shell main button:not(:disabled):active {
-  transform: translateY(2px);
-  box-shadow: 0 0 0 transparent;
+  transform: none;
 }
 
 /* Slightly softer cards and fields complete the friendlier interface without
@@ -1037,8 +1092,17 @@ html[data-theme]:not([data-theme="classic"]) [class~="hover:bg-[#1f2329]"]:hover
 
 /* Use the same restrained scrollbar as Translate throughout the application. */
 html {
-  scrollbar-width: thin;
   scrollbar-color: #2a2f37 transparent;
+}
+
+.poly-overlay-scroll {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+.poly-overlay-scroll::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 *::-webkit-scrollbar {
@@ -1271,9 +1335,9 @@ html[data-theme="liquid-glass"] .translation-pagination-footer button {
   background-color: rgb(21 25 33 / 72%);
 }
 html[data-theme="liquid-glass"] .translation-pagination-footer button:not(:disabled):hover {
-  border-color: rgb(var(--poly-accent-rgb, 237 28 36) / 52%);
-  background-color: rgb(var(--poly-accent-rgb, 237 28 36) / 13%);
-  box-shadow: 0 0 14px rgb(var(--poly-accent-rgb, 237 28 36) / 12%);
+  border-color: var(--poly-border-strong, #454545);
+  background-color: var(--poly-surface-elevated, #181818);
+  box-shadow: none;
 }
 @media (max-width: 700px) {
   html[data-theme="liquid-glass"] .translation-pagination-footer {
@@ -1295,32 +1359,32 @@ html[data-theme="liquid-glass"] .translation-pagination-footer button:not(:disab
   }
 }
 
-/* theSVG-inspired dark language for Liquid Glass. Keep the Polyhedron red
-   accent while using near-black surfaces, graphite borders and pill controls. */
+/* theSVG-inspired dark language for Liquid Glass. Keep the Polyhedron accent
+   while deriving near-black or preset dark surfaces dynamically from --poly-bg. */
 html[data-theme="liquid-glass"] body,
 html[data-theme="liquid-glass"] .app-content-shell,
 html[data-theme="liquid-glass"] .app-content-shell main {
-  background-color: #050505;
-  color: #f1f1f1;
+  background-color: var(--poly-bg, #050505);
+  color: var(--poly-fg, #f1f1f1);
 }
 html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#0c0d0f]"],
 html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#0a0a0c]"] {
-  background-color: #090909;
-  border-color: #252525;
+  background-color: var(--poly-surface-deep, #090909);
+  border-color: var(--poly-border, #252525);
 }
 html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#131518]"],
 html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#141416]"],
 html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#0f1114]"] {
-  background-color: #101010;
-  border-color: #292929;
+  background-color: var(--poly-surface, #101010);
+  border-color: var(--poly-border-strong, #292929);
 }
 html[data-theme="liquid-glass"] .app-content-shell [class~="border-[#1f2329]"],
 html[data-theme="liquid-glass"] .app-content-shell [class~="border-[#2a2f37]"],
 html[data-theme="liquid-glass"] .app-content-shell [class~="border-neutral-800"],
 html[data-theme="liquid-glass"] .app-content-shell [class~="border-neutral-800/80"] {
-  border-color: #292929;
+  border-color: var(--poly-border-strong, #292929);
 }
-html[data-theme="liquid-glass"] .app-content-shell main button:not(:disabled) {
+html[data-theme="liquid-glass"] .app-content-shell main button:not(:disabled):not(.translate-row-ghost-btn):not(.translate-gender-btn):not(.translate-status-btn):not(.translate-batch-pill):not(.translate-uid-pill):not(.translate-pagination-btn) {
   border-radius: 10px;
   transition:
     color 160ms ease,
@@ -1329,10 +1393,11 @@ html[data-theme="liquid-glass"] .app-content-shell main button:not(:disabled) {
     box-shadow 160ms ease,
     transform 160ms ease;
 }
-html[data-theme="liquid-glass"] .app-content-shell main button:not(:disabled):hover {
+html[data-theme="liquid-glass"] .app-content-shell main button:not(:disabled):not(.translate-row-ghost-btn):not(.translate-gender-btn):not(.translate-status-btn):not(.translate-batch-pill):not(.translate-uid-pill):not(.translate-pagination-btn):hover {
   background-color: #181818;
   border-color: #454545;
   color: #ffffff;
+  box-shadow: none;
 }
 html[data-theme="liquid-glass"] .app-content-shell main button[class~="bg-amber-500"],
 html[data-theme="liquid-glass"] .app-content-shell main button[class~="bg-amber-500/90"] {
@@ -1340,15 +1405,13 @@ html[data-theme="liquid-glass"] .app-content-shell main button[class~="bg-amber-
   border-radius: 999px;
   background-color: var(--poly-accent, #ed1c24);
   color: #ffffff;
-  box-shadow:
-    0 0 18px rgb(var(--poly-accent-rgb, 237 28 36) / 18%),
-    inset 0 1px 0 rgb(255 255 255 / 18%);
+  box-shadow: none;
 }
 html[data-theme="liquid-glass"] .app-content-shell main button[class~="bg-amber-500"]:hover,
 html[data-theme="liquid-glass"] .app-content-shell main button[class~="bg-amber-500/90"]:hover {
   background-color: var(--color-amber-400, #ff454c);
   border-color: var(--color-amber-400, #ff454c);
-  box-shadow: 0 0 24px rgb(var(--poly-accent-rgb, 237 28 36) / 32%);
+  box-shadow: none;
 }
 html[data-theme="liquid-glass"] .app-content-shell main input,
 html[data-theme="liquid-glass"] .app-content-shell main textarea,
@@ -1634,10 +1697,10 @@ html[data-theme="liquid-glass"] .translate-idle-content {
 }
 
 html[data-theme="liquid-glass"] .bulk-status-menu {
-  border-color: #525252 !important;
-  background-color: #101010 !important;
+  border-color: var(--poly-border-strong, #2b2b34) !important;
+  background-color: var(--poly-surface, #141418) !important;
   background-image: none !important;
-  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 25%) !important;
+  box-shadow: 0 16px 42px rgb(0 0 0 / 62%) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
@@ -1691,9 +1754,7 @@ html[data-theme="liquid-glass"] .translation-special-filter {
   border-color: #2a2f37 !important;
   background-color: #181b1f !important;
   color: #e5e5e5 !important;
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 6%),
-    0 0 8px rgb(255 255 255 / 6%) !important;
+  box-shadow: none !important;
 }
 /* XML/PL are compound div controls, so they must explicitly inherit the
    same Liquid Glass hover as the ordinary All/Translated status buttons. */
@@ -1701,7 +1762,7 @@ html[data-theme="liquid-glass"] .translation-special-filter:hover {
   border-color: #454545 !important;
   background-color: #181818 !important;
   color: #ffffff !important;
-  box-shadow: 0 0 22px rgb(var(--poly-accent-rgb, 237 28 36) / 12%) !important;
+  box-shadow: none !important;
 }
 
 html[data-theme] .translation-special-filter-option.is-selected,
@@ -1720,27 +1781,64 @@ html[data-theme] .translation-special-filter-option:not(.is-selected):hover {
   z-index: 1000;
 }
 
-/* Glossary hints sit below the marked term so the first row cannot hide them
-   beneath the sticky search controls. The small rotated square creates the
-   speech-bubble pointer while the existing bulk-status-menu class supplies
-   the Liquid Glass surface. */
+/* Antigravity glossary hover pill/popover — compact, crisp hairline, no dark shadow halo. */
 .term-glossary-tooltip {
-  top: 100%;
+  top: calc(100% + 5px);
   bottom: auto;
   left: 0;
   width: max-content;
-  max-width: min(260px, calc(100vw - 32px));
-  transform: none;
+  max-width: min(272px, calc(100vw - 32px));
+  transform: translateY(-2px);
   border-radius: 14px;
-  padding: 10px 12px;
+  border: 1px solid var(--poly-border-strong, #2c2c35);
+  background: var(--poly-surface, #141418);
+  padding: 4px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  font-family: var(--poly-ui-font, 'Inter', system-ui, sans-serif);
   white-space: normal;
   pointer-events: none;
   visibility: hidden;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.term-glossary-tooltip.term-glossary-tooltip-pill {
+  border-radius: 9999px;
+  padding: 2px;
+}
+
+html[data-theme] .term-glossary-tooltip button.term-glossary-copy-btn {
+  border: 0 !important;
+  box-shadow: none !important;
+  background-color: transparent;
+}
+html[data-theme] .term-glossary-tooltip button.term-glossary-copy-btn:hover {
+  border: 0 !important;
+  box-shadow: none !important;
+  background-color: var(--poly-surface-elevated, #23232a) !important;
+}
+html[data-theme] .term-glossary-tooltip.term-glossary-tooltip-pill button.term-glossary-copy-btn {
+  border-radius: 9999px !important;
+}
+
+/* Invisible hover bridge above the popover so moving the pointer down never closes it. */
+.term-glossary-tooltip::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background: transparent;
+}
+
+.term-glossary-tooltip::after {
+  display: none;
 }
 
 .term-glossary-mark:hover > .term-glossary-tooltip {
   visibility: visible;
   pointer-events: auto;
+  transform: translateY(0);
 }
 
 .floating-glossary-tooltip > .term-glossary-tooltip {
@@ -1759,37 +1857,14 @@ html[data-theme] .translation-special-filter-option:not(.is-selected):hover {
 .term-glossary-mark {
   text-decoration-line: underline;
   text-decoration-style: dotted;
-  text-decoration-color: var(--color-amber-400, #c4b5fd);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
+  text-decoration-color: color-mix(in srgb, var(--poly-accent, #a78bfa) 72%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 140ms ease;
 }
 
-.term-glossary-tooltip::before {
-  content: "";
-  position: absolute;
-  top: -8px;
-  left: 15px;
-  width: 16px;
-  height: 8px;
-  background: rgb(255 255 255 / 22%);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-
-.term-glossary-tooltip::after {
-  content: "";
-  position: absolute;
-  top: -6px;
-  left: 17px;
-  width: 12px;
-  height: 6px;
-  background: rgb(20 20 23 / 72%);
-  background-image: linear-gradient(
-    135deg,
-    rgb(255 255 255 / 11%),
-    rgb(255 255 255 / 3%) 46%,
-    rgb(var(--poly-accent-rgb, 237 28 36) / 5%)
-  );
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+.term-glossary-mark:hover {
+  text-decoration-color: var(--poly-accent, #a78bfa);
 }
 
 .romanian-language-toggle,
@@ -1940,69 +2015,14 @@ html[data-theme="liquid-glass"] .translation-progress-track > div > span svg {
 }
 
 /* Glossary footer capsules for Liquid Glass. */
-html[data-theme="liquid-glass"] .dictionary-footer {
-  position: fixed;
-  right: 14px;
-  bottom: 36px;
-  left: 14px;
-  z-index: 35;
-  display: flex;
-  gap: 10px;
-  min-height: 0;
-  padding: 0;
-  border: 0 !important;
-  background: transparent !important;
-  pointer-events: none;
-}
-html[data-theme="liquid-glass"] .dictionary-status-capsule,
-html[data-theme="liquid-glass"] .dictionary-pagination-capsule {
-  pointer-events: auto;
-  min-height: 34px;
-  border: 1px solid rgb(255 255 255 / 18%);
-  border-radius: 999px;
-  background: linear-gradient(
-    135deg,
-    rgb(255 255 255 / 9%),
-    rgb(255 255 255 / 3%) 48%,
-    rgb(var(--poly-accent-rgb, 237 28 36) / 4%)
-  );
-  padding: 6px 12px;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 14%),
-    inset 0 -1px 0 rgb(0 0 0 / 24%),
-    0 12px 28px rgb(0 0 0 / 28%),
-    0 0 18px rgb(var(--poly-accent-rgb, 237 28 36) / 6%);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
-  backdrop-filter: blur(24px) saturate(150%);
-}
-html[data-theme="liquid-glass"] .dictionary-status-capsule {
-  color: #a3a3a3;
-  margin-right: auto;
-}
-html[data-theme="liquid-glass"] .dictionary-connection-capsule svg {
-  color: var(--poly-accent, #ed1c24);
-  filter: drop-shadow(0 0 5px rgb(var(--poly-accent-rgb, 237 28 36) / 58%));
-}
-html[data-theme="liquid-glass"] .dictionary-pagination-capsule {
-  margin-left: auto;
-}
-html[data-theme="liquid-glass"] .dictionary-pagination-capsule button {
-  border-color: rgb(255 255 255 / 14%);
-  background: rgb(10 10 12 / 28%);
-  border-radius: 999px;
-}
-html[data-theme="liquid-glass"] .dictionary-pagination-capsule button:not(:disabled):hover {
-  border-color: rgb(255 255 255 / 40%);
-  background: rgb(255 255 255 / 8%);
-}
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"] .dictionary-footer {
-    flex-wrap: wrap;
-  }
-  html[data-theme="liquid-glass"] .dictionary-pagination-capsule {
-    margin-left: auto;
-  }
-}
+
+
+
+
+
+
+
+
 
 html[data-theme="liquid-glass"] .inject-localization-page {
   padding-bottom: var(--app-dock-clearance, 82px);
@@ -2065,8 +2085,7 @@ html[data-theme="liquid-glass"] .sidebar-footer {
 
 /* Align the Translate and Glossary side capsules to the dock's bottom edge. */
 @media (min-width: 701px) {
-  html[data-theme="liquid-glass"] .translation-pagination-footer,
-  html[data-theme="liquid-glass"] .dictionary-footer {
+  html[data-theme="liquid-glass"] .translation-pagination-footer {
     bottom: 24px;
   }
 }
@@ -2158,30 +2177,23 @@ html[data-theme="liquid-glass"] .translation-pagination-controls:hover {
 
 /* Mobile footer capsules sit above the floating navigation dock. */
 @media (max-width: 700px) {
-  html[data-theme="liquid-glass"] .translation-pagination-footer,
-  html[data-theme="liquid-glass"] .dictionary-footer {
+  html[data-theme="liquid-glass"] .translation-pagination-footer {
     bottom: 68px;
     align-items: flex-end;
   }
-  html[data-theme="liquid-glass"] .dictionary-footer {
-    left: 6px;
-    right: 6px;
-  }
+  
 }
 
 @media (max-width: 520px) {
-  html[data-theme="liquid-glass"] .translation-pagination-footer,
-  html[data-theme="liquid-glass"] .dictionary-footer {
+  html[data-theme="liquid-glass"] .translation-pagination-footer {
     flex-direction: column;
     align-items: stretch;
     gap: 6px;
   }
-  html[data-theme="liquid-glass"] .translation-pagination-size,
-  html[data-theme="liquid-glass"] .dictionary-status-capsule {
+  html[data-theme="liquid-glass"] .translation-pagination-size {
     align-self: flex-start;
   }
-  html[data-theme="liquid-glass"] .translation-pagination-controls,
-  html[data-theme="liquid-glass"] .dictionary-pagination-capsule {
+  html[data-theme="liquid-glass"] .translation-pagination-controls {
     align-self: flex-end;
     max-width: 100%;
     overflow-x: auto;
@@ -2289,7 +2301,7 @@ html[data-theme="liquid-glass"] .translation-pagination-controls:hover {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  html[data-theme="liquid-glass"] .translation-pagination-controls > div {
+  html[data-theme="liquid-glass"] .translation-pagination-controls > div:not(.poly-seasonal-frost-overlay):not(.poly-seasonal-snow-layer) {
     display: contents;
   }
   html[data-theme="liquid-glass"] .translation-page-indicator {
@@ -2561,224 +2573,11 @@ html[data-theme="liquid-glass"] .translation-pagination-controls:hover {
 }
 
 /* Mobile Glossary pagination follows the floating Liquid Glass controls used by Translate. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"] .dictionary-footer {
-    right: 10px !important;
-    bottom: 16px !important;
-    left: 10px !important;
-    display: block !important;
-    height: 0 !important;
-    min-height: 0 !important;
-    padding: 0 !important;
-    pointer-events: none !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-status-capsule {
-    position: fixed !important;
-    z-index: 35 !important;
-    right: auto !important;
-    bottom: 16px !important;
-    left: 10px !important;
-    margin: 0 !important;
-    min-height: 34px !important;
-    padding: 6px 12px !important;
-    pointer-events: auto !important;
-    white-space: nowrap !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-pagination-capsule {
-    position: static !important;
-    display: contents !important;
-    margin: 0 !important;
-    border: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-pagination-capsule > button {
-    position: fixed !important;
-    z-index: 36 !important;
-    bottom: 16px !important;
-    display: inline-flex !important;
-    width: 34px !important;
-    min-width: 34px !important;
-    height: 34px !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 0 !important;
-    border-radius: 999px !important;
-    font-size: 0 !important;
-    pointer-events: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-first {
-    left: 10px !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-prev {
-    left: 50px !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-next {
-    right: 50px !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-last {
-    right: 10px !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-range {
-    display: none !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-menu-trigger {
-    position: fixed !important;
-    z-index: 37 !important;
-    right: 10px !important;
-    bottom: 58px !important;
-    left: auto !important;
-    display: inline-flex !important;
-    min-height: 34px !important;
-    align-items: center !important;
-    gap: 5px !important;
-    cursor: pointer !important;
-    border: 1px solid rgb(255 255 255 / 18%) !important;
-    border-radius: 999px !important;
-    background: rgb(20 20 23 / 72%) !important;
-    padding: 6px 12px !important;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 12%),
-      0 12px 28px rgb(0 0 0 / 32%) !important;
-    -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
-    backdrop-filter: blur(22px) saturate(145%) !important;
-    pointer-events: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-menu-popover {
-    position: fixed !important;
-    z-index: 38 !important;
-    right: 10px !important;
-    bottom: 102px !important;
-    left: auto !important;
-    display: flex !important;
-    width: 84px !important;
-    min-width: 84px !important;
-    flex-direction: column !important;
-    gap: 3px !important;
-    transform: none !important;
-    border: 1px solid rgb(255 255 255 / 20%) !important;
-    border-radius: 14px !important;
-    background: rgb(18 18 21 / 96%) !important;
-    padding: 6px !important;
-    box-shadow: 0 16px 36px rgb(0 0 0 / 46%) !important;
-    -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
-    backdrop-filter: blur(24px) saturate(150%) !important;
-    pointer-events: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-page-menu-popover > button {
-    position: static !important;
-    inset: auto !important;
-    display: block !important;
-    width: 100% !important;
-    height: 28px !important;
-    min-height: 28px !important;
-    margin: 0 !important;
-    padding: 4px 10px !important;
-    border: 0 !important;
-    border-radius: 8px !important;
-    background: transparent !important;
-    color: #b8b8b8 !important;
-    font-size: 11px !important;
-    line-height: 20px !important;
-    text-align: left !important;
-    justify-content: flex-start !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-page-menu-popover > button:hover,
-  html[data-theme="liquid-glass"] .dictionary-page-menu-popover > button.is-selected {
-    background: rgb(var(--poly-accent-rgb, 237 28 36) / 16%) !important;
-    color: #fff !important;
-  }
-}
+
 
 /* Final Glossary mobile layout: status and pagination sit above the navigation dock. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-status-capsule {
-    bottom: 64px !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-pagination-capsule {
-    position: fixed !important;
-    z-index: 36 !important;
-    right: 10px !important;
-    bottom: 64px !important;
-    left: auto !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 4px !important;
-    min-height: 42px !important;
-    padding: 4px 6px !important;
-    border: 1px solid rgb(255 255 255 / 18%) !important;
-    border-radius: 18px !important;
-    background: linear-gradient(
-      135deg,
-      rgb(255 255 255 / 9%),
-      rgb(255 255 255 / 3%) 48%,
-      rgb(var(--poly-accent-rgb, 237 28 36) / 4%)
-    ) !important;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 14%),
-      0 12px 28px rgb(0 0 0 / 28%) !important;
-    -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
-    backdrop-filter: blur(24px) saturate(150%) !important;
-    pointer-events: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-pagination-capsule > button {
-    position: static !important;
-    inset: auto !important;
-    display: inline-flex !important;
-    width: 30px !important;
-    min-width: 30px !important;
-    height: 30px !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 0 !important;
-    border: 1px solid rgb(255 255 255 / 12%) !important;
-    border-radius: 9px !important;
-    background: rgb(10 10 12 / 28%) !important;
-    font-size: 0 !important;
-    pointer-events: auto !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > button:not(:disabled):hover {
-    border-color: rgb(255 255 255 / 38%) !important;
-    background: rgb(255 255 255 / 8%) !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-menu-trigger {
-    position: static !important;
-    inset: auto !important;
-    display: inline-flex !important;
-    width: auto !important;
-    min-width: 76px !important;
-    height: 30px !important;
-    min-height: 30px !important;
-    justify-content: center !important;
-    padding: 5px 8px !important;
-    border-radius: 9px !important;
-    background: rgb(10 10 12 / 28%) !important;
-    font-size: 11px !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-range {
-    display: none !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-menu-popover {
-    position: fixed !important;
-    z-index: 39 !important;
-    right: 10px !important;
-    bottom: 112px !important;
-    left: auto !important;
-  }
-}
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > button:disabled {
-    display: none !important;
-  }
-}
+
+
 
 /* Translate keeps its single pagination capsule on the right after page-size
    controls moved to Settings. */
@@ -2799,9 +2598,12 @@ html[data-theme="liquid-glass"] .translation-pagination-footer::after {
 }
 
 html[data-theme="liquid-glass"] .translate-grid-scroll,
-html[data-theme="liquid-glass"] .translate-grid-scroll > div {
+html[data-theme="liquid-glass"] .translate-grid-scroll > div:not(.translate-grid-header) {
   background: transparent !important;
   background-color: transparent !important;
+}
+html[data-theme] .translate-grid-header {
+  background-color: var(--poly-surface-deep, #0a0a0d) !important;
 }
 html[data-theme="liquid-glass"] .translation-pagination-controls {
   margin-left: auto !important;
@@ -2809,631 +2611,51 @@ html[data-theme="liquid-glass"] .translation-pagination-controls {
 
 /* Ensure the Glossary mobile page-size menu never participates in the
    pagination row layout. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    .dictionary-page-menu-popover {
-    position: fixed !important;
-    z-index: 200 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    width: 84px !important;
-    min-width: 84px !important;
-    height: auto !important;
-    right: 10px !important;
-    bottom: 112px !important;
-    left: auto !important;
-    top: auto !important;
-    gap: 3px !important;
-    overflow: visible !important;
-    white-space: normal !important;
-    transform: none !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    .dictionary-page-menu-popover
-    > button {
-    position: static !important;
-    display: block !important;
-    flex: 0 0 28px !important;
-    width: 100% !important;
-    height: 28px !important;
-    min-height: 28px !important;
-    white-space: nowrap !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-range {
-    display: none !important;
-    visibility: hidden !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-menu-trigger {
-    white-space: nowrap !important;
-    line-height: 20px !important;
-  }
-}
+
 
 /* Glossary page-size menu is mobile-only; never let its options enter the
    desktop pagination row. */
-@media (min-width: 701px) {
-  html[data-theme="liquid-glass"] .dictionary-page-menu-trigger,
-  html[data-theme="liquid-glass"] .dictionary-page-menu-popover {
-    display: none !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-page-first,
-  html[data-theme="liquid-glass"] .dictionary-page-last {
-    display: none !important;
-  }
-}
+
 
 /* The page indicator is a text button, not one of the arrow buttons. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-menu-trigger {
-    position: static !important;
-    display: inline-flex !important;
-    width: auto !important;
-    min-width: 76px !important;
-    max-width: none !important;
-    height: 30px !important;
-    min-height: 30px !important;
-    flex: 0 0 auto !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 5px !important;
-    padding: 5px 8px !important;
-    border-radius: 9px !important;
-    font-size: 11px !important;
-    line-height: 20px !important;
-    white-space: nowrap !important;
-  }
-}
+
 
 /* Glossary mobile pagination mirrors Translate: arrows flank the dock. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-pagination-capsule {
-    position: static !important;
-    display: contents !important;
-    border: 0 !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-pagination-capsule > button {
-    position: fixed !important;
-    z-index: 36 !important;
-    top: auto !important;
-    bottom: 16px !important;
-    display: inline-flex !important;
-    width: 30px !important;
-    min-width: 30px !important;
-    height: 30px !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 0 !important;
-    border-radius: 9px !important;
-    font-size: 0 !important;
-    pointer-events: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-first {
-    left: 10px !important;
-    right: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-prev {
-    left: 50px !important;
-    right: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-next {
-    right: 50px !important;
-    left: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-last {
-    right: 10px !important;
-    left: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-menu-trigger {
-    position: fixed !important;
-    z-index: 37 !important;
-    top: auto !important;
-    right: 10px !important;
-    bottom: 58px !important;
-    left: auto !important;
-    display: inline-flex !important;
-    width: auto !important;
-    min-width: 76px !important;
-    height: 30px !important;
-    min-height: 30px !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 5px !important;
-    padding: 5px 8px !important;
-    border-radius: 9px !important;
-    font-size: 11px !important;
-    white-space: nowrap !important;
-    pointer-events: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-menu-popover {
-    position: fixed !important;
-    z-index: 38 !important;
-    top: auto !important;
-    right: 10px !important;
-    bottom: 102px !important;
-    left: auto !important;
-  }
-}
+
 
 /* Simplified Glossary mobile navigation: only previous/next controls. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-status-capsule {
-    position: fixed !important;
-    z-index: 60 !important;
-    right: auto !important;
-    bottom: 64px !important;
-    left: 10px !important;
-    display: inline-flex !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    pointer-events: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-first,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-last {
-    display: none !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-prev,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-next {
-    position: fixed !important;
-    z-index: 60 !important;
-    top: auto !important;
-    bottom: 16px !important;
-    width: 34px !important;
-    min-width: 34px !important;
-    height: 34px !important;
-    border-radius: 999px !important;
-    padding: 0 !important;
-    font-size: 0 !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-prev {
-    left: 10px !important;
-    right: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-next {
-    right: 10px !important;
-    left: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-menu-trigger {
-    position: fixed !important;
-    z-index: 61 !important;
-    top: 48px !important;
-    right: 10px !important;
-    bottom: auto !important;
-    left: auto !important;
-    width: auto !important;
-    min-width: 76px !important;
-    height: 30px !important;
-    min-height: 30px !important;
-    border-radius: 999px !important;
-    font-size: 11px !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-menu-popover {
-    position: fixed !important;
-    z-index: 62 !important;
-    top: 84px !important;
-    right: 10px !important;
-    bottom: auto !important;
-    left: auto !important;
-  }
-}
+
 
 /* Glossary mobile controls share the dock's bottom alignment. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"] .dictionary-footer {
-    position: fixed !important;
-    z-index: 55 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    height: 0 !important;
-    min-height: 0 !important;
-    overflow: visible !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-status-capsule {
-    position: fixed !important;
-    z-index: 70 !important;
-    right: auto !important;
-    bottom: 16px !important;
-    left: 10px !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-prev,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-next {
-    position: fixed !important;
-    z-index: 70 !important;
-    top: auto !important;
-    bottom: 16px !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-menu-trigger {
-    position: fixed !important;
-    z-index: 71 !important;
-    top: auto !important;
-    right: 10px !important;
-    bottom: 58px !important;
-    left: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-menu-popover {
-    position: fixed !important;
-    z-index: 72 !important;
-    top: auto !important;
-    right: 10px !important;
-    bottom: 102px !important;
-    left: auto !important;
-  }
-}
+
 
 /* Final mobile Glossary cleanup: no status capsule, page indicator at top. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-status-capsule {
-    display: none !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-menu-trigger {
-    position: fixed !important;
-    z-index: 80 !important;
-    top: 48px !important;
-    right: 10px !important;
-    bottom: auto !important;
-    left: auto !important;
-    display: inline-flex !important;
-    width: auto !important;
-    min-width: 76px !important;
-    height: 30px !important;
-    min-height: 30px !important;
-    align-items: center !important;
-    justify-content: center !important;
-    font-size: 11px !important;
-    white-space: nowrap !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    .dictionary-page-menu-popover {
-    position: fixed !important;
-    z-index: 81 !important;
-    top: 84px !important;
-    right: 10px !important;
-    bottom: auto !important;
-    left: auto !important;
-  }
-}
+
 
 /* Glossary mobile arrows: explicit, stable left/right controls. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-prev,
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-next {
-    display: inline-flex !important;
-    visibility: visible !important;
-    transform: none !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-prev {
-    left: 10px !important;
-    right: auto !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-next {
-    right: 10px !important;
-    left: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-prev::before,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-prev::after,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-next::before,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-next::after {
-    content: none !important;
-    display: none !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-prev svg,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-next svg {
-    display: block !important;
-    visibility: visible !important;
-    transform: none !important;
-  }
-}
+
 
 /* Final size lock: Glossary navigation bubbles match the Liquid Glass dock. */
 @media (max-width: 700px) {
   html[data-theme="liquid-glass"] .sidebar-shell {
     --mobile-liquid-dock-size: 58px;
   }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-prev,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-next {
-    width: var(--mobile-liquid-dock-size) !important;
-    min-width: var(--mobile-liquid-dock-size) !important;
-    max-width: var(--mobile-liquid-dock-size) !important;
-    height: var(--mobile-liquid-dock-size) !important;
-    min-height: var(--mobile-liquid-dock-size) !important;
-    max-height: var(--mobile-liquid-dock-size) !important;
-    flex: 0 0 var(--mobile-liquid-dock-size) !important;
-    aspect-ratio: 1 / 1 !important;
-    bottom: 16px !important;
-    border-radius: 50% !important;
-  }
+  
 }
 /* Final mobile pagination placement: two visible bubbles outside the dock. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-pagination-capsule {
-    display: flex !important;
-    position: fixed !important;
-    right: 0 !important;
-    bottom: 16px !important;
-    left: 0 !important;
-    z-index: 200 !important;
-    height: 58px !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    pointer-events: none !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    .dictionary-page-prev,
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    .dictionary-page-next {
-    position: absolute !important;
-    top: 0 !important;
-    bottom: auto !important;
-    z-index: 201 !important;
-    width: 58px !important;
-    min-width: 58px !important;
-    max-width: 58px !important;
-    height: 58px !important;
-    min-height: 58px !important;
-    max-height: 58px !important;
-    padding: 0 !important;
-    border-radius: 50% !important;
-    pointer-events: auto !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    .dictionary-page-prev {
-    left: 10px !important;
-    right: auto !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    .dictionary-page-next {
-    right: 10px !important;
-    left: auto !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    .dictionary-page-indicator,
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    .dictionary-page-range {
-    display: none !important;
-  }
-}
+
 
 /* Final responsive Glossary mobile layout. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"] .dictionary-table-scroll {
-    overflow-x: hidden !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-table-scroll > .grid {
-    grid-template-columns: 34px 56px minmax(0, 1fr) minmax(0, 1fr) !important;
-    min-width: 0 !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-table-scroll > .grid > :nth-child(n + 5) {
-    display: none !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-table-scroll > .grid > :nth-child(3),
-  html[data-theme="liquid-glass"] .dictionary-table-scroll > .grid > :nth-child(4) {
-    min-width: 0 !important;
-    overflow-wrap: anywhere !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-table-scroll > .grid > :nth-child(3) > *,
-  html[data-theme="liquid-glass"] .dictionary-table-scroll > .grid > :nth-child(4) > * {
-    min-width: 0 !important;
-    max-width: 100% !important;
-    overflow-wrap: anywhere !important;
-    white-space: pre-wrap !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer {
-    position: fixed !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    z-index: 100 !important;
-    height: 0 !important;
-    min-height: 0 !important;
-    padding: 0 !important;
-    pointer-events: none !important;
-    overflow: visible !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-status-capsule,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-first,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-last,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-range {
-    display: none !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-pagination-capsule {
-    display: contents !important;
-    pointer-events: none !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-prev,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-next {
-    position: fixed !important;
-    top: auto !important;
-    bottom: 24px !important;
-    z-index: 110 !important;
-    display: inline-flex !important;
-    width: 58px !important;
-    min-width: 58px !important;
-    height: 58px !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 0 !important;
-    border: 1px solid rgb(255 255 255 / 22%) !important;
-    border-radius: 999px !important;
-    background: linear-gradient(145deg, rgb(255 255 255 / 12%), rgb(255 255 255 / 4%)) !important;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 18%),
-      0 10px 26px rgb(0 0 0 / 38%) !important;
-    -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
-    backdrop-filter: blur(24px) saturate(150%) !important;
-    font-size: 0 !important;
-    pointer-events: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-prev {
-    left: 10px !important;
-    right: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-next {
-    right: 10px !important;
-    left: auto !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-first:disabled,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-prev:disabled,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-next:disabled,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-last:disabled {
-    display: none !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-prev svg,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-next svg {
-    width: 18px !important;
-    height: 18px !important;
-    display: block !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-prev:not(:disabled):hover,
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-next:not(:disabled):hover {
-    border-color: rgb(var(--poly-accent-rgb, 237 28 36) / 70%) !important;
-    background: rgb(var(--poly-accent-rgb, 237 28 36) / 16%) !important;
-  }
-}
+
 
 /* Last mobile override: keep the two Glossary bubbles visible and compact. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"] .dictionary-footer .dictionary-pagination-capsule {
-    display: flex !important;
-    position: fixed !important;
-    inset: auto 0 16px 0 !important;
-    z-index: 200 !important;
-    height: 58px !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    pointer-events: none !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-prev,
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-next {
-    position: absolute !important;
-    top: 0 !important;
-    bottom: auto !important;
-    width: 58px !important;
-    min-width: 58px !important;
-    max-width: 58px !important;
-    height: 58px !important;
-    min-height: 58px !important;
-    max-height: 58px !important;
-    flex: 0 0 58px !important;
-    padding: 0 !important;
-    border-radius: 50% !important;
-    pointer-events: auto !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-prev {
-    left: 10px !important;
-    right: auto !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-next {
-    right: 10px !important;
-    left: auto !important;
-  }
-}
+
 
 /* Compact Glossary arrows: smaller than the Liquid Glass navigation dock. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-prev,
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-next {
-    width: 44px !important;
-    min-width: 44px !important;
-    max-width: 44px !important;
-    height: 44px !important;
-    min-height: 44px !important;
-    max-height: 44px !important;
-    flex-basis: 44px !important;
-    border-radius: 50% !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-prev
-    svg,
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-next
-    svg {
-    width: 17px !important;
-    height: 17px !important;
-  }
-}
+
 
 /* Center Glossary arrows vertically against the Liquid Glass dock. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-prev,
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-next {
-    top: 50% !important;
-    bottom: auto !important;
-    transform: translateY(-50%) !important;
-  }
-}
+
 
 /* Mobile Translate pagination: only Previous and Next bubbles. */
 @media (max-width: 899px) {
@@ -3711,23 +2933,7 @@ html[data-theme="liquid-glass"] .translation-pagination-controls {
 }
 
 /* Match Glossary arrow hover to Translate: red glass accent. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-prev:not(:disabled):hover,
-  html[data-theme="liquid-glass"]
-    .dictionary-footer
-    .dictionary-pagination-capsule
-    > .dictionary-page-next:not(:disabled):hover {
-    border-color: rgb(var(--poly-accent-rgb, 237 28 36) / 70%) !important;
-    background: rgb(var(--poly-accent-rgb, 237 28 36) / 16%) !important;
-    box-shadow:
-      0 0 0 1px rgb(255 255 255 / 10%),
-      0 10px 26px rgb(0 0 0 / 38%),
-      0 0 18px rgb(var(--poly-accent-rgb, 237 28 36) / 18%) !important;
-  }
-}
+
 
 /* Intermediate widths use the normal desktop Translate pagination. */
 @media (min-width: 501px) and (max-width: 899px) {
@@ -3926,7 +3132,7 @@ html[data-theme="liquid-glass"] .translation-pagination-controls {
     align-items: center !important;
     gap: 6px !important;
   }
-  html[data-theme="liquid-glass"] .translation-pagination-controls > div {
+  html[data-theme="liquid-glass"] .translation-pagination-controls > div:not(.poly-seasonal-frost-overlay):not(.poly-seasonal-snow-layer) {
     display: contents !important;
   }
   html[data-theme="liquid-glass"] .translation-pagination-controls > .translation-page-indicator {
@@ -3944,35 +3150,140 @@ html[data-theme="liquid-glass"] .translation-pagination-controls {
 }
 
 /* Glossary pagination: hide duplicate range text. */
-html[data-theme="liquid-glass"] .dictionary-footer .dictionary-page-range {
-  display: none !important;
-}
 
-/* The title-bar mark uses the same runtime accent as the rest of the interface. */
-.titlebar-dragon {
+
+/* The title-bar mark inherits the monochrome icon palette (#bcbdc5 -> #ffffff). */
+.titlebar-brand-logo {
   display: block;
-  color: var(--poly-accent, #ed1c24);
-  filter: drop-shadow(0 0 4px rgb(var(--poly-accent-rgb, 237 28 36) / 42%));
 }
-.titlebar-home-filled > path:first-child {
-  display: none;
+@keyframes polyDropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes polyDropdownInUp {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.poly-dropdown-in {
+  animation: polyDropdownIn 85ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.poly-dropdown-in-up {
+  animation: polyDropdownInUp 85ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Strong contrast mode: crisp borders and higher-contrast secondary labels. */
+html[data-contrast="strong"] .app-content-shell [class~="text-neutral-500"],
+html[data-contrast="strong"] .app-content-shell [class~="text-neutral-400"] {
+  color: #c2c4ce;
+}
+html[data-contrast="strong"] input:focus-visible,
+html[data-contrast="strong"] textarea:focus-visible,
+html[data-contrast="strong"] button:focus-visible {
+  outline: 2px solid var(--poly-accent, #8c52ff);
+  outline-offset: 1px;
+}
+
+/* Compact translation rows mode */
+html[data-compact-rows="true"] .translate-entry-row {
+  padding-top: 0.35rem !important;
+  padding-bottom: 0.35rem !important;
+}
+
+/* Editor layout width preference */
+html[data-editor-width="narrow"] .app-route-viewport > div {
+  max-width: 960px;
+  margin-inline: auto;
+  width: 100%;
+}
+html[data-editor-width="wide"] .app-route-viewport > div {
+  max-width: 1600px;
+  margin-inline: auto;
+  width: 100%;
+}
+
+/* Reduced motion mode */
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* Winter seasonal frosted rim on search bars (through Mar 31). */
+.poly-seasonal-frost-overlay {
+  box-shadow:
+    inset 0 1px 0 rgba(224, 242, 254, 0.28),
+    inset 0 -1px 0 rgba(191, 219, 254, 0.12),
+    0 0 12px rgba(186, 230, 253, 0.08);
+}
+html[data-seasonal="true"] .text-search-input-shell {
+  border-color: rgba(191, 219, 254, 0.26);
+}
+
+/* Unified Antigravity visual system across every Settings modal tab */
+.poly-settings-modal .app-panel-surface {
+  background: var(--poly-surface-deep, #09090b) !important;
+  border-color: var(--poly-border, #19191f) !important;
+  border-radius: 1rem !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.poly-settings-modal .app-panel-surface > div:first-child {
+  border-bottom-color: var(--poly-border, #15151a) !important;
+  padding: 0.85rem 1.15rem !important;
+}
+.poly-settings-modal .app-panel-surface > div:nth-child(2) {
+  padding: 1.15rem !important;
+}
+.poly-settings-modal :is([class~="bg-[#141416]"], [class~="bg-[#131518]"], [class~="bg-[#0f1114]"]) {
+  background-color: var(--poly-surface-deep, #09090b);
+}
+.poly-settings-modal :is([class~="bg-[#0a0a0c]"], [class~="bg-[#0c0d0f]"]) {
+  background-color: var(--poly-bg, #070708);
+}
+.poly-settings-modal :is([class~="border-[#1f2329]"], [class~="border-neutral-800"], [class~="border-neutral-800/80"], [class~="border-neutral-800/50"]) {
+  border-color: var(--poly-border, #19191f);
+}
+.poly-settings-modal .app-panel-surface :is(input[type="text"], input[type="password"], input[type="number"], textarea, select) {
+  background-color: var(--poly-bg, #070708);
+  border-color: var(--poly-border-strong, #26262e);
+  border-radius: 0.65rem;
+}
+.poly-settings-modal .workspace-page-shell .accent-solid-control,
+.poly-settings-modal .mods-page-main .accent-solid-control,
+.poly-settings-modal .app-panel-surface .accent-solid-control,
+.poly-settings-modal .app-panel-surface .accent-solid-button {
+  border-radius: 9999px;
+}
+.poly-settings-modal .mods-page-main :is(input[type="text"], input:not([type]), textarea) {
+  background-color: var(--poly-surface, #121216);
+  border-color: var(--poly-border, #23232a);
+  border-radius: 0.75rem;
+}
+.poly-settings-modal .mods-page-main button[class~="rounded-md"]:not(.manage-mod-search button) {
+  border-radius: 9999px;
+}
 /* User-configurable accent color. ThemeContext updates these variables at runtime. */
 html[data-theme="liquid-glass"] .accent-solid-button {
   background-color: var(--poly-accent, #ed1c24) !important;
   color: var(--poly-accent-foreground, #fff) !important;
-  box-shadow: 0 0 14px rgb(var(--poly-accent-rgb, 237 28 36) / 22%);
+  box-shadow: none;
 }
 
-/* Match Translate SAVE's one-pixel press on solid accent actions, including
-   portal dialogs. Switches keep their own interaction and positioning. */
-button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-button, .accent-solid-control):not(:disabled):not([aria-disabled="true"]):not([class~="cursor-not-allowed"]):not([role="switch"]):active {
-  transform: translateY(1px) !important;
-}
-
-/* Disabled actions must also override existing active:translate utilities
-   and older theme-specific press rules. */
+/* Disabled actions must also keep clean flat state. */
 button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-button, .accent-solid-control):is(:disabled, [aria-disabled="true"], [class~="cursor-not-allowed"]) {
   background-color: var(--poly-accent, var(--color-amber-500, #ed1c24)) !important;
   border-color: var(--poly-accent, var(--color-amber-500, #ed1c24)) !important;
@@ -3992,7 +3303,7 @@ button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-but
   border-color: color-mix(in srgb, var(--color-amber-400) 70%, transparent) !important;
 }
 .settings-page-shell button.settings-theme-option[aria-pressed="true"]:hover {
-  box-shadow: 0 0 22px rgb(var(--poly-accent-rgb, 237 28 36) / 12%) !important;
+  box-shadow: none !important;
 }
 
 /* Selected accent-tinted controls keep their own tint on hover. Exact class
@@ -4006,173 +3317,17 @@ button[class~="bg-amber-400/5"] { --selected-accent-surface: color-mix(in srgb, 
 button[class~="bg-amber-400/10"] { --selected-accent-surface: color-mix(in srgb, var(--color-amber-400) 10%, transparent); }
 html[data-theme] button:is([class~="bg-amber-500/5"], [class~="bg-amber-500/10"], [class~="bg-amber-500/12"], [class~="bg-amber-500/15"], [class~="bg-amber-500/20"], [class~="bg-amber-400/5"], [class~="bg-amber-400/10"]):not(:disabled):not([aria-disabled="true"]):hover {
   background-color: var(--selected-accent-surface) !important;
-  box-shadow: 0 0 22px rgb(var(--poly-accent-rgb, 237 28 36) / 12%) !important;
+  box-shadow: none !important;
 }
 
 /* Glossary mobile stacked rows: source and target become two readable card sections. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"] .dictionary-table-scroll > .grid:first-child {
-    display: none !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-table-scroll
-    > div[style*="position: relative"]
-    > .grid {
-    grid-template-columns: 34px minmax(0, 1fr) !important;
-    min-width: 0 !important;
-    align-items: start !important;
-    border-radius: 12px !important;
-    margin: 6px 8px !important;
-    width: calc(100% - 16px) !important;
-    background: rgb(15 17 20 / 72%) !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-table-scroll
-    > div[style*="position: relative"]
-    > .grid
-    > :nth-child(2) {
-    display: none !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-table-scroll
-    > div[style*="position: relative"]
-    > .grid
-    > :nth-child(3),
-  html[data-theme="liquid-glass"]
-    .dictionary-table-scroll
-    > div[style*="position: relative"]
-    > .grid
-    > :nth-child(4) {
-    grid-column: 2 !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    overflow-wrap: anywhere !important;
-    white-space: normal !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-table-scroll
-    > div[style*="position: relative"]
-    > .grid
-    > :nth-child(3) {
-    padding-top: 12px !important;
-    padding-bottom: 10px !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-table-scroll
-    > div[style*="position: relative"]
-    > .grid
-    > :nth-child(4) {
-    border-top: 1px solid rgb(var(--poly-accent-rgb, 237 28 36) / 14%) !important;
-    padding-top: 10px !important;
-    padding-bottom: 12px !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-table-scroll
-    > div[style*="position: relative"]
-    > .grid
-    > :nth-child(3)::before,
-  html[data-theme="liquid-glass"]
-    .dictionary-table-scroll
-    > div[style*="position: relative"]
-    > .grid
-    > :nth-child(4)::before {
-    display: block !important;
-    margin-bottom: 5px !important;
-    color: rgb(var(--poly-accent-rgb, 237 28 36) / 72%) !important;
-    font-size: 9px !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.08em !important;
-    text-transform: uppercase !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-table-scroll
-    > div[style*="position: relative"]
-    > .grid
-    > :nth-child(3)::before {
-    content: "Language 1";
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-table-scroll
-    > div[style*="position: relative"]
-    > .grid
-    > :nth-child(4)::before {
-    content: "Language 2";
-  }
-}
+
 
 /* Keep Glossary actions inside the stacked mobile card instead of an off-screen table column. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"]
-    .dictionary-table-scroll
-    > div[style*="position: relative"]
-    > .grid
-    > :nth-child(5),
-  html[data-theme="liquid-glass"]
-    .dictionary-table-scroll
-    > div[style*="position: relative"]
-    > .grid
-    > :nth-child(6) {
-    display: none !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-table-scroll
-    > div[style*="position: relative"]
-    > .grid
-    > :nth-child(7) {
-    display: block !important;
-    grid-column: 2 !important;
-    min-width: 0 !important;
-    width: 100% !important;
-    padding: 0 12px 10px !important;
-    text-align: right !important;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-table-scroll
-    > div[style*="position: relative"]
-    > .grid
-    > :nth-child(7)::before {
-    content: "Actions";
-    display: block;
-    margin-bottom: 4px;
-    color: rgb(var(--poly-accent-rgb, 237 28 36) / 58%);
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  html[data-theme="liquid-glass"]
-    .dictionary-table-scroll
-    > div[style*="position: relative"]
-    > .grid
-    > :nth-child(7)
-    > div {
-    justify-content: flex-end !important;
-  }
-}
+
 
 /* Keep Glossary filter selects together in one compact mobile row. */
-@media (max-width: 700px) {
-  html[data-theme="liquid-glass"] .dictionary-filter-bar {
-    gap: 8px !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-mobile-filter-row {
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    flex-basis: 100% !important;
-    gap: 8px !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-mobile-filter-row > * {
-    width: 100% !important;
-    min-width: 0 !important;
-  }
-  html[data-theme="liquid-glass"] .dictionary-filter-bar > .ml-auto {
-    width: 100% !important;
-    margin-left: 0 !important;
-    justify-content: flex-end !important;
-  }
-}
+
 
 /* Keyboard shortcut badges are not useful on touch layouts; keep the actual shortcuts active. */
 @media (max-width: 700px) {
@@ -4253,30 +3408,21 @@ html[data-theme] .app-page-header > svg.lucide-list-checks {
     max-width: 100%;
     line-height: 1.35;
   }
-  .app-page-header .dictionary-pagination-capsule,
-  .app-page-header .editor-header-actions {
+  
+  .app-page-header .editor-header-actions  {
     width: 100%;
     margin-left: 0 !important;
     justify-content: flex-start;
     flex-wrap: wrap;
   }
-  .app-page-header .dictionary-pagination-capsule {
-    order: 3;
-  }
+  
   .app-page-header .editor-header-top {
     margin-bottom: 10px;
   }
 }
 
 /* Glossary header actions should float without an extra enclosing capsule. */
-.app-page-header .dictionary-pagination-capsule {
-  border: 0 !important;
-  background: transparent !important;
-  padding: 0 !important;
-  box-shadow: none !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-}
+
 
 /* Spells is a dense catalog: let the browser skip layout/paint work for cards
    that are outside the scroll viewport while keeping the existing grid. */
@@ -4308,7 +3454,7 @@ html[data-theme] .app-page-header > svg.lucide-list-checks {
   isolation: isolate;
 }
 .spells-page .spell-card.spell-card-complete {
-  border-color: #34d399 !important;
+  border-color: rgb(52 211 153 / 42%) !important;
 }
 
 .spells-page .spell-card::before,
@@ -4317,8 +3463,8 @@ html[data-theme] .app-page-header > svg.lucide-list-checks {
 }
 
 .spells-page .spell-card .spell-icon-frame {
-  border-color: #292929 !important;
-  background: #090909 !important;
+  border-color: var(--poly-border, #24242c) !important;
+  background: var(--poly-surface-deep, #0a0a0d) !important;
 }
 
 .spells-workbench {
@@ -4340,7 +3486,7 @@ html[data-theme] .app-page-header > svg.lucide-list-checks {
   background: transparent !important;
   box-shadow: none;
   padding: 0;
-  font-family: "Cascadia Code";
+  font-family: var(--poly-source-font, "Cascadia Code");
 }
 
 .spells-edit-panel .spells-edit-translation,
@@ -4352,7 +3498,7 @@ html[data-theme] .app-page-header > svg.lucide-list-checks {
   height: auto;
   max-height: 18rem;
   overflow-y: auto !important;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--poly-font-sans, ui-sans-serif, system-ui, sans-serif);
 }
 
 html[data-theme="liquid-glass"] .spells-edit-panel [class~="bg-[#11151b]"] {
@@ -4396,9 +3542,8 @@ html[data-theme="liquid-glass"] .spells-edit-panel [class~="bg-[#11151b]"] {
 
 /* Translation editors use the same inset accent marker as the Translate grid. */
 .game-data-translation-input:focus-within {
-  border-color: #2a2f37 !important;
+  border-color: var(--poly-border-strong, #3d3d4a) !important;
   box-shadow: none !important;
-  border-bottom-color: color-mix(in srgb, var(--poly-accent) 50%, transparent) !important;
 }
 
 .game-data-translation-input textarea {
@@ -4420,34 +3565,63 @@ html[data-theme="liquid-glass"] .spells-edit-panel [class~="bg-[#11151b]"] {
 }
 
 .dialogue-translation-input:focus-within {
-  border-color: #2a2f37 !important;
+  border-color: var(--poly-border-strong, #3d3d4a) !important;
   box-shadow: none !important;
-  border-bottom-color: color-mix(in srgb, var(--poly-accent) 50%, transparent) !important;
 }
 
+/* Crisp inset bottom separator on every virtualized row so fractional DPI
+   scaling + selected backgrounds can never hide every 2nd row divider. */
+.translate-entry-row {
+  border-bottom: 0 !important;
+  box-shadow: inset 0 -1px 0 var(--poly-border, #1d1d24);
+}
 .translate-entry-row:focus-within {
-  box-shadow: none !important;
+  background-color: color-mix(in srgb, var(--poly-surface, #121216) 72%, transparent) !important;
+  box-shadow:
+    inset 2px 0 0 var(--poly-accent, #2F71E3),
+    inset 0 -1px 0 var(--poly-border-strong, #2a2a34) !important;
 }
 
-/* Translate strings use the same accent-tinted surface they had before. */
+/* Calm Antigravity neutral lift on row hover instead of loud tinted wash. */
 html[data-theme] .translate-entry-row:hover,
 html[data-theme] .translate-entry-card:hover {
-  background-color: color-mix(in srgb, var(--color-amber-500) 10%, var(--color-background-soft)) !important;
+  background-color: color-mix(in srgb, var(--poly-surface, #141418) 55%, transparent) !important;
 }
 html[data-theme] .translate-entry-selected {
-  background-color: color-mix(in srgb, var(--color-amber-500) 10%, var(--color-background-soft)) !important;
-  border-color: color-mix(in srgb, var(--poly-accent) 40%, var(--app-panel-border)) !important;
+  background-color: color-mix(in srgb, var(--poly-accent, #2F71E3) 5%, transparent) !important;
+  box-shadow:
+    inset 2px 0 0 var(--poly-accent, #2F71E3),
+    inset 0 -1px 0 var(--poly-border-strong, #272730) !important;
 }
 
-/* Translate keeps its original horizontal focus marker on the editor field. */
+/* Keep row ghost buttons borderless and segmented gender/status/uid/batch pills truly rounded-full
+   even under Liquid Glass's global main-button rules. */
+html[data-theme] .app-content-shell main button.translate-row-ghost-btn {
+  border-color: transparent !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+html[data-theme] .app-content-shell main button.translate-gender-btn,
+html[data-theme] .app-content-shell main button.translate-status-btn {
+  border-color: transparent !important;
+  border-radius: 9999px !important;
+  box-shadow: none !important;
+}
+html[data-theme] .app-content-shell main button.translate-batch-pill,
+html[data-theme] .app-content-shell main button.translate-uid-pill {
+  border-radius: 9999px !important;
+  box-shadow: none !important;
+}
+
+/* Subtle bottom highlight only on focus inside the editor shell. */
 .translate-entry-row .highlighted-textarea-shell:focus-within,
 .translate-entry-card .highlighted-textarea-shell:focus-within {
-  border-bottom-color: color-mix(in srgb, var(--poly-accent) 50%, transparent) !important;
+  border-color: var(--poly-border-strong, #3c3c48) !important;
 }
 
 .spells-edit-translation:focus-within {
-  border-color: var(--poly-accent) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--poly-accent) 18%, transparent) !important;
+  border-color: var(--poly-border-strong, #3d3d4a) !important;
+  box-shadow: none !important;
 }
 
 .spells-edit-dialog input:focus,
@@ -4514,6 +3688,112 @@ html[data-theme] .app-content-shell .translate-entry-card textarea:focus-visible
   border: 0 !important;
   outline: none !important;
   box-shadow: none !important;
+}
+
+/* Refined Liquid Glass + Antigravity double-contour bezel + subtle frost
+   for the floating navigation dock and pagination capsule. */
+html[data-theme="liquid-glass"] .sidebar-shell,
+html[data-theme="liquid-glass"] .sidebar-shell:hover,
+html[data-theme="liquid-glass"] .sidebar-shell:focus,
+html[data-theme="liquid-glass"] .sidebar-shell:focus-within {
+  overflow: hidden !important;
+  border-radius: 9999px !important;
+  border: 1px solid rgb(255 255 255 / 15%) !important;
+  background-color: rgb(16 17 21 / 68%) !important;
+  background-image: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 9%),
+    rgb(255 255 255 / 2%) 48%,
+    rgb(255 255 255 / 4%)
+  ) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(150%) !important;
+  backdrop-filter: blur(26px) saturate(150%) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 14%),
+    inset 0 -1px 0 rgb(0 0 0 / 28%),
+    0 0 0 3px rgb(8 9 12 / 72%),
+    0 0 0 4px rgb(255 255 255 / 10%),
+    0 18px 44px rgb(0 0 0 / 54%) !important;
+  transform: translateX(-50%) translateY(0) !important;
+}
+
+html[data-theme="liquid-glass"] .sidebar-shell > .poly-seasonal-frost-overlay,
+html[data-theme="liquid-glass"] .translation-pagination-controls > .poly-seasonal-frost-overlay {
+  display: block !important;
+  border-radius: 9999px !important;
+  overflow: hidden !important;
+  opacity: 0.72;
+}
+
+@media (min-width: 701px) {
+  html[data-theme="liquid-glass"] .translation-pagination-controls,
+  html[data-theme="liquid-glass"] .translation-pagination-controls:hover {
+    overflow: hidden !important;
+    border-radius: 9999px !important;
+    border: 1px solid rgb(255 255 255 / 15%) !important;
+    background-color: rgb(16 17 21 / 68%) !important;
+    background-image: linear-gradient(
+      135deg,
+      rgb(255 255 255 / 9%),
+      rgb(255 255 255 / 2%) 48%,
+      rgb(255 255 255 / 4%)
+    ) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(150%) !important;
+    backdrop-filter: blur(26px) saturate(150%) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 14%),
+      inset 0 -1px 0 rgb(0 0 0 / 28%),
+      0 0 0 3px rgb(8 9 12 / 72%),
+      0 0 0 4px rgb(255 255 255 / 10%),
+      0 18px 44px rgb(0 0 0 / 54%) !important;
+    padding: 6px 10px 6px 14px !important;
+  }
+
+  html[data-theme="liquid-glass"] .translation-pagination-controls > div > button {
+    width: 28px !important;
+    min-width: 28px !important;
+    max-width: 28px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    border-radius: 9999px !important;
+    border: 0 !important;
+    background-color: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    color: #9fa2ae !important;
+    box-shadow: none !important;
+    transition: background-color 140ms ease, color 140ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  html[data-theme="liquid-glass"] .translation-pagination-controls > div > button svg {
+    width: 14.5px !important;
+    height: 14.5px !important;
+  }
+
+  html[data-theme="liquid-glass"] .translation-pagination-controls > div > button:not(:disabled):hover {
+    border-color: transparent !important;
+    background-color: rgb(255 255 255 / 11%) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  html[data-theme="liquid-glass"] .translation-pagination-controls > div > button:not(:disabled):active {
+    background-color: rgb(255 255 255 / 16%) !important;
+  }
+}
+
+html[data-theme="liquid-glass"] .sidebar-nav a,
+html[data-theme="liquid-glass"] .sidebar-footer a {
+  transition: color 140ms ease, background-color 140ms ease;
+}
+html[data-theme] :is(button, a):is([aria-haspopup="listbox"], [aria-haspopup="menu"], [aria-haspopup="true"], [role="option"], [role="menuitem"]):is(:focus, :focus-visible, :active) {
+  outline: none !important;
+  box-shadow: none !important;
+}
+html[data-theme] :is(button, a):not([role="switch"]):active {
+  transform: none !important;
+  scale: none !important;
+  translate: none !important;
 }
 
 /* Final global override: never show native scrollbar arrow buttons anywhere. */
@@ -4667,7 +3947,7 @@ html:root[data-theme] button:is([class~="bg-amber-500"], [class~="bg-amber-500/9
 html:root[data-theme] button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-button, .accent-solid-control):not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed):not([role="switch"]):hover {
   background-color: var(--color-amber-400, #ff454c) !important;
   border-color: var(--color-amber-400, #ff454c) !important;
-  box-shadow: var(--solid-accent-hover-shadow, 0 0 22px rgb(var(--poly-accent-rgb, 237 28 36) / 12%)) !important;
+  box-shadow: none !important;
   filter: none !important;
 }
 html:root[data-theme] button.settings-update-restart-button {
@@ -4676,10 +3956,10 @@ html:root[data-theme] button.settings-update-restart-button {
 html:root[data-theme] button.settings-update-restart-button:hover {
   background-color: var(--color-amber-400, #ff454c) !important;
   border-color: var(--color-amber-400, #ff454c) !important;
-  box-shadow: var(--solid-accent-hover-shadow, 0 0 22px rgb(var(--poly-accent-rgb, 237 28 36) / 12%)) !important;
+  box-shadow: none !important;
 }
 html:root[data-theme="liquid-glass"] {
-  --solid-accent-hover-shadow: 0 0 24px rgb(var(--poly-accent-rgb, 237 28 36) / 32%);
+  --solid-accent-hover-shadow: none;
 }
 /* Existing/New is a quiet segmented selector, not a gray filled action. */
 html:root[data-theme] button.project-mode-option {
@@ -4696,11 +3976,10 @@ html:root[data-theme] button.project-mode-option[aria-pressed="true"] {
 }
 html:root[data-theme] button.project-mode-option:not(:disabled):hover {
   color: var(--color-amber-400, #ff454c) !important;
-  box-shadow: 0 0 14px rgb(var(--poly-accent-rgb, 237 28 36) / 16%);
+  box-shadow: none;
 }
 html:root[data-theme] button.project-mode-option[aria-pressed="true"]:not(:disabled):hover {
-  box-shadow: inset 0 0 0 1px rgb(var(--poly-accent-rgb, 237 28 36) / 22%),
-    0 0 14px rgb(var(--poly-accent-rgb, 237 28 36) / 16%);
+  box-shadow: inset 0 0 0 1px rgb(var(--poly-accent-rgb, 237 28 36) / 22%);
 }
 html:root[data-theme] button.project-mode-option:focus-visible {
   outline: 2px solid var(--color-amber-400, #ff454c);
@@ -4825,34 +4104,49 @@ html[data-theme] .provider-api-key-field > button:focus-visible {
   color: var(--color-amber-300) !important;
 }
 [data-sonner-toast][data-styled="true"] {
-  background: var(--poly-accent, var(--color-amber-500, #ed1c24)) !important;
-  color: var(--poly-accent-foreground, #101010) !important;
-  border-color: var(--poly-accent, var(--color-amber-500, #ed1c24)) !important;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 15%), 0 8px 24px rgb(0 0 0 / 24%) !important;
+  background: var(--poly-surface-elevated, #17171d) !important;
+  color: var(--poly-fg, #f1f1f1) !important;
+  border: 1px solid var(--poly-border-strong, #2c2c36) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 14px 36px rgb(0 0 0 / 55%) !important;
+  padding: 10px 14px !important;
 }
 [data-sonner-toast][data-styled="true"] [data-icon] {
-  color: var(--poly-accent-foreground, #101010) !important;
+  color: var(--poly-fg-soft, #d4d5df) !important;
+}
+[data-sonner-toast][data-styled="true"][data-type="success"] [data-icon] {
+  color: #34d399 !important;
+}
+[data-sonner-toast][data-styled="true"][data-type="error"] [data-icon] {
+  color: #f87171 !important;
+}
+[data-sonner-toast][data-styled="true"][data-type="warning"] [data-icon] {
+  color: #fbbf24 !important;
 }
 [data-sonner-toast][data-styled="true"] [data-title] {
-  color: var(--poly-accent-foreground, #101010) !important;
-  font-weight: 500;
-  line-height: 1.45;
+  color: var(--poly-fg, #f1f1f1) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 [data-sonner-toast][data-styled="true"] [data-description] {
-  color: var(--poly-accent-foreground, #101010) !important;
-  opacity: 0.8;
+  color: var(--poly-muted, #9a9ba6) !important;
+  font-size: 12px !important;
+  opacity: 1 !important;
   overflow-wrap: anywhere;
 }
 [data-sonner-toast][data-styled="true"] [data-button] {
-  background: var(--poly-accent-foreground, #101010) !important;
-  color: var(--poly-accent, var(--color-amber-500, #ed1c24)) !important;
+  background: var(--poly-surface, #121216) !important;
+  color: var(--poly-fg, #f1f1f1) !important;
+  border: 1px solid var(--poly-border-strong, #2c2c36) !important;
+  border-radius: 9999px !important;
 }
 [data-sonner-toast][data-styled="true"] [data-cancel],
 [data-sonner-toast][data-styled="true"] [data-close-button] {
-  background: var(--poly-accent, var(--color-amber-500, #ed1c24)) !important;
-  color: var(--poly-accent-foreground, #101010) !important;
-  border-color: color-mix(in srgb, var(--poly-accent-foreground, #101010) 30%, transparent) !important;
+  background: var(--poly-surface-elevated, #1c1c24) !important;
+  color: var(--poly-muted, #9a9ba6) !important;
+  border-color: var(--poly-border-strong, #2c2c36) !important;
 }
 /* Quest objective rows draw one continuous hover/active surface on the row.
    Keep the title button transparent so it does not create a second rounded
@@ -4866,4 +4160,75 @@ html[data-theme] .app-content-shell main :is(.game-data-quest-title, .game-data-
   border-color: transparent !important;
   box-shadow: none !important;
   filter: none !important;
+}
+
+/* Flexible, theme-adaptive Antigravity loading surfaces */
+@keyframes poly-shimmer-sweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes poly-loading-bar-slide {
+  0% {
+    transform: translateX(-100%) scaleX(0.35);
+  }
+  50% {
+    transform: translateX(30%) scaleX(0.6);
+  }
+  100% {
+    transform: translateX(135%) scaleX(0.35);
+  }
+}
+
+.poly-shimmer {
+  background-color: color-mix(in srgb, var(--poly-fg, #f1f1f1) 5%, var(--poly-surface, #141419));
+  background-image: linear-gradient(
+    110deg,
+    transparent 20%,
+    color-mix(in srgb, var(--poly-fg, #f1f1f1) 7%, transparent) 50%,
+    transparent 80%
+  );
+  background-size: 220% 100%;
+  animation: poly-shimmer-sweep 1.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.poly-loading-bar {
+  position: relative;
+  height: 2px;
+  width: 100%;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--poly-border, #24242c) 60%, transparent);
+}
+
+.poly-loading-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--poly-accent, #7c8cff),
+    transparent
+  );
+  animation: poly-loading-bar-slide 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poly-shimmer,
+  .poly-loading-bar::after {
+    animation: none;
+  }
+}
+
+/* Circular close buttons across all pop-ups/modals regardless of theme overrides */
+html[data-theme] .app-modal-panel button:is([aria-label="Close"], [aria-label="Close settings"]),
+html[data-theme] [role="dialog"] button:is([aria-label="Close"], [aria-label="Close settings"]),
+html[data-theme] [role="alertdialog"] button:is([aria-label="Close"], [aria-label="Close settings"]) {
+  border-radius: 9999px !important;
 }

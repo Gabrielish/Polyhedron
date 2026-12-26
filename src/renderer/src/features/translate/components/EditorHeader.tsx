@@ -1,24 +1,14 @@
-import {
-  ArrowRight,
-  BookText,
-  Columns2,
-  Languages,
-  Loader2,
-  Rows2,
-  Save,
-} from 'lucide-react'
+import { Check, Loader2 } from 'lucide-react'
 import { useState } from 'react'
+import { AppTooltip } from '@/components/shared/AppTooltip'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
-import { cn } from '@/lib/utils'
 import type { TranslationSession } from '../types'
 import { RomanianDiacritics } from './RomanianDiacritics'
-import { btnGhostIcon, btnPrimary } from './styles'
 import { TranslationStats } from './TranslationStats'
 
 interface EditorHeaderProps {
   session: TranslationSession
   fileName: string
-  viewMode: 'side' | 'stacked'
   isSaving: boolean
   translatedCount: number
   total: number
@@ -26,15 +16,12 @@ interface EditorHeaderProps {
   batchCompleted: number
   batchTotal: number
   verifiedCount: number
-  onViewModeChange: (mode: 'side' | 'stacked') => void
   onSave: () => Promise<void>
-  onOpenTermGlossary: () => void
 }
 
 export function EditorHeader({
   session,
   fileName,
-  viewMode,
   isSaving,
   translatedCount,
   total,
@@ -42,123 +29,91 @@ export function EditorHeader({
   batchCompleted,
   batchTotal,
   verifiedCount,
-  onViewModeChange,
-  onSave,
-  onOpenTermGlossary
+  onSave
 }: EditorHeaderProps): React.JSX.Element {
   const { t } = useAppTranslation(['translate', 'common'])
   const [showRomanianDiacritics, setShowRomanianDiacritics] = useState(false)
   const isRomanianTarget = /^(?:ro|romanian)(?:[-_]|$)/i.test(session.targetLang.trim())
+  const saving = isSaving || session.autoSaveStatus === 'saving'
+  const pending = !saving && session.autoSaveStatus === 'pending'
 
   return (
-    <div className="app-page-header editor-header min-w-0 overflow-x-hidden bg-[#0f1114] border-b border-[#1f2329] px-7 pt-5 pb-4 shrink-0">
-      <div className="editor-header-top flex flex-wrap items-center gap-3 mb-4">
-        <div className="editor-header-title flex min-w-0 items-center gap-2.5">
-          <Languages className="shrink-0 text-amber-500" size={20} />
-          <div className="min-w-0">
-            <h1 className="truncate text-lg font-semibold" style={{ color: '#e7e7e7' }}>Translate</h1>
-            <p className="truncate text-xs text-neutral-500">
-              {session.modName} <span className="text-neutral-700">›</span> {fileName}
-            </p>
-          </div>
-        </div>
+    <div
+      className="app-page-header editor-header shrink-0 border-b border-[var(--poly-border,#1b1b22)] bg-[var(--poly-surface-deep,#0a0a0d)] px-5 py-2 select-none"
+      data-file={fileName}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Left: Compact filter segmented pill + Filters popover portal */}
+        <div id="translation-status-tabs" className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" />
 
-        <div className="editor-header-actions ml-auto flex items-center gap-1.5 shrink-0">
-          <div className="flex items-center bg-[#131518] border border-[#1f2329] rounded-md p-0.75 gap-0.5">
-            <button
-              type="button"
-              title={t('editor.sideBySide')}
-              onClick={() => onViewModeChange('side')}
-              className={cn(
-                'w-6.5 h-5.5 flex items-center justify-center rounded border-0 cursor-pointer transition-all',
-                viewMode === 'side'
-                  ? 'bg-[#1f2329] text-neutral-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]'
-                  : 'bg-transparent text-neutral-500 hover:text-neutral-200'
-              )}
-            >
-              <Columns2 />
-            </button>
-            <button
-              type="button"
-              title={t('editor.stacked')}
-              onClick={() => onViewModeChange('stacked')}
-              className={cn(
-                'w-6.5 h-5.5 flex items-center justify-center rounded border-0 cursor-pointer transition-all',
-                viewMode === 'stacked'
-                  ? 'bg-[#1f2329] text-neutral-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]'
-                  : 'bg-transparent text-neutral-500 hover:text-neutral-200'
-              )}
-            >
-              <Rows2 />
-            </button>
-          </div>
-
-          <div className="w-px h-4.5 bg-[#1f2329] mx-1 shrink-0" />
-
-          <button
-            type="button"
-            className={cn(btnGhostIcon, 'editor-header-floating-icon')}
-            onClick={onOpenTermGlossary}
-            title="Term Glossary"
-            aria-label="Term Glossary"
-          >
-            <BookText />
-          </button>
-
-          <div className="w-px h-4.5 bg-[#1f2329] mx-1 shrink-0" />
-
-          <button
-            type="button"
-            className={cn(btnPrimary, isSaving && 'opacity-60 cursor-not-allowed')}
-            onClick={onSave}
-            disabled={isSaving}
-            title={t('editor.save')}
-          >
-            {isSaving ? <Loader2 size={13} className="animate-spin" /> : <Save />}
-            SAVE
-          </button>
-        </div>
-      </div>
-
-      <div className="editor-header-language-row flex items-end gap-8">
-        <div className="editor-header-language-block flex-1 min-w-0">
-          <h1 className="flex items-center gap-3.5 m-0 text-[32px] font-bold tracking-tight leading-none mb-2">
-            <span className="font-mono font-bold" style={{ color: '#e7e7e7' }}>
-              {session.sourceLang.toUpperCase()}
-            </span>
-            <span className="text-neutral-500 inline-flex">
-              <ArrowRight />
-            </span>
-            <span className="inline-flex items-center gap-2">
-              {isRomanianTarget ? (
+        {/* Right: Romanian diacritics + quiet auto-save + progress bar on far right */}
+        <div className="flex shrink-0 items-center gap-2">
+          {isRomanianTarget && (
+            <div className="flex items-center gap-1.5">
+              {showRomanianDiacritics && <RomanianDiacritics />}
+              <AppTooltip label="Diacritics" placement="bottom" focusable={false}>
                 <button
                   type="button"
                   onClick={() => setShowRomanianDiacritics((visible) => !visible)}
                   aria-expanded={showRomanianDiacritics}
-                  title="Romanian diacritics"
-                  className="romanian-language-toggle cursor-pointer bg-transparent font-mono font-bold text-amber-400 outline-none transition-all"
+                  className={`flex h-7 cursor-pointer items-center rounded-full border px-2.5 font-mono text-[11px] font-medium transition-colors ${
+                    showRomanianDiacritics
+                      ? 'border-[var(--poly-border-strong,#32323b)] bg-[var(--poly-surface-elevated,#24242a)] text-white'
+                      : 'border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#141418)] text-[#8b8d98] hover:text-white'
+                  }`}
                 >
-                  {session.targetLang.toUpperCase()}
+                  ăâî
                 </button>
-              ) : (
-                <span className="font-mono font-bold text-amber-400">
-                  {session.targetLang.toUpperCase()}
-                </span>
-              )}
-              {isRomanianTarget && showRomanianDiacritics && <RomanianDiacritics />}
-            </span>
-          </h1>
-          <div id="translation-status-tabs" className="min-h-7" />
-        </div>
+              </AppTooltip>
+            </div>
+          )}
 
-        <TranslationStats
-          translatedCount={translatedCount}
-          total={total}
-          pct={pct}
-          verifiedCount={verifiedCount}
-          batchCompleted={batchCompleted}
-          batchTotal={batchTotal}
-        />
+          {/* Quiet Auto-Save status chip */}
+          <AppTooltip
+            label={saving ? 'Saving…' : pending ? 'Unsaved · Ctrl+S' : 'Save · Ctrl+S'}
+            placement="bottom"
+            focusable={false}
+          >
+            <button
+              type="button"
+              onClick={() => void onSave()}
+              disabled={saving}
+              aria-label={t('editor.save')}
+              className="flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium text-[#83858f] transition-colors hover:bg-[var(--poly-surface,#17171c)] hover:text-white disabled:cursor-wait"
+            >
+              {saving ? (
+                <>
+                  <Loader2 size={12} className="animate-spin text-[#bcbdc5]" />
+                  <span>Saving…</span>
+                </>
+              ) : pending ? (
+                <>
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: 'var(--poly-accent, #2F71E3)' }}
+                  />
+                  <span>Saving…</span>
+                </>
+              ) : (
+                <>
+                  <Check size={12} strokeWidth={2.2} className="text-emerald-400/85" />
+                  <span>Saved</span>
+                </>
+              )}
+            </button>
+          </AppTooltip>
+
+          <span className="h-4 w-px bg-[var(--poly-border,#22222a)]" aria-hidden="true" />
+
+          <TranslationStats
+            translatedCount={translatedCount}
+            total={total}
+            pct={pct}
+            verifiedCount={verifiedCount}
+            batchCompleted={batchCompleted}
+            batchTotal={batchTotal}
+          />
+        </div>
       </div>
     </div>
   )

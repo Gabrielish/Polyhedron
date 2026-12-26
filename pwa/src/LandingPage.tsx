@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowDownAZ, ArrowDownUp, ArrowDownWideNarrow, ArrowRight, ArrowRightToLine, BookOpen, CaseSensitive, Check, ChevronRight, Cloud, Code2 as Github, Download, Equal, FileCode2, FolderSync, GitBranch, Hash, Highlighter, Languages, ListChecks, Menu, Monitor, Replace, Search, ShieldCheck, Smartphone, Sparkles, SquareDashed, Swords, WandSparkles, WholeWord, X } from 'lucide-react'
-import dragonSvg from '../../src/renderer/src/assets/dungeons-dragons.svg?raw'
+import logoSvg from '../../src/renderer/src/assets/polyhedron-logo.svg?raw'
 import { beginDriveConnection, prepareDriveConnection } from './sync/driveConnection'
 import { Apple, Clock3, Coffee, Heart, Lightbulb, MessageSquare, Terminal } from 'lucide-react'
 import { releaseDownloads, virusTotalReport, windowsReportUrl } from './releaseDownloads'
@@ -9,9 +9,9 @@ import './landing.css'
 const repo = 'https://github.com/Gabrielish/Polyhedron'
 const ideaUrl = `${repo}/issues/new?title=${encodeURIComponent('Suggestion: ')}&body=${encodeURIComponent('## What would you like to improve?\n\n\n## How would this help your translation workflow?\n\n')}`
 const asset = (name: string) => `${import.meta.env.BASE_URL}showcase/${name}.png`
-const dragonPath = dragonSvg.match(/<path\b[^>]*\bd="([^"]+)"/)?.[1]
-function Dragon({ className = '' }: { className?: string }): React.JSX.Element {
-  return <svg className={className} aria-hidden="true" viewBox="0 0 12.21 10.26"><path d={dragonPath} fill="currentColor" /></svg>
+const logoPath = logoSvg.match(/<path\b[^>]*\bd="([^"]+)"/)?.[1]
+function BrandMark({ className = '' }: { className?: string }): React.JSX.Element {
+  return <svg className={className} aria-hidden="true" viewBox="0 0 1551 1814"><path d={logoPath} fill="currentColor" /></svg>
 }
 
 const workspaces = [
@@ -128,7 +128,7 @@ export function LandingPage(): React.JSX.Element {
   }}>
     <a className="lp-skip" href="#main">Skip to content</a>
     <header className="lp-header">
-      <a href="#top" className="lp-brand" aria-label="Polyhedron home"><Dragon /><span>Polyhedron</span></a>
+      <a href="#top" className="lp-brand" aria-label="Polyhedron home"><BrandMark /><span>Polyhedron</span></a>
       <nav className={`lp-nav ${menu ? 'is-open' : ''}`} id="site-navigation" aria-label="Main navigation">
         {nav.map(([label, href]) => <a key={label} href={href} onClick={() => setMenu(false)}>{label}</a>)}
         <a href={repo} target="_blank" rel="noopener noreferrer" className="lp-github" aria-label="Polyhedron on GitHub"><Github size={18} /></a>
@@ -227,7 +227,7 @@ export function LandingPage(): React.JSX.Element {
         </button>
       </section>
     </main>
-    <footer className="lp-footer lp-wrap"><div><a href="#top" className="lp-brand"><Dragon /><span>Polyhedron</span></a><p>A little more context. A better choice of words.</p></div><div><a href={`${import.meta.env.BASE_URL}privacy/`}>Privacy Policy</a><a href={`${import.meta.env.BASE_URL}terms/`}>Terms of Service</a><a href={repo} target="_blank" rel="noopener noreferrer">GitHub <Github size={15} /></a><a href="#feedback">Feedback <ArrowRight size={15} /></a></div><p className="lp-credits">An independent project by Gabrielish. Game names, artwork and reference content belong to their respective owners. Reference views shown: <a href="https://bg3.wiki/">bg3.wiki</a> and <a href="https://bg3.game-script.com/">BG3 Dialogue Explorer</a>.</p></footer>
+    <footer className="lp-footer lp-wrap"><div><a href="#top" className="lp-brand"><BrandMark /><span>Polyhedron</span></a><p>A little more context. A better choice of words.</p></div><div><a href={`${import.meta.env.BASE_URL}privacy/`}>Privacy Policy</a><a href={`${import.meta.env.BASE_URL}terms/`}>Terms of Service</a><a href={repo} target="_blank" rel="noopener noreferrer">GitHub <Github size={15} /></a><a href="#feedback">Feedback <ArrowRight size={15} /></a></div><p className="lp-credits">An independent project by Gabrielish. Game names, artwork and reference content belong to their respective owners. Reference views shown: <a href="https://bg3.wiki/">bg3.wiki</a> and <a href="https://bg3.game-script.com/">BG3 Dialogue Explorer</a>.</p></footer>
     {zoom && <div className="lp-lightbox" role="dialog" aria-modal="true" aria-label={`${current.name} screenshot`} onClick={event => { if (event.target === event.currentTarget) closeZoom() }}><button ref={zoomClose} onClick={closeZoom} onKeyDown={event => { if (event.key === 'Tab') event.preventDefault() }} aria-label="Close screenshot"><X size={24} /></button><img src={asset(current.image)} alt={`Full-size Polyhedron ${current.name} screenshot`} /></div>}
   </div>
 }

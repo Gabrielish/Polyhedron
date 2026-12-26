@@ -27,9 +27,22 @@ function createInstallerProgressScript(installer, section, extraction) {
     `    WriteINIStr "$PLUGINSDIR\\status.ini" "installer" "progress" "${progress}"`,
     '  ${EndIf}'
   ].join('\n')
-  macro = macro.replace('  # Retry counter', phase('copying', 90) + '\n  # Retry counter')
-  macro = macro.replace('  DoneExtract7za:', '  DoneExtract7za:\n' + phase('finalizing', 95))
-  const patchedSection = section.replace(engineInclude, engineInclude + '\n!macroundef extractUsing7za\n' + macro)
+  macro = macro.replace('  SetOutPath "$PLUGINSDIR\\7z-out"', '  SetOutPath "$PLUGINSDIR\\7z-out"\n' + phase('extracting', 14))
+  macro = macro.replace('  # Retry counter', phase('copying', 88) + '\n  # Retry counter')
+  macro = macro.replace('  DoneExtract7za:', '  DoneExtract7za:\n' + phase('finalizing', 94))
+  let patchedSection = section.replace(engineInclude, engineInclude + '\n!macroundef extractUsing7za\n' + macro)
+  patchedSection = patchedSection.replace(
+    '!insertmacro uninstallOldVersion SHELL_CONTEXT',
+    phase('preparing', 6) + '\n!insertmacro uninstallOldVersion SHELL_CONTEXT'
+  )
+  patchedSection = patchedSection.replace(
+    '!insertmacro installApplicationFiles',
+    phase('preparing', 10) + '\n!insertmacro installApplicationFiles'
+  )
+  patchedSection = patchedSection.replace(
+    '!insertmacro registryAddInstallInfo',
+    '!insertmacro registryAddInstallInfo\n' + phase('finalizing', 97)
+  )
   return installer.replace(sectionInclude, patchedSection)
 }
 const attached = Symbol('polyhedronInstallerProgress')

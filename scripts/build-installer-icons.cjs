@@ -1,4 +1,4 @@
-// Run on macOS: pnpm exec electron scripts/build-installer-icons.cjs
+// Cross-platform icon generator: pnpm exec electron scripts/build-installer-icons.cjs
 // Installer branding is deliberately fixed, never read from a user's profile.
 const { app, BrowserWindow, nativeImage, nativeTheme } = require('electron')
 const { createRequire } = require('node:module')
@@ -9,8 +9,37 @@ const path = require('node:path')
 const { execFileSync } = require('node:child_process')
 const assert = require('node:assert/strict')
 
+function buildIcnsBuffer(image) {
+  // Standard PNG-backed ICNS chunks supported on all modern macOS versions.
+  const entries = [
+    ['icp4', 16],
+    ['icp5', 32],
+    ['ic11', 32],
+    ['ic12', 64],
+    ['ic07', 128],
+    ['ic13', 256],
+    ['ic08', 256],
+    ['ic14', 512],
+    ['ic09', 512],
+    ['ic10', 1024]
+  ]
+  const chunks = entries.map(([type, size]) => {
+    const png = size === 1024
+      ? image.toPNG()
+      : image.resize({ width: size, height: size, quality: 'best' }).toPNG()
+    const header = Buffer.alloc(8)
+    header.write(type, 0, 4, 'ascii')
+    header.writeUInt32BE(8 + png.length, 4)
+    return Buffer.concat([header, png])
+  })
+  const totalLength = 8 + chunks.reduce((sum, chunk) => sum + chunk.length, 0)
+  const fileHeader = Buffer.alloc(8)
+  fileHeader.write('icns', 0, 4, 'ascii')
+  fileHeader.writeUInt32BE(totalLength, 4)
+  return Buffer.concat([fileHeader, ...chunks])
+}
+
 async function run() {
-  if (process.platform !== 'darwin') throw new Error('Generate the shared installer icons on macOS (iconutil is required).')
   const root = path.resolve(__dirname, '..')
   const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'polyhedron-installer-icons-'))
   app.setPath('userData', path.join(temporary, 'profile'))
@@ -52,22 +81,27 @@ async function run() {
   for (let i = 0; i < bitmap.length; i += 4) {
     if (bitmap[i] === 117 && bitmap[i + 1] === 241 && bitmap[i + 2] === 167 && bitmap[i + 3] === 255) greenPixels++
   }
-  assert.ok(greenPixels > 60000, 'Dragon must be solid #A7F175')
+  assert.ok(greenPixels > 60000, 'Polyhedron P logo must be solid #A7F175')
   const centerTop = (160 * 1024 + 512) * 4
   assert.ok(bitmap[centerTop] < 60 && bitmap[centerTop + 1] < 60 && bitmap[centerTop + 2] < 60, 'Background must stay dark')
 
-  const iconset = path.join(temporary, 'Polyhedron.iconset')
-  await fs.mkdir(iconset)
-  for (const size of [16, 32, 128, 256, 512]) {
-    for (const scale of [1, 2]) {
-      const pixels = size * scale
-      await fs.writeFile(path.join(iconset, `icon_${size}x${size}${scale === 2 ? '@2x' : ''}.png`),
-        image.resize({ width: pixels, height: pixels, quality: 'best' }).toPNG())
+  let icnsBytes
+  if (process.platform === 'darwin') {
+    const iconset = path.join(temporary, 'Polyhedron.iconset')
+    await fs.mkdir(iconset)
+    for (const size of [16, 32, 128, 256, 512]) {
+      for (const scale of [1, 2]) {
+        const pixels = size * scale
+        await fs.writeFile(path.join(iconset, `icon_${size}x${size}${scale === 2 ? '@2x' : ''}.png`),
+          image.resize({ width: pixels, height: pixels, quality: 'best' }).toPNG())
+      }
     }
+    const icns = path.join(temporary, 'icon.icns')
+    execFileSync('/usr/bin/iconutil', ['-c', 'icns', '-o', icns, iconset])
+    icnsBytes = await fs.readFile(icns)
+  } else {
+    icnsBytes = buildIcnsBuffer(image)
   }
-  const icns = path.join(temporary, 'icon.icns')
-  execFileSync('/usr/bin/iconutil', ['-c', 'icns', '-o', icns, iconset])
-  const icnsBytes = await fs.readFile(icns)
   assert.equal(icnsBytes.toString('ascii', 0, 4), 'icns')
 
   // PNG-compressed ICO entries are supported by modern Windows; include small
@@ -96,7 +130,7 @@ async function run() {
   await fs.writeFile(path.join(root, 'resources/installer', 'icon.png'), image.toPNG())
   await fs.writeFile(path.join(root, 'resources/installer', 'icon.icns'), icnsBytes)
   await fs.writeFile(path.join(root, 'resources/installer', 'icon.ico'), ico)
-  console.log('Generated and verified resources/installer/icon.png, resources/installer/icon.icns, resources/installer/icon.ico: #A7F175 dragon, dark macOS-style background.')
+  console.log('Generated and verified resources/installer/icon.png, resources/installer/icon.icns, resources/installer/icon.ico: #A7F175 Polyhedron P mark, dark macOS-style background.')
   window.destroy()
   app.quit()
 }

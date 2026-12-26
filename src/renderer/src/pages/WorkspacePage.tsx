@@ -1,4 +1,4 @@
-import { FileDown, FileUp, FolderSync, Loader2, RotateCw } from 'lucide-react'
+import { Archive, Download, FileDown, FileUp, FolderSync, Loader2, RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslationSession } from '@/context/TranslationSession'
@@ -10,7 +10,7 @@ import { InjectLocalizationPage } from './InjectLocalizationPage'
 import { ModsPage } from './ModsPage'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 
-export function WorkspacePage(): React.JSX.Element {
+export function WorkspacePage({ embedded = false }: { embedded?: boolean } = {}): React.JSX.Element {
   const TitleIcon = FolderSync
   const session = useTranslationSession()
   const [running, setRunning] = useState<'import' | 'export' | null>(null)
@@ -79,6 +79,202 @@ export function WorkspacePage(): React.JSX.Element {
     }
   }
 
+  if (embedded) {
+    const formatOptions: Array<{ id: 'xml' | 'pak' | 'zip'; label: string }> = [
+      { id: 'xml', label: 'XML' },
+      ...(exportFlow.packageExportEnabled
+        ? ([
+            { id: 'pak', label: 'PAK' },
+            { id: 'zip', label: 'ZIP' }
+          ] as const)
+        : [])
+    ]
+
+    return (
+      <div className="workspace-page-shell space-y-7 text-[var(--poly-fg,#f1f1f1)]">
+        <ConfirmDialog
+          open={pendingImportPath !== null}
+          title="Import workspace"
+          description="Importing a workspace will replace the current Polyhedron database. A backup will be created first. Continue?"
+          confirmLabel="Import"
+          confirmIcon={<FileDown size={13} aria-hidden="true" />}
+          onConfirm={confirmImportWorkspace}
+          onClose={() => setPendingImportPath(null)}
+        />
+
+        <div>
+          <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+            Workspace Backup
+          </h3>
+          <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+            <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">Import Workspace</div>
+                <p className="mt-0.5 text-[12px] text-[#83858f]">
+                  Restore the Polyhedron database and mod data from a .pws file.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={running !== null}
+                onClick={() => void importWorkspace()}
+                className="inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {running === 'import' ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} aria-hidden="true" />}
+                {running === 'import' ? 'Importing…' : 'Choose .pws'}
+              </button>
+            </div>
+
+            <div className={`flex flex-wrap items-center justify-between gap-4 px-4 py-3.5 ${!canExport ? 'opacity-50' : ''}`}>
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">Export Workspace</div>
+                <p className="mt-0.5 text-[12px] text-[#83858f]">
+                  Create a portable .pws backup containing the full translation database.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={running !== null || !canExport}
+                onClick={() => void exportWorkspace()}
+                className="inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {running === 'export' ? <Loader2 size={13} className="animate-spin" /> : <FileUp size={13} aria-hidden="true" />}
+                {running === 'export' ? 'Exporting…' : canExport ? 'Export .pws' : 'Load project first'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+            Current Translation
+          </h3>
+          <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+            <div className={`flex flex-wrap items-center justify-between gap-4 px-4 py-3.5 ${!canExport ? 'opacity-50' : ''}`}>
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                  Export format
+                </div>
+                <p className="mt-0.5 text-[12px] text-[#83858f]">
+                  Choose the output format when exporting the loaded session.
+                </p>
+              </div>
+              <div
+                role="group"
+                aria-label="Export format"
+                className="inline-flex items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-bg,#0e0e11)] p-[3px]"
+              >
+                {formatOptions.map((opt) => {
+                  const active = exportFlow.exportFormat === opt.id
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      disabled={!canExport}
+                      aria-pressed={active}
+                      onClick={() => exportFlow.setExportFormat(opt.id)}
+                      className={`inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-[12px] transition-colors disabled:cursor-not-allowed ${
+                        active
+                          ? 'border border-[var(--poly-border-strong,#32323b)] bg-[var(--poly-surface-elevated,#24242a)] font-medium text-white'
+                          : 'border border-transparent text-[#8b8d98] hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className={`flex flex-wrap items-center justify-between gap-4 px-4 py-3.5 ${!canExport ? 'opacity-50' : ''}`}>
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                  Export current translation
+                </div>
+                <p className="mt-0.5 text-[12px] text-[#83858f]">
+                  {canExport
+                    ? 'Build a ready-to-use localization file or English.pak package.'
+                    : 'Load a localization XML in Translate first.'}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {exportFlow.packageExportEnabled && (
+                  <button
+                    type="button"
+                    disabled={!canExport}
+                    onClick={() => void exportFlow.exportPak()}
+                    title="Create English.pak"
+                    className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Archive size={13} aria-hidden="true" />
+                    Quick .pak
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={!canExport}
+                  onClick={() => void exportFlow.openExport()}
+                  className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <Download size={13} aria-hidden="true" />
+                  Export
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {exportFlow.exportMeta && (
+          <PackageExportModal
+            meta={exportFlow.exportMeta}
+            languages={languages}
+            selectedLanguageFolder={exportFlow.bg3LanguageFolder}
+            isExporting={exportFlow.isExporting}
+            onCancel={exportFlow.closeExportModal}
+            onSubmit={exportFlow.submitPackageExport}
+          />
+        )}
+
+        {importedStats && (
+          <div className="app-modal-overlay fixed inset-0 z-[5000] flex items-center justify-center bg-black/65 backdrop-blur-sm">
+            <div role="dialog" aria-modal="true" aria-label="Workspace imported" className="app-modal-panel w-[380px] rounded-[20px] border border-[var(--poly-border-strong)] bg-[var(--poly-bg)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.68)]">
+              <div className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--poly-fg)]">Workspace imported</div>
+              <p className="mt-2.5 text-[13px] leading-relaxed text-[var(--poly-muted)]">
+                The workspace was imported successfully. Restart Polyhedron now to load it?
+              </p>
+              <div className="mt-4 rounded-xl border border-[var(--poly-border)] bg-[var(--poly-surface)] px-3.5 py-2.5 text-[13px]">
+                <span className="font-semibold text-[var(--poly-fg)]">
+                  {importedStats.translated.toLocaleString()}
+                </span>
+                <span className="text-[var(--poly-muted)]">
+                  {' '}
+                  / {importedStats.total.toLocaleString()} entries translated
+                </span>
+              </div>
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setImportedStats(null)}
+                  className="inline-flex h-8.5 cursor-pointer items-center justify-center rounded-full border border-[var(--poly-border)] bg-transparent px-4 text-[12.5px] font-medium text-[var(--poly-fg-soft)] transition-colors hover:bg-[var(--poly-surface-hover)] hover:text-[var(--poly-fg)]"
+                >
+                  Later
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void window.api.window.relaunch()}
+                  className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong)] bg-[var(--poly-surface)] px-4 text-[12.5px] font-medium text-[var(--poly-fg)] transition-colors hover:bg-[var(--poly-surface-elevated)]"
+                >
+                  <RotateCw size={13} aria-hidden="true" />
+                  Restart now
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="workspace-page-shell h-full min-h-0 overflow-y-auto p-8 text-neutral-200">
       <ConfirmDialog
@@ -110,7 +306,7 @@ export function WorkspacePage(): React.JSX.Element {
                 </span>
               </div>
               <div className="font-medium">Import Workspace</div>
-              <div className="mt-1 whitespace-nowrap text-xs leading-5 text-neutral-500">
+              <div className="mt-1 text-xs leading-5 text-neutral-500">
                 Restore the Polyhedron database and mod data from a .pws file.
               </div>
               <button
@@ -197,17 +393,17 @@ export function WorkspacePage(): React.JSX.Element {
       )}
 
       {importedStats && (
-        <div className="app-modal-overlay fixed inset-0 z-[5000] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div role="dialog" aria-modal="true" aria-label="Workspace imported" className="app-modal-panel w-[360px] rounded-xl border border-neutral-800/80 bg-[#141416] p-5">
-            <div className="text-sm font-semibold text-neutral-100">Workspace imported</div>
-            <p className="mt-3 text-sm leading-5 text-neutral-400">
+        <div className="app-modal-overlay fixed inset-0 z-[5000] flex items-center justify-center bg-black/65 backdrop-blur-sm">
+          <div role="dialog" aria-modal="true" aria-label="Workspace imported" className="app-modal-panel w-[380px] rounded-[20px] border border-[var(--poly-border-strong)] bg-[var(--poly-bg)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.68)]">
+            <div className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--poly-fg)]">Workspace imported</div>
+            <p className="mt-2.5 text-[13px] leading-relaxed text-[var(--poly-muted)]">
               The workspace was imported successfully. Restart Polyhedron now to load it?
             </p>
-            <div className="mt-4 rounded-lg border border-amber-500/25 bg-amber-500/8 px-3 py-2.5 text-sm">
-              <span className="font-semibold text-amber-300">
+            <div className="mt-4 rounded-xl border border-[var(--poly-border)] bg-[var(--poly-surface)] px-3.5 py-2.5 text-[13px]">
+              <span className="font-semibold text-[var(--poly-fg)]">
                 {importedStats.translated.toLocaleString()}
               </span>
-              <span className="text-neutral-400">
+              <span className="text-[var(--poly-muted)]">
                 {' '}
                 / {importedStats.total.toLocaleString()} entries translated
               </span>
@@ -216,14 +412,14 @@ export function WorkspacePage(): React.JSX.Element {
               <button
                 type="button"
                 onClick={() => setImportedStats(null)}
-                className="rounded-md border border-[#3a3f47] px-3 py-2 text-xs font-semibold text-neutral-300 hover:bg-white/5"
+                className="inline-flex h-8.5 cursor-pointer items-center justify-center rounded-full border border-[var(--poly-border)] bg-transparent px-4 text-[12.5px] font-medium text-[var(--poly-fg-soft)] transition-colors hover:bg-[var(--poly-surface-hover)] hover:text-[var(--poly-fg)]"
               >
                 Later
               </button>
               <button
                 type="button"
                 onClick={() => void window.api.window.relaunch()}
-                className="inline-flex items-center gap-1.5 rounded-md bg-amber-500 px-3 py-2 text-xs font-semibold text-black hover:bg-amber-400"
+                className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong)] bg-[var(--poly-surface)] px-4 text-[12.5px] font-medium text-[var(--poly-fg)] transition-colors hover:bg-[var(--poly-surface-elevated)]"
               >
                 <RotateCw size={13} aria-hidden="true" />
                 Restart now

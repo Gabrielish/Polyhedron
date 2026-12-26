@@ -36,6 +36,57 @@ export function ModsPage({ embedded = false }: { embedded?: boolean }): React.JS
     return () => cancelAnimationFrame(frame)
   }, [activeTool, embedded, selectionCount, suggestionsReady])
 
+  if (embedded) {
+    const shortLabels: Record<ModTool, string> = {
+      manage: 'Manage',
+      merge: 'Merge',
+      extract: 'Extract',
+      package: 'Package',
+      suggestions: 'Suggestions'
+    }
+
+    return (
+      <div ref={rootRef} className="mods-embedded flex min-h-0 flex-col gap-4 text-[var(--poly-fg,#f1f1f1)]">
+        <div
+          role="tablist"
+          aria-label="Mod tools"
+          className="inline-flex w-fit max-w-full flex-wrap items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface-deep,#0e0e11)] p-[3px]"
+        >
+          {TOOLS.map(({ id, label }) => {
+            const active = activeTool === id
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                title={label}
+                onClick={() => {
+                  if (id === 'suggestions' && activeTool !== 'suggestions') setSuggestionsReady(false)
+                  setActiveTool(id)
+                }}
+                className={`inline-flex h-7.5 cursor-pointer items-center rounded-full px-3.5 text-[12.5px] transition-colors ${
+                  active
+                    ? 'border border-[var(--poly-border-strong,#32323b)] bg-[var(--poly-surface-elevated,#24242a)] font-medium text-white'
+                    : 'border border-transparent text-[#8b8d98] hover:text-white'
+                }`}
+              >
+                {shortLabels[id]}
+              </button>
+            )
+          })}
+        </div>
+        <main ref={contentRef} className="mods-page-main space-y-6">
+          {activeTool === 'manage' && <ManageModsPage embedded />}
+          {activeTool === 'merge' && <MergeToolPage embedded />}
+          {activeTool === 'extract' && <ExtractPage embedded />}
+          {activeTool === 'package' && <PackagePage embedded />}
+          {activeTool === 'suggestions' && <TranslationSuggestionsPage embedded onReady={onSuggestionsReady} />}
+        </main>
+      </div>
+    )
+  }
+
   return (
     <div
       ref={rootRef}

@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { renderSource } from '@/utils/renderSource'
 
@@ -57,14 +57,35 @@ export const HighlightedTextarea = forwardRef<HTMLTextAreaElement, HighlightedTe
       lastPropValue.current = value
     }, [value, focused])
 
+    const resizeAutoGrow = useCallback(() => {
+      if (!autoGrow) return
+      const textarea = textareaRef.current
+      if (!textarea || textarea.clientWidth === 0) return
+      textarea.style.height = 'auto'
+      if (textarea.scrollHeight > 0) {
+        textarea.style.height = `${textarea.scrollHeight}px`
+      }
+    }, [autoGrow])
+
+    useLayoutEffect(() => {
+      resizeAutoGrow()
+    }, [resizeAutoGrow, draft, value])
+
     useEffect(() => {
       if (!autoGrow) return
       const textarea = textareaRef.current
-      if (textarea) {
-        textarea.style.height = 'auto'
-        textarea.style.height = `${textarea.scrollHeight}px`
-      }
-    }, [autoGrow, draft, value])
+      if (!textarea || typeof ResizeObserver === 'undefined') return
+      let lastWidth = textarea.clientWidth
+      const observer = new ResizeObserver(() => {
+        const nextWidth = textarea.clientWidth
+        if (nextWidth > 0 && nextWidth !== lastWidth) {
+          lastWidth = nextWidth
+          resizeAutoGrow()
+        }
+      })
+      observer.observe(textarea)
+      return () => observer.disconnect()
+    }, [autoGrow, resizeAutoGrow])
 
     return (
       <div
@@ -124,7 +145,7 @@ export const HighlightedTextarea = forwardRef<HTMLTextAreaElement, HighlightedTe
           placeholder={placeholder}
           style={{
             ...props.style,
-            ...(autoGrow ? { height: 'auto', overflow: 'hidden' } : {}),
+            ...(autoGrow ? { overflow: 'hidden' } : {}),
             color: disableOverlay ? 'var(--color-neutral-200, #e5e5e5)' : 'transparent',
             WebkitTextFillColor: disableOverlay
               ? 'var(--color-neutral-200, #e5e5e5)'

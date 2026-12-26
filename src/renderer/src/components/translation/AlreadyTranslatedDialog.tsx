@@ -30,31 +30,22 @@ export function AlreadyTranslatedDialog({
       icon={<AlertTriangle size={16} />}
       onClose={onClose}
       footer={
-        <div className="flex w-full items-center justify-between gap-3">
+        <div className="flex items-center justify-end gap-2">
           <button
             type="button"
-            onClick={onClose}
-            className="inline-flex h-9 cursor-pointer items-center rounded-md border border-neutral-700 bg-[#131518] px-3.5 text-xs font-medium text-neutral-300 transition-colors hover:border-neutral-600 hover:bg-neutral-800 hover:text-neutral-100"
+            onClick={onSendOnlyUntranslated}
+            className="inline-flex h-8.5 cursor-pointer items-center whitespace-nowrap rounded-full border border-[var(--poly-border,#24242b)] bg-transparent px-4 text-xs font-medium text-[#c5c7d2] transition-colors hover:bg-[var(--poly-surface,#17171c)] hover:text-white"
           >
-            {t('alreadyTranslatedDialog.cancel')}
+            {t('alreadyTranslatedDialog.onlyUntranslated', { untranslatedCount })}
           </button>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onSendOnlyUntranslated}
-              className="inline-flex h-9 cursor-pointer items-center whitespace-nowrap rounded-md border border-neutral-700 bg-[#131518] px-3.5 text-xs font-medium text-neutral-200 transition-colors hover:border-neutral-600 hover:bg-neutral-800"
-            >
-              {t('alreadyTranslatedDialog.onlyUntranslated', { untranslatedCount })}
-            </button>
-            <button
-              type="button"
-              onClick={onProceedAll}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-amber-500 bg-amber-500 px-4 text-xs font-semibold text-neutral-950 transition-colors hover:border-amber-400 hover:bg-amber-400"
-            >
-              <Languages size={13} aria-hidden="true" />
-              {t('alreadyTranslatedDialog.proceedAll')}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onProceedAll}
+            className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
+          >
+            <Languages size={13} aria-hidden="true" />
+            {t('alreadyTranslatedDialog.proceedAll')}
+          </button>
         </div>
       }
     >

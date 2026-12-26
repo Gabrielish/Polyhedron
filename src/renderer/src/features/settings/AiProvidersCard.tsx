@@ -1,4 +1,4 @@
-import { BrainCircuit, Check, Eye, EyeOff, Languages } from 'lucide-react'
+import { BrainCircuit, Check, Eye, EyeOff, KeyRound, Languages, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { ThemedSelect } from '@/components/shared/ThemedSelect'
 import { useAISettings } from '@/hooks/useAISettings'
@@ -9,6 +9,147 @@ import { SettingsSectionCard } from './SettingsSectionCard'
 import { STORED_SECRET_MARKER } from '../../../../shared/secret-config'
 
 const KEY_SAVE_DEBOUNCE_MS = 600
+
+function AntigravityKeyRow({
+  name,
+  placeholder,
+  keyConfigKey,
+  keyValue,
+  isActive,
+  onSaveKey
+}: {
+  name: string
+  placeholder: string
+  keyConfigKey: ConfigKey
+  keyValue: string
+  isActive?: boolean
+  onSaveKey: (key: ConfigKey, value: string) => Promise<void>
+}): React.JSX.Element {
+  const { t } = useAppTranslation(['ai'])
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [show, setShow] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const connected = keyValue.trim().length > 6
+
+  useEffect(() => {
+    if (editing) {
+      setDraft(keyValue === STORED_SECRET_MARKER ? '' : keyValue)
+      setShow(false)
+      requestAnimationFrame(() => inputRef.current?.focus())
+    }
+  }, [editing, keyValue])
+
+  const commit = async (): Promise<void> => {
+    setSaving(true)
+    try {
+      await onSaveKey(keyConfigKey, draft.trim())
+      setEditing(false)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const removeKey = async (): Promise<void> => {
+    setSaving(true)
+    try {
+      await onSaveKey(keyConfigKey, '')
+      setEditing(false)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="px-4 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="truncate text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+              {name}
+            </span>
+            {isActive && (
+              <span className="rounded-full border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface,#17171c)] px-2 py-0.5 text-[10.5px] font-medium text-[#b4b5be]">
+                Default
+              </span>
+            )}
+          </div>
+          <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#83858f]">
+            <span
+              className="h-1.5 w-1.5 shrink-0 rounded-full"
+              style={{
+                backgroundColor: connected ? 'var(--poly-accent, #2F71E3)' : '#4c4e58'
+              }}
+            />
+            <span>{connected ? 'API key saved securely' : 'Not configured'}</span>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {connected && !editing && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void removeKey()}
+              title={`Remove ${name} API key`}
+              aria-label={`Remove ${name} API key`}
+              className="inline-flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-full border border-transparent text-[#7c7d85] transition-colors hover:border-red-500/25 hover:bg-red-500/10 hover:text-red-300 disabled:opacity-45"
+            >
+              <Trash2 size={13} />
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => setEditing((v) => !v)}
+            className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:opacity-45"
+          >
+            <KeyRound size={12} />
+            <span>{editing ? 'Close' : connected ? 'Update key' : 'Set key'}</span>
+          </button>
+        </div>
+      </div>
+
+      {editing && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--poly-border,#15151a)] pt-3">
+          <div className="provider-api-key-field flex h-8.5 min-w-[200px] flex-1 items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#121216)] px-3.5 transition-colors focus-within:border-[var(--poly-fg,#f1f1f1)]/40">
+            <input
+              ref={inputRef}
+              type={show ? 'text' : 'password'}
+              value={draft}
+              aria-label={`${name} API key`}
+              placeholder={connected ? 'Paste a new API key to replace…' : placeholder}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && draft.trim()) void commit()
+                if (e.key === 'Escape') setEditing(false)
+              }}
+              className="min-w-0 flex-1 bg-transparent font-mono text-[12px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#656772] focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShow((s) => !s)}
+              className="cursor-pointer text-[#7c7d85] transition-colors hover:text-[var(--poly-fg,#f1f1f1)]"
+              title={show ? t('providers.hideKey') : t('providers.showKey')}
+            >
+              {show ? <EyeOff size={13} /> : <Eye size={13} />}
+            </button>
+          </div>
+          <button
+            type="button"
+            disabled={saving || !draft.trim()}
+            onClick={() => void commit()}
+            className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface-elevated,#23232a)] px-3.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <Check size={12} />
+            <span>Save</span>
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
 
 interface ProviderRowProps {
   meta: Pick<AiProviderMeta, 'name' | 'color' | 'mark' | 'keyConfigKey' | 'keyPlaceholder'> & { models?: string[] }
@@ -146,12 +287,82 @@ function ProviderRow({
   )
 }
 
-export function AiProvidersCard(): React.JSX.Element {
+export function AiProvidersCard({ embedded = false }: { embedded?: boolean } = {}): React.JSX.Element {
   const { t } = useAppTranslation(['ai'])
   const { set, provider, modelFor, keyFor } = useAISettings()
 
   const selectProvider = (id: AiProviderId): void => {
     void set('ai_provider', id)
+  }
+
+  if (embedded) {
+    const activeMeta = getProviderMeta(provider)
+
+    return (
+      <div className="space-y-7">
+        <div>
+          <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+            Default Model
+          </h3>
+          <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+            <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                  Active provider
+                </div>
+                <p className="mt-0.5 text-[12px] text-[#83858f]">
+                  AI provider used when running translations.
+                </p>
+              </div>
+              <ThemedSelect
+                value={provider}
+                onChange={(val) => selectProvider(val as AiProviderId)}
+                options={AI_PROVIDERS.map((p) => ({ value: p.id, label: p.name }))}
+                className="w-44 shrink-0"
+                triggerClassName="!h-8.5 !rounded-full border-[var(--poly-border-strong,#26262e)] bg-[var(--poly-surface,#17171c)] px-3.5 text-[13px] text-[var(--poly-fg,#d8d9e0)] hover:bg-[var(--poly-surface-elevated,#1e1e24)]"
+                menuClassName="rounded-[14px] border-[var(--poly-border-strong,#27272e)]"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">Model</div>
+                <p className="mt-0.5 text-[12px] text-[#83858f]">
+                  Model selected for {activeMeta.name}.
+                </p>
+              </div>
+              <ThemedSelect
+                value={modelFor(provider)}
+                onChange={(value) => void set(activeMeta.modelConfigKey, value)}
+                options={activeMeta.models.map((m) => ({ value: m, label: m }))}
+                className="w-48 shrink-0"
+                triggerClassName="!h-8.5 !rounded-full border-[var(--poly-border-strong,#26262e)] bg-[var(--poly-surface,#17171c)] px-3.5 text-[13px] text-[var(--poly-fg,#d8d9e0)] hover:bg-[var(--poly-surface-elevated,#1e1e24)]"
+                menuClassName="rounded-[14px] border-[var(--poly-border-strong,#27272e)]"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+            AI API Keys
+          </h3>
+          <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+            {AI_PROVIDERS.map((meta) => (
+              <AntigravityKeyRow
+                key={meta.id}
+                name={meta.name}
+                placeholder={meta.keyPlaceholder}
+                keyConfigKey={meta.keyConfigKey}
+                keyValue={keyFor(meta.id)}
+                isActive={provider === meta.id}
+                onSaveKey={set}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -189,8 +400,34 @@ export function AiProvidersCard(): React.JSX.Element {
   )
 }
 
-export function MachineProvidersCard(): React.JSX.Element {
+export function MachineProvidersCard({ embedded = false }: { embedded?: boolean } = {}): React.JSX.Element {
   const { config, set } = useAISettings()
+
+  if (embedded) {
+    return (
+      <div>
+        <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+          Machine Translation
+        </h3>
+        <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+          <AntigravityKeyRow
+            name="DeepL"
+            placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx"
+            keyConfigKey="deepl_key"
+            keyValue={config['deepl_key'] ?? ''}
+            onSaveKey={set}
+          />
+          <AntigravityKeyRow
+            name="Google Translate"
+            placeholder="AIza..."
+            keyConfigKey="google_key"
+            keyValue={config['google_key'] ?? ''}
+            onSaveKey={set}
+          />
+        </div>
+      </div>
+    )
+  }
 
   return (
     <SettingsSectionCard

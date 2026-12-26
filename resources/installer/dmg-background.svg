@@ -2,25 +2,32 @@
      Finder windows opened in an existing tab or resized on large displays. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="4096" height="2304" viewBox="0 0 4096 2304">
   <defs>
-    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="340" cy="0" r="700">
-      <stop stop-color="#A7F175" stop-opacity="0.10"/>
-      <stop offset="1" stop-color="#A7F175" stop-opacity="0"/>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="340" cy="40" r="620">
+      <stop stop-color="#FFFFFF" stop-opacity="0.055"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="panel" x2="0" y2="1">
-      <stop stop-color="#242922"/>
-      <stop offset="1" stop-color="#171917"/>
+      <stop stop-color="#191A20"/>
+      <stop offset="1" stop-color="#121318"/>
+    </linearGradient>
+    <linearGradient id="badge" x2="0" y2="1">
+      <stop stop-color="#1F2129"/>
+      <stop offset="1" stop-color="#15161C"/>
     </linearGradient>
   </defs>
   <rect width="4096" height="2304" fill="#101010"/>
   <rect width="4096" height="2304" fill="url(#glow)"/>
-  <g transform="translate(0 -110)" font-family="-apple-system, BlinkMacSystemFont, sans-serif">
-    <rect x="91" y="151" width="166" height="170" rx="22" fill="url(#panel)" stroke="#FFFFFF" stroke-opacity="0.09"/>
-    <rect x="423" y="151" width="166" height="170" rx="22" fill="url(#panel)" stroke="#FFFFFF" stroke-opacity="0.09"/>
-    <!-- Finder uses dark icon labels for custom image backgrounds. -->
-    <rect x="105" y="277" width="138" height="28" rx="10" fill="#C0CBB9"/>
-    <rect x="437" y="277" width="138" height="28" rx="10" fill="#C0CBB9"/>
-    <path d="M302 226H377M360 210L377 226L360 242" fill="none" stroke="#A7F175" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="340" y="363" text-anchor="middle" font-size="15" font-weight="500" fill="#E4E7E1">Drag Polyhedron into Applications</text>
-    <text x="340" y="387" text-anchor="middle" font-size="12" fill="#8C9289">Then open it from your Applications folder.</text>
+  <g transform="translate(0 -110)" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif">
+    <!-- Left & Right Antigravity icon cards aligned with Finder icon coordinates (174,116) & (506,116) -->
+    <rect x="91" y="151" width="166" height="170" rx="24" fill="url(#panel)" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+    <rect x="423" y="151" width="166" height="170" rx="24" fill="url(#panel)" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+    <!-- Finder uses dark icon labels for custom image backgrounds: crisp light-neutral pills -->
+    <rect x="107" y="277" width="134" height="28" rx="14" fill="#E4E7EE" fill-opacity="0.92"/>
+    <rect x="439" y="277" width="134" height="28" rx="14" fill="#E4E7EE" fill-opacity="0.92"/>
+    <!-- Center Antigravity circular transfer badge -->
+    <circle cx="340" cy="236" r="22" fill="url(#badge)" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1"/>
+    <path d="M331 236H349M342 229L349 236L342 243" fill="none" stroke="#E4E7EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="340" y="363" text-anchor="middle" font-size="14.5" font-weight="500" letter-spacing="-0.15" fill="#F3F4F6">Drag Polyhedron into Applications</text>
+    <text x="340" y="387" text-anchor="middle" font-size="12" fill="#8B8F9C">Then open it from your Applications folder.</text>
   </g>
 </svg>

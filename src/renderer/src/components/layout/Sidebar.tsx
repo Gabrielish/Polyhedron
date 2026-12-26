@@ -2,17 +2,17 @@ import {
   Swords,
   WandSparkles,
   FolderKanban,
-  FolderSync,
   GitBranch,
   Languages,
   LibraryBig,
-  ListChecks,
-  Settings
+  ListChecks
 } from 'lucide-react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { startTransition, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
+import { SeasonalSearchFrost } from '@/components/shared/SeasonalSearchFrost'
+import { useTheme } from '@/context/ThemeContext'
 import { cn } from '@/lib/utils'
 import { useTranslationSession } from '@/context/TranslationSession'
 
@@ -36,19 +36,18 @@ const NAV_GROUPS: NavGroupConfig[] = [
       { to: '/game-data', icon: Swords, labelKey: 'gameData' },
       { to: '/spells', icon: WandSparkles, labelKey: 'spells' }
     ]
-  },
-  {
-    label: 'Workspace',
-    icon: FolderSync,
-    items: [{ to: '/workspace', icon: FolderSync, labelKey: 'workspace' }]
   }
 ]
 
-const FOOTER_ITEMS: NavItemConfig[] = [{ to: '/settings', icon: Settings, labelKey: 'settings' }]
-
 const BG3_REFERENCE_PATHS = new Set(['/dialogues', '/game-data', '/spells'])
 
-function NavItem({ to, icon: Icon, label }: NavItemConfig & { label: string }): React.JSX.Element {
+function NavItem({
+  to,
+  icon: Icon,
+  label,
+  onActivate,
+  forceActive
+}: NavItemConfig & { label: string; onActivate?: () => void; forceActive?: boolean }): React.JSX.Element {
   const navigate = useNavigate()
   const location = useLocation()
   const [tooltipVisible, setTooltipVisible] = useState(false)
@@ -78,6 +77,11 @@ function NavItem({ to, icon: Icon, label }: NavItemConfig & { label: string }): 
 
   const navigateToItem = (event: React.MouseEvent<HTMLAnchorElement>) => {
     setTooltipVisible(false)
+    if (onActivate) {
+      event.preventDefault()
+      onActivate()
+      return
+    }
     if (
       event.defaultPrevented ||
       event.button !== 0 ||
@@ -102,6 +106,7 @@ function NavItem({ to, icon: Icon, label }: NavItemConfig & { label: string }): 
     <NavLink
       to={to}
       onClick={navigateToItem}
+      aria-current={forceActive ? 'page' : undefined}
       onMouseEnter={showTooltip}
       onMouseLeave={() => setTooltipVisible(false)}
       onFocus={(event) => {
@@ -111,7 +116,7 @@ function NavItem({ to, icon: Icon, label }: NavItemConfig & { label: string }): 
       className={({ isActive }) =>
         cn(
           'flex h-9 w-full cursor-pointer select-none items-center gap-3 rounded-md px-2 transition-colors',
-          isActive
+          (forceActive ?? isActive)
             ? 'bg-amber-500/14 text-amber-500'
             : 'text-neutral-400 hover:bg-[#1c1f24] hover:text-neutral-200'
         )
@@ -127,7 +132,7 @@ function NavItem({ to, icon: Icon, label }: NavItemConfig & { label: string }): 
         createPortal(
           <span
             role="tooltip"
-            className="pointer-events-none fixed z-[5000] -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-neutral-700 bg-[#131518] px-2 py-1.5 text-[10px] font-medium leading-tight text-neutral-200 opacity-100 shadow-2xl"
+            className="pointer-events-none fixed z-[10000] -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-full border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface-elevated,#1a1a22)] px-2.5 py-1 text-[11px] font-medium leading-tight text-[var(--poly-fg,#f1f1f1)] opacity-100 shadow-[0_4px_12px_rgba(0,0,0,0.28)]"
             style={{ top: tooltipPosition.top, left: tooltipPosition.left }}
           >
             {label}
@@ -163,8 +168,13 @@ function NavCapsule({
   )
 }
 
-export function Sidebar({ hidden = false }: { hidden?: boolean }): React.JSX.Element | null {
+export function Sidebar({
+  hidden = false
+}: {
+  hidden?: boolean
+}): React.JSX.Element | null {
   const { t } = useAppTranslation('sidebar')
+  const { theme } = useTheme()
   const { gameProfile, phase, modName } = useTranslationSession()
   const [shouldRenderDock, setShouldRenderDock] = useState(!hidden)
   const dockRef = useRef<HTMLElement | null>(null)
@@ -232,7 +242,8 @@ export function Sidebar({ hidden = false }: { hidden?: boolean }): React.JSX.Ele
   if (!shouldRenderDock) return null
   return (
     <aside ref={dockRef} className="sidebar-shell group/sidebar fixed top-0 left-0 z-40 flex h-screen w-16 flex-col overflow-hidden border-r border-[#1f2329] bg-[#0f1114] transition-[width] duration-200 hover:w-72">
-      <nav className="sidebar-nav flex-1 overflow-y-auto px-2 py-3">
+      {theme === 'liquid-glass' && <SeasonalSearchFrost frostOnly pillInset />}
+      <nav className="sidebar-nav relative z-20 flex-1 overflow-y-auto px-2 py-3">
         {NAV_GROUPS.map((group) => {
           const items = group.items.filter(
             (item) =>
@@ -244,9 +255,6 @@ export function Sidebar({ hidden = false }: { hidden?: boolean }): React.JSX.Ele
           ) : null
         })}
       </nav>
-      <div className="sidebar-footer border-t border-[#1f2329] px-2 py-3">
-        <NavItem {...FOOTER_ITEMS[0]} label={t(FOOTER_ITEMS[0].labelKey)} />
-      </div>
     </aside>
   )
 }

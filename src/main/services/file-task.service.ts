@@ -4,6 +4,8 @@ import { Worker } from 'node:worker_threads'
 export type FileTask =
   | { kind: 'save-session'; filePath: string; entries: unknown[] }
   | { kind: 'load-session'; filePath: string }
+  | { kind: 'compact-session'; filePath: string }
+  | { kind: 'session-progress'; filePath: string }
   | { kind: 'zip'; sourceDir: string; outputPath: string }
   | { kind: 'extract'; inputPath: string; destinationDir: string }
 

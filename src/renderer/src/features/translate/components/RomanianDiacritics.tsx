@@ -1,50 +1,75 @@
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
 
-const COPYABLE_CHARACTERS = [
-  ...['ă', 'â', 'î', 'ș', 'ț', 'Ă', 'Â', 'Î', 'Ș', 'Ț'].map((character) => ({
-    character,
-    label: `Copy ${character}`
-  })),
-  { character: '–', label: 'En Dash' },
-  { character: '—', label: 'Em Dash' }
+const DIACRITIC_GROUPS: ReadonlyArray<ReadonlyArray<{ character: string; label: string }>> = [
+  ['ă', 'â', 'î', 'ș', 'ț'].map((character) => ({ character, label: `Insert or copy ${character}` })),
+  ['Ă', 'Â', 'Î', 'Ș', 'Ț'].map((character) => ({ character, label: `Insert or copy ${character}` })),
+  [
+    { character: '–', label: 'En Dash' },
+    { character: '—', label: 'Em Dash' }
+  ]
 ]
 
 interface RomanianDiacriticsProps {
   className?: string
+  onInsert?: (character: string) => boolean
 }
 
-export function RomanianDiacritics({ className }: RomanianDiacriticsProps): React.JSX.Element {
-  const [copiedCharacter, setCopiedCharacter] = useState<string | null>(null)
+export function RomanianDiacritics({
+  className,
+  onInsert
+}: RomanianDiacriticsProps): React.JSX.Element {
+  const [activeCharacter, setActiveCharacter] = useState<string | null>(null)
 
-  const copyCharacter = (character: string) => {
-    void navigator.clipboard?.writeText(character)
-    setCopiedCharacter(character)
+  const handleSelect = (character: string) => {
+    const inserted = onInsert?.(character) ?? false
+    if (!inserted) {
+      void navigator.clipboard?.writeText(character)
+    }
+    setActiveCharacter(character)
     window.setTimeout(
-      () => setCopiedCharacter((current) => (current === character ? null : current)),
-      900
+      () => setActiveCharacter((current) => (current === character ? null : current)),
+      750
     )
   }
 
   return (
-    <div className={cn('flex flex-wrap items-center gap-1', className)} aria-label="Romanian diacritics">
-      {COPYABLE_CHARACTERS.map(({ character, label }) => (
-        <button
-          key={character}
-          type="button"
-          onClick={() => copyCharacter(character)}
-          aria-label={label}
-          className={cn(
-            'inline-flex h-7 min-w-7 cursor-copy items-center justify-center rounded-md border px-1.5 font-mono text-sm transition-colors',
-            copiedCharacter === character
-              ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-300'
-              : 'border-[#34343e] bg-[#0f1013] text-neutral-200 hover:border-amber-500/60 hover:text-white'
+    <div
+      className={cn(
+        'inline-flex h-7 items-center gap-0.5 rounded-full border border-[var(--poly-border,#23232b)] bg-[var(--poly-surface,#121216)] px-1',
+        className
+      )}
+      aria-label="Romanian diacritics"
+    >
+      {DIACRITIC_GROUPS.map((group, groupIndex) => (
+        <div key={groupIndex} className="inline-flex items-center gap-0.5">
+          {groupIndex > 0 && (
+            <span
+              aria-hidden="true"
+              className="mx-0.5 h-3 w-px bg-[var(--poly-border,#262630)]"
+            />
           )}
-        >
-          <span className={character === '—' ? 'inline-block scale-x-[1.45]' : undefined}>
-            {character}
-          </span>
-        </button>
+          {group.map(({ character, label }) => (
+            <button
+              key={character}
+              type="button"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => handleSelect(character)}
+              aria-label={label}
+              title={label}
+              className={cn(
+                'inline-flex h-5.5 min-w-5.5 cursor-pointer items-center justify-center rounded-full border-0 px-1 font-mono text-[12px] leading-none transition-colors',
+                activeCharacter === character
+                  ? 'bg-emerald-500/18 text-emerald-300'
+                  : 'text-[var(--poly-fg-soft,#c8cad4)] hover:bg-[var(--poly-surface-elevated,#23232c)] hover:text-white'
+              )}
+            >
+              <span className={character === '—' ? 'inline-block scale-x-[1.3]' : undefined}>
+                {character}
+              </span>
+            </button>
+          ))}
+        </div>
       ))}
     </div>
   )

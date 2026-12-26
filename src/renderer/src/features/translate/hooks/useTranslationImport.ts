@@ -37,8 +37,11 @@ export function useTranslationImport({
     setPreparedImport(null)
   }
 
-  const openFile = async (filePath: string | null, ready: boolean) => {
-    if (!ready || isPreparing || session.phase === 'loading' || !filePath) return
+  const openFile = async (
+    filePath: string | null,
+    ready: boolean
+  ): Promise<'completed' | 'selection' | 'aborted'> => {
+    if (!ready || isPreparing || session.phase === 'loading' || !filePath) return 'aborted'
 
     try {
       setIsPreparing(true)
@@ -49,19 +52,21 @@ export function useTranslationImport({
         if (validCandidates.length === 0) {
           toast.error(t('translate.noValidXml', { ns: 'toasts' }))
         }
-        return
+        return 'selection'
       }
 
       const candidate = validCandidates[0]
       if (!candidate) {
         await window.api.mod.discardTranslationInput({ importId: prepared.importId })
         toast.error(t('translate.invalidFormat', { ns: 'toasts' }))
-        return
+        return 'aborted'
       }
 
       await completeImport(prepared.importId, [candidate.id])
+      return 'completed'
     } catch (err) {
       toast.error(getLocalizedErrorMessage(err, t))
+      return 'aborted'
     } finally {
       setIsPreparing(false)
     }

@@ -8,43 +8,86 @@ export class DatabaseSaveError extends Error {
   }
 }
 
-const savedSnapshots = new Map<
-  string,
-  { revision: string; entries: Map<string, TranslationSession['entries'][number]> }
->()
+type SessionEntryItem = TranslationSession['entries'][number]
 
-export async function saveTranslations(session: TranslationSession): Promise<number> {
-  const { entries, sourceLang, targetLang, modName } = session
+function toSessionPayload(entry: SessionEntryItem) {
+  return {
+    uid: entry.uid,
+    source: entry.source,
+    target: entry.target,
+    genderTargets: entry.genderTargets,
+    matchType: entry.matchType,
+    needsReview: entry.needsReview,
+    needsReviewReason: entry.needsReviewReason,
+    reviewStatus: entry.reviewStatus,
+    history: entry.history
+  }
+}
+
+export async function saveTranslations(
+  session: TranslationSession,
+  dirtyRowIds?: readonly string[]
+): Promise<number> {
+  const { entries, sourceLang, targetLang, modName, rowIndexById } = session
   const key = `${session.storedPath ?? session.inputPath ?? modName}|${sourceLang}|${targetLang}`
-  const revisionPromise = window.api.dictionary.revision().catch(() => null)
+
+  // Fast incremental path: only serialize and persist the rows that actually changed.
+  if (dirtyRowIds !== undefined) {
+    const dirtyEntries: SessionEntryItem[] = []
+    const seen = new Set<string>()
+    for (const rowId of dirtyRowIds) {
+      if (seen.has(rowId)) continue
+      seen.add(rowId)
+      const idx = rowIndexById?.get(rowId)
+      const entry = idx !== undefined ? entries[idx] : entries.find((e) => e.rowId === rowId)
+      if (entry) dirtyEntries.push(entry)
+    }
+
+    const patchResult = await window.api.session.patch({
+      key,
+      entries: dirtyEntries.map(toSessionPayload)
+    })
+
+    // First-ever save for a brand-new session without an existing .json snapshot:
+    // write the base snapshot once, then all future saves use <1ms delta patches.
+    if (patchResult.needsFullSave) {
+      await window.api.session.save({
+        key,
+        entries: entries.map(toSessionPayload)
+      })
+    }
+
+    const dirtyTranslated = dirtyEntries.filter((entry) => entry.target.trim() !== '')
+    if (dirtyTranslated.length > 0) {
+      try {
+        await window.api.dictionary.bulkUpsert(
+          dirtyTranslated.map((entry) => ({
+            language1: sourceLang,
+            language2: targetLang,
+            textLanguage1: encodeEntities(entry.source),
+            textLanguage2: encodeEntities(entry.target),
+            modName: modName || null,
+            uid: entry.uid || null
+          }))
+        )
+      } catch (error) {
+        throw new DatabaseSaveError(error)
+      }
+    }
+
+    return dirtyTranslated.length
+  }
+
+  // Fallback full-session save (used only if caller explicitly omits dirtyRowIds).
   await window.api.session.save({
     key,
-    entries: entries.map(
-      ({ uid, source, target, genderTargets, matchType, needsReview, needsReviewReason, reviewStatus, history }) => ({
-        uid,
-        source,
-        target,
-        genderTargets,
-        matchType,
-        needsReview,
-        needsReviewReason,
-        reviewStatus,
-        history
-      })
-    )
+    entries: entries.map(toSessionPayload)
   })
   const translated = entries.filter((entry) => entry.target.trim() !== '')
   if (translated.length === 0) return 0
-  const revision = await revisionPromise
-  const previous = savedSnapshots.get(key)
-  const changed =
-    previous && revision === previous.revision
-      ? translated.filter((entry) => previous.entries.get(entry.rowId) !== entry)
-      : translated
-  if (changed.length === 0) return translated.length
   try {
     await window.api.dictionary.bulkUpsert(
-      changed.map((entry) => ({
+      translated.map((entry) => ({
         language1: sourceLang,
         language2: targetLang,
         textLanguage1: encodeEntities(entry.source),
@@ -53,17 +96,6 @@ export async function saveTranslations(session: TranslationSession): Promise<num
         uid: entry.uid || null
       }))
     )
-    const savedRevision = await window.api.dictionary.revision().catch(() => null)
-    if (savedRevision === null) {
-      savedSnapshots.delete(key)
-      return translated.length
-    }
-    if (savedSnapshots.size >= 2 && !savedSnapshots.has(key))
-      savedSnapshots.delete(savedSnapshots.keys().next().value!)
-    savedSnapshots.set(key, {
-      revision: savedRevision,
-      entries: new Map(translated.map((entry) => [entry.rowId, entry]))
-    })
   } catch (error) {
     throw new DatabaseSaveError(error)
   }

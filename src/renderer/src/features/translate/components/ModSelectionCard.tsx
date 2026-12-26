@@ -11,6 +11,7 @@ import { ModalShell } from '@/components/shared/ModalShell'
 interface ModSelectionCardProps {
   showHeader?: boolean
   showModeToggle?: boolean
+  showInlineModeToggle?: boolean
   isNewMod: boolean
   selectedMod: string | null
   newModName: string
@@ -29,6 +30,7 @@ interface ModSelectionCardProps {
 export function ModSelectionCard({
   showHeader = true,
   showModeToggle = true,
+  showInlineModeToggle = true,
   isNewMod,
   selectedMod,
   newModName,
@@ -91,12 +93,15 @@ export function ModSelectionCard({
 
       {!isNewMod ? (
         <div className="flex flex-col gap-2">
-          <div className="relative mt-[21px]">
+          <div className={cn('relative', showInlineModeToggle && 'mt-[21px]')}>
             <span className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-neutral-400">
               <Search size={14} strokeWidth={2} />
             </span>
             <input
-              className="project-search-input h-9.5 w-full rounded-md border border-[#1f2329] bg-[#0f1114] pl-9 pr-40 text-sm text-neutral-200 transition-[background-color] placeholder:text-neutral-600 focus:outline-none"
+              className={cn(
+                'project-search-input h-9.5 w-full rounded-xl border border-[var(--poly-border,#23232b)] bg-[var(--poly-surface,#121216)] pl-9 text-sm text-neutral-200 transition-[background-color,border-color] placeholder:text-neutral-600 focus:border-[var(--poly-border-strong,#3c3c48)] focus:outline-none',
+                showInlineModeToggle ? 'pr-40' : 'pr-9'
+              )}
               placeholder={t('setup.modSelection.searchPlaceholder')}
               value={modSearch}
               onChange={(event) => onModSearchChange(event.target.value)}
@@ -107,17 +112,22 @@ export function ModSelectionCard({
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => onModSearchChange('')}
                 aria-label="Clear search"
-                className="absolute right-36 top-1/2 -translate-y-1/2 cursor-pointer text-neutral-500 transition-colors hover:text-neutral-200"
+                className={cn(
+                  'absolute top-1/2 -translate-y-1/2 cursor-pointer text-neutral-500 transition-colors hover:text-neutral-200',
+                  showInlineModeToggle ? 'right-36' : 'right-3'
+                )}
               >
                 <X size={13} />
               </button>
             )}
-            <ModeToggle
-              isNewMod={isNewMod}
-              shouldHighlightNewMode={shouldHighlightNewMode}
-              onExistingMode={onExistingMode}
-              onNewMode={onNewMode}
-            />
+            {showInlineModeToggle && (
+              <ModeToggle
+                isNewMod={isNewMod}
+                shouldHighlightNewMode={shouldHighlightNewMode}
+                onExistingMode={onExistingMode}
+                onNewMode={onNewMode}
+              />
+            )}
           </div>
 
           <div className="polyhedron-scroll flex max-h-28 flex-col gap-1.5 overflow-y-auto pr-1">

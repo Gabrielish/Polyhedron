@@ -196,7 +196,7 @@ export function ThemedSelect({
             role="listbox"
             id={listboxId}
             className={cn(
-              'fixed z-[10000] overflow-hidden rounded-lg border border-neutral-600 bg-[#131518] shadow-2xl',
+              'poly-dropdown-in fixed z-[10000] overflow-hidden rounded-[14px] border border-[var(--poly-border-strong,#27272e)] bg-[var(--poly-surface,#141418)] shadow-[0_4px_12px_rgba(0,0,0,0.22)]',
               menuClassName
             )}
             style={{
@@ -258,10 +258,10 @@ export function ThemedSelect({
                         closeMenu()
                       }}
                       className={cn(
-                        'flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-xs transition-colors',
+                        'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[12.5px] transition-colors',
                         active
-                          ? 'bg-amber-400/10 text-amber-400'
-                          : 'text-neutral-300 hover:bg-neutral-800'
+                          ? 'bg-[var(--poly-surface-elevated,#23232a)] font-medium text-white'
+                          : 'text-[var(--poly-fg,#d4d5dc)] hover:bg-[var(--poly-surface-elevated,#23232a)] hover:text-white'
                       )}
                       style={
                         virtualized
@@ -305,14 +305,27 @@ export function ThemedSelect({
         aria-controls={listboxId}
         onClick={() => {
           setOptionScrollTop(0)
+          if (!open) {
+            const rect = triggerRef.current?.getBoundingClientRect()
+            if (rect) {
+              const width = Math.min(Math.max(rect.width, menuMinWidth ?? rect.width), window.innerWidth - MENU_GAP * 2)
+              const spaceBelow = Math.max(0, window.innerHeight - rect.bottom - MENU_GAP * 2)
+              setMenuPosition({
+                top: rect.bottom + MENU_GAP,
+                left: Math.max(MENU_GAP, Math.min(rect.left, window.innerWidth - width - MENU_GAP)),
+                width,
+                optionsMaxHeight: Math.min(menuMaxHeight, Math.max(120, spaceBelow - 10))
+              })
+            }
+          }
           setOpen((current) => !current)
         }}
         className={cn(
-          'flex h-9.5 w-full cursor-pointer items-center gap-2.5 rounded-md border px-3 text-left text-sm transition-[border-color,background-color,box-shadow] disabled:cursor-not-allowed disabled:opacity-50',
+          'flex h-9.5 w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3 text-left text-sm outline-none transition-[border-color,background-color] focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
           open
-            ? 'border-amber-500 bg-[#0f1114] shadow-[0_0_0_3px_rgba(245,158,11,0.15)]'
-            : 'border-[#1f2329] bg-[#0f1114] hover:border-neutral-600',
-          accent ? 'text-amber-400' : 'text-neutral-200',
+            ? 'border-[var(--poly-border-strong,#3c3c48)] bg-[var(--poly-surface-elevated,#1b1b22)]'
+            : 'border-[var(--poly-border,#23232b)] bg-[var(--poly-surface,#121216)] hover:border-[var(--poly-border-strong,#343440)]',
+          accent ? 'text-amber-400' : 'text-[var(--poly-fg,#e8e9ef)]',
           triggerClassName
         )}
       >
@@ -322,16 +335,22 @@ export function ThemedSelect({
         {selected?.badge && (
           <span
             className={cn(
-              'shrink-0 rounded border border-[#1f2329] bg-neutral-900 px-1.5 py-0.5 font-mono text-[10px]',
-              accent ? 'text-amber-400' : 'text-neutral-500'
+              'shrink-0 rounded border border-[var(--poly-border,#23232b)] bg-[var(--poly-surface-deep,#0c0c10)] px-1.5 py-0.5 font-mono text-[10px]',
+              accent ? 'text-amber-400' : 'text-[#83858f]'
             )}
           >
             {selected.badge}
           </span>
         )}
         {triggerAdornment}
-        <span className={cn('shrink-0', accent ? 'text-amber-500' : 'text-neutral-500')}>
-          <ChevronDown size={16} />
+        <span
+          className={cn(
+            'shrink-0 transition-transform duration-150',
+            open && 'rotate-180',
+            accent ? 'text-amber-500' : 'text-[#83858f]'
+          )}
+        >
+          <ChevronDown size={15} />
         </span>
       </button>
       {menu}

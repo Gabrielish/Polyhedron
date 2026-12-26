@@ -7,7 +7,6 @@ import type { Language, ModMeta } from '@/types'
 import { languageToBg3Folder } from '../utils/exportNames'
 import { applyVersion, formatVersion, version64FromText } from '../utils/metaVersion'
 import { MetaField } from './MetaField'
-import { btnBase, btnPrimary } from './styles'
 
 interface PackageExportModalProps {
   meta: ModMeta
@@ -61,21 +60,21 @@ export function PackageExportModal({
   }
 
   return (
-    <div className="app-modal-overlay fixed inset-0 z-[5000] flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
-      <div role="dialog" aria-modal="true" aria-label={t('exportModal.title')} className="app-modal-panel w-full max-w-180 overflow-hidden rounded-xl border border-neutral-800/80 bg-[#141416]">
-        <div className="flex h-12 items-center gap-3 border-b border-[#2a2c34] px-5">
-          <Package size={15} className="text-amber-400" />
+    <div className="app-modal-overlay fixed inset-0 z-[5000] flex items-center justify-center bg-black/65 px-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-label={t('exportModal.title')} className="app-modal-panel w-full max-w-180 overflow-hidden rounded-[20px] border border-[var(--poly-border-strong)] bg-[var(--poly-bg)] shadow-[0_24px_80px_rgba(0,0,0,0.68)]">
+        <div className="flex items-center gap-3 border-b border-[var(--poly-border)] px-5 py-4">
+          <Package size={17} className="shrink-0 text-[var(--poly-muted)]" />
           <div className="flex-1 min-w-0">
-            <h2 className="m-0 text-sm font-semibold text-neutral-200">{t('exportModal.title')}</h2>
-            <p className="m-0 text-[11px] text-neutral-500">{t('exportModal.description')}</p>
+            <h2 className="m-0 text-[15px] font-semibold tracking-[-0.01em] text-[var(--poly-fg)]">{t('exportModal.title')}</h2>
+            <p className="m-0 mt-0.5 text-[12px] text-[var(--poly-muted)]">{t('exportModal.description')}</p>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            className="cursor-pointer rounded-lg border border-[#34343e] p-2 text-neutral-400 transition hover:text-white"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--poly-muted)] transition-colors hover:bg-[var(--poly-surface-hover)] hover:text-[var(--poly-fg)]"
             aria-label="Close"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
@@ -153,17 +152,17 @@ export function PackageExportModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 px-5 py-3 border-t border-[#1f2329] bg-[#131518]">
-          <button type="button" className={btnBase} onClick={onCancel}>
-            {t('actions.cancel', { ns: 'common' })}
-          </button>
+        <div className="flex items-center justify-end gap-2.5 border-t border-[var(--poly-border)] bg-[var(--poly-bg)] px-5 py-3.5">
           <button
             type="button"
-            className={cn(btnPrimary, !canExport && 'opacity-40 cursor-not-allowed')}
+            className={cn(
+              'inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong)] bg-[var(--poly-surface)] px-4 text-[12.5px] font-medium text-[var(--poly-fg)] transition-colors hover:bg-[var(--poly-surface-elevated)]',
+              !canExport && 'opacity-40 cursor-not-allowed'
+            )}
             disabled={!canExport}
             onClick={handleSubmit}
           >
-            {isExporting ? <Loader2 size={13} className="animate-spin" /> : <Download />}
+            {isExporting ? <Loader2 size={13} className="animate-spin" /> : <Download size={13.5} />}
             {t('actions.export', { ns: 'common' })}
           </button>
         </div>

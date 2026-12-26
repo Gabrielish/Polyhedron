@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
-import dragonSvg from '../../renderer/src/assets/dungeons-dragons.svg?raw'
+import logoSvg from '../../renderer/src/assets/polyhedron-logo.svg?raw'
 import { logError } from './log.service'
 
 const DEFAULT_ACCENT = '#8C52FF'
@@ -128,11 +128,11 @@ export function createAppIconSvg(accent: string, style = 'accent-background', fo
   const background = inverted
     ? process.platform === 'darwin' && !nativeTheme.shouldUseDarkColors ? '#F4F1ED' : '#101010'
     : color
-  const dragonPath = dragonSvg.match(/<path\b[^>]*\bd="([^"]+)"/)?.[1]
-  if (!dragonPath) throw new Error('Application icon dragon path is missing')
+  const logoPath = logoSvg.match(/<path\b[^>]*\bd="([^"]+)"/)?.[1]
+  if (!logoPath) throw new Error('Application icon logo path is missing')
 
   // Leave more transparent breathing room in the Dock. Scale the complete
-  // artwork together so the dragon/background proportions stay unchanged.
+  // artwork together so the logo/background proportions stay unchanged.
   const artworkTransform = targetPlatform === 'darwin'
     ? 'translate(512 512) scale(0.92) translate(-512 -512)'
     : 'translate(512 512) scale(1.08) translate(-512 -512)'
@@ -163,8 +163,8 @@ export function createAppIconSvg(accent: string, style = 'accent-background', fo
     <rect x="72" y="72" width="880" height="880" rx="188" fill="none" stroke="url(#rim)" stroke-width="14" opacity="0.65" filter="url(#soft-rim)"/>
     <rect x="66" y="66" width="892" height="892" rx="194" fill="none" stroke="url(#rim)" stroke-width="3" opacity="0.55"/>
     <g transform="translate(512 512) scale(0.9) translate(-512 -512)">
-    <svg x="100" y="166" width="824" height="692" viewBox="0 0 12.21 10.26">
-      <path fill="${inverted ? color : foreground === 'white' ? '#FFFFFF' : '#101010'}" d="${dragonPath}"/>
+    <svg x="230" y="177" width="573" height="670" viewBox="0 0 1551 1814">
+      <path fill="${inverted ? color : foreground === 'white' ? '#FFFFFF' : '#101010'}" d="${logoPath}"/>
     </svg>
     </g>
     </g>

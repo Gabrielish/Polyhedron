@@ -49,18 +49,18 @@ function fillDailyGaps(
 }
 
 const CHART_TOOLTIP_STYLE = {
-  backgroundColor: 'var(--app-panel-bg, #101010)',
-  border: '1px solid var(--app-panel-border, #292929)',
-  borderRadius: 8,
+  backgroundColor: 'var(--poly-surface, #16161b)',
+  border: '1px solid var(--poly-border-strong, #27272e)',
+  borderRadius: 12,
   fontSize: 12,
-  color: '#d4d4d8'
+  color: 'var(--poly-fg, #f1f1f1)'
 }
 
 function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="bg-[#141416] border border-neutral-800/80 rounded-xl overflow-hidden">
-      <div className="px-6 py-4 border-b border-neutral-800/50">
-        <h3 className="text-sm font-medium text-neutral-200">{title}</h3>
+    <div className="overflow-hidden rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+      <div className="border-b border-[var(--poly-border,#15151a)] px-4 py-3">
+        <h3 className="text-[13px] font-medium text-[var(--poly-fg,#f1f1f1)]">{title}</h3>
       </div>
       <div className="p-4">{children}</div>
     </div>
@@ -95,8 +95,8 @@ export function MetricsCharts({
 
   if (!hasData) {
     return (
-      <div className="bg-[#141416] border border-neutral-800/80 rounded-xl p-12 text-center">
-        <p className="text-sm text-neutral-500">{t('runs.empty')}</p>
+      <div className="rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)] p-10 text-center">
+        <p className="text-[13px] text-[#83858f]">{t('runs.empty')}</p>
       </div>
     )
   }
@@ -119,10 +119,10 @@ export function MetricsCharts({
             <Line
               type="monotone"
               dataKey="chars"
-              stroke="#f59e0b"
+              stroke="var(--poly-accent, #2F71E3)"
               strokeWidth={2}
               dot={false}
-              activeDot={{ r: 4, fill: '#f59e0b' }}
+              activeDot={{ r: 4, fill: 'var(--poly-accent, #2F71E3)' }}
             />
           </LineChart>
         </ResponsiveContainer>
@@ -178,7 +178,7 @@ export function MetricsCharts({
                 tickFormatter={(v: string | null) => v ?? '(unknown)'}
               />
               <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ fill: '#181818' }} />
-              <Bar dataKey="entries" fill="#f59e0b" radius={[0, 4, 4, 0]} />
+              <Bar dataKey="entries" fill="var(--poly-accent, #2F71E3)" radius={[0, 6, 6, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>

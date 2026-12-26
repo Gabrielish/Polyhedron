@@ -8,13 +8,17 @@ interface LanguageSelectProps {
   onChange: (code: string) => void
   label?: string
   className?: string
+  triggerClassName?: string
+  menuClassName?: string
 }
 
 export function LanguageSelect({
   value,
   onChange,
   label,
-  className
+  className,
+  triggerClassName,
+  menuClassName
 }: LanguageSelectProps): React.JSX.Element {
   const [languages, setLanguages] = useState<Language[]>([])
   const { t } = useAppTranslation('common')
@@ -29,6 +33,8 @@ export function LanguageSelect({
       onChange={onChange}
       label={label}
       className={className}
+      triggerClassName={triggerClassName}
+      menuClassName={menuClassName}
       placeholder={t('placeholders.select')}
       searchable
       searchPlaceholder={t('placeholders.searchLanguage')}

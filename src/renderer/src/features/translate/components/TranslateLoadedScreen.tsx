@@ -13,21 +13,20 @@ import { useAISettings } from '@/hooks/useAISettings'
 import { useConfig } from '@/hooks/useConfig'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
 import type { Language } from '@/types'
+import { useTheme } from '@/context/ThemeContext'
 import {
   getTermGlossaryStorageKey,
   loadTermGlossary,
-  saveTermGlossary,
+  TERM_GLOSSARY_CHANGED_EVENT,
   type TermGlossaryEntry
 } from '@/utils/termGlossary'
 import { useBatchTranslation } from '../hooks/useBatchTranslation'
-import { DatabaseSaveError, saveTranslations } from '../utils/saveTranslations'
+import { DatabaseSaveError } from '../utils/saveTranslations'
 import { useLoadedEditorShortcuts } from '../hooks/useLoadedEditorShortcuts'
 import { useTranslationExport } from '../hooks/useTranslationExport'
 import type { TranslationSession } from '../types'
-import { CreatureGuideModal } from './CreatureGuideModal'
 import { EditorHeader } from './EditorHeader'
 import { PackageExportModal } from './PackageExportModal'
-import { TermGlossaryModal } from './TermGlossaryModal'
 
 interface TranslateLoadedScreenProps {
   session: TranslationSession
@@ -35,13 +34,11 @@ interface TranslateLoadedScreenProps {
 
 export function TranslateLoadedScreen({ session }: TranslateLoadedScreenProps): React.JSX.Element {
   const { t } = useAppTranslation('translate')
-  const [viewMode, setViewMode] = useState<'side' | 'stacked'>('side')
+  const { translateLayout } = useTheme()
   const [isCompactViewport, setIsCompactViewport] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 899px)').matches
   )
   const [languages, setLanguages] = useState<Language[]>([])
-  const [termGlossaryOpen, setTermGlossaryOpen] = useState(false)
-  const [creatureGuideOpen, setCreatureGuideOpen] = useState(false)
   const termGlossaryProjectKey =
     session.storedPath ?? session.inputPath ?? session.modName ?? 'current'
   const termGlossaryKey = getTermGlossaryStorageKey(
@@ -78,12 +75,19 @@ export function TranslateLoadedScreen({ session }: TranslateLoadedScreenProps): 
   }, [])
 
   useEffect(() => {
-    try {
-      saveTermGlossary(termGlossaryKey, termGlossary)
-    } catch {
-      // Glossary remains available for the current session if storage is unavailable.
+    setTermGlossary(loadTermGlossary(termGlossaryKey))
+  }, [termGlossaryKey])
+
+  useEffect(() => {
+    const sync = (event: Event) => {
+      const detail = (event as CustomEvent<{ key?: string }>).detail
+      if (!detail?.key || detail.key === termGlossaryKey) {
+        setTermGlossary(loadTermGlossary(termGlossaryKey))
+      }
     }
-  }, [termGlossary, termGlossaryKey])
+    window.addEventListener(TERM_GLOSSARY_CHANGED_EVENT, sync)
+    return () => window.removeEventListener(TERM_GLOSSARY_CHANGED_EVENT, sync)
+  }, [termGlossaryKey])
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(max-width: 899px)')
@@ -105,9 +109,7 @@ export function TranslateLoadedScreen({ session }: TranslateLoadedScreenProps): 
     saveInProgress.current = true
     setIsSaving(true)
     try {
-      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()))
-      const latest = sessionRef.current
-      const count = await saveTranslations(latest)
+      const count = await sessionRef.current.saveNow()
       toast.success(t(count > 0 ? 'translate.sessionAndDatabaseSaved' : 'translate.sessionSaved', { ns: 'toasts' }))
     } catch (error) {
       toast.error(error instanceof DatabaseSaveError
@@ -150,7 +152,6 @@ export function TranslateLoadedScreen({ session }: TranslateLoadedScreenProps): 
       <EditorHeader
         session={session}
         fileName={fileName}
-        viewMode={isCompactViewport ? 'stacked' : viewMode}
         isSaving={isSaving}
         translatedCount={translatedCount}
         total={total}
@@ -158,9 +159,7 @@ export function TranslateLoadedScreen({ session }: TranslateLoadedScreenProps): 
         verifiedCount={verifiedCount}
         batchCompleted={batch.batchCompleted}
         batchTotal={batch.batchTotal}
-        onViewModeChange={setViewMode}
         onSave={handleSaveSession}
-        onOpenTermGlossary={() => setTermGlossaryOpen(true)}
       />
 
       <div className="flex-1 min-h-0">
@@ -170,7 +169,7 @@ export function TranslateLoadedScreen({ session }: TranslateLoadedScreenProps): 
           onEntryChange={session.updateEntry}
           onEntryManualEdit={handleEntryManualEdit}
           termGlossary={termGlossary}
-          viewMode={isCompactViewport ? 'stacked' : viewMode}
+          viewMode={isCompactViewport ? 'stacked' : translateLayout}
           selectionActions={({
             currentFilterWarningCount,
             currentFilterWarningCategory,
@@ -232,48 +231,6 @@ export function TranslateLoadedScreen({ session }: TranslateLoadedScreenProps): 
             : undefined
         }
         onClose={batch.dismissQuotaExceeded}
-      />
-
-      <TermGlossaryModal
-        open={termGlossaryOpen}
-        sourceLang={session.sourceLang}
-        targetLang={session.targetLang}
-        entries={termGlossary}
-        onChange={setTermGlossary}
-        onOpenCreatureGuide={() => {
-          setTermGlossaryOpen(false)
-          setCreatureGuideOpen(true)
-        }}
-        onClose={() => setTermGlossaryOpen(false)}
-      />
-
-      <CreatureGuideModal
-        open={creatureGuideOpen}
-        targetLang={session.targetLang}
-        termGlossary={termGlossary}
-        onSaveToGlossary={(entry, translation) => {
-          setTermGlossary((current) => {
-            const existing = current.find(
-              (item) =>
-                item.source.trim().toLocaleLowerCase() === entry.name.trim().toLocaleLowerCase()
-            )
-            if (existing) {
-              return current.map((item) =>
-                item.id === existing.id ? { ...item, translation } : item
-              )
-            }
-            return [
-              ...current,
-              {
-                id: `creature-${entry.id}`,
-                source: entry.name,
-                translation
-              }
-            ]
-          })
-          toast.success(`${entry.name} saved to Term Glossary`)
-        }}
-        onClose={() => setCreatureGuideOpen(false)}
       />
     </div>
   )

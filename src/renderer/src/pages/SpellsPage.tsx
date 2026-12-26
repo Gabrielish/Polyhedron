@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Check,
   ChevronDown,
   ChevronsDownUp,
   ChevronsUpDown,
@@ -15,6 +16,7 @@ import {
   LayoutGrid,
   List,
   Lightbulb,
+  Loader2,
   Pencil,
   Search,
   Sparkles,
@@ -41,6 +43,8 @@ import {
 } from '@/hooks/useSpellsViewMemory'
 import { DeferredSpellCard } from '@/components/shared/DeferredSpellCard'
 import { NotesButton } from '@/components/shared/NotesButton'
+import { AppTooltip } from '@/components/shared/AppTooltip'
+import { SeasonalSearchFrost } from '@/components/shared/SeasonalSearchFrost'
 import { createSourceResolver } from '@/utils/sourceResolver'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
@@ -49,18 +53,16 @@ import { useTranslationSession, type ReviewStatus } from '@/context/TranslationS
 import { normalizeSearchText } from '@/utils/search'
 import { getReferenceCatalog } from '@/data/gameReference'
 import { HighlightedTextarea } from '@/components/shared/HighlightedTextarea'
+import { SessionProgressPill } from '@/features/translate/components/TranslationStats'
 import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/ThemedSelect'
 import { StyledWebview } from '@/components/shared/StyledWebview'
 import { renderSource as renderSourceBase } from '@/utils/renderSource'
-import { SessionSaveButton } from '@/features/translate/components/SessionSaveButton'
-import { TermGlossaryModal } from '@/features/translate/components/TermGlossaryModal'
 import {
   getTermGlossaryStorageKey,
   loadTermGlossary,
-  saveTermGlossary,
+  TERM_GLOSSARY_CHANGED_EVENT,
   type TermGlossaryEntry
 } from '@/utils/termGlossary'
-import { btnGhostIcon } from '@/features/translate/components/styles'
 
 type GameEntry = ReturnType<typeof getReferenceCatalog>[number]
 type DisplayEntry = GameEntry & { displayKind?: EntryKind; wikiUrl?: string }
@@ -110,29 +112,29 @@ const reviewStatusOptions: Array<{
     value: 'untranslated',
     title: 'Untranslated',
     icon: CircleDashed,
-    active: 'border-neutral-400/60 bg-neutral-500/15 text-neutral-200',
-    idle: 'border-neutral-500/30 text-neutral-400/70 hover:bg-neutral-500/10'
+    active: 'bg-white/[0.11] text-neutral-100',
+    idle: 'text-[#62646f] hover:bg-white/[0.06] hover:text-neutral-200'
   },
   {
     value: 'not-verified',
     title: 'Not verified',
     icon: CircleX,
-    active: 'border-red-400/60 bg-red-500/15 text-red-300',
-    idle: 'border-red-500/25 text-red-400/70 hover:bg-red-500/10'
+    active: 'bg-red-500/18 text-red-400',
+    idle: 'text-[#62646f] hover:bg-red-500/10 hover:text-red-400'
   },
   {
     value: 'needs-review',
     title: 'Needs review',
     icon: CircleAlert,
-    active: 'border-yellow-400/60 bg-yellow-500/15 text-yellow-300',
-    idle: 'border-yellow-500/25 text-yellow-400/70 hover:bg-yellow-500/10'
+    active: 'bg-yellow-500/18 text-yellow-300',
+    idle: 'text-[#62646f] hover:bg-yellow-500/10 hover:text-yellow-300'
   },
   {
     value: 'verified',
     title: 'Verified',
     icon: CircleCheck,
-    active: 'border-emerald-400/60 bg-emerald-500/15 text-emerald-300',
-    idle: 'border-emerald-500/25 text-emerald-400/70 hover:bg-emerald-500/10'
+    active: 'bg-emerald-500/18 text-emerald-400',
+    idle: 'text-[#62646f] hover:bg-emerald-500/10 hover:text-emerald-400'
   }
 ]
 
@@ -210,7 +212,7 @@ function SpellTooltipButton({
             ref={popup}
             id={tooltipId}
             role="tooltip"
-            className="pointer-events-none fixed z-[10000] w-max max-w-56 rounded-md border border-neutral-700 bg-[#131518] px-2 py-1.5 text-[10px] font-medium leading-tight text-neutral-200 shadow-2xl"
+            className="pointer-events-none fixed z-[10000] w-max max-w-56 whitespace-nowrap rounded-full border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface-elevated,#1a1a22)] px-2.5 py-1 text-[11px] font-medium leading-tight text-[var(--poly-fg,#f1f1f1)] shadow-[0_4px_12px_rgba(0,0,0,0.28)]"
             style={{
               top: position?.top ?? 0,
               left: position?.left ?? 0,
@@ -317,20 +319,21 @@ function SpellSearchInput({
   }, [onSearch, value])
 
   return (
-    <div className="relative flex h-8 w-[clamp(360px,38vw,560px)] min-w-45 max-w-full shrink-0 items-center gap-2 rounded-md border border-[#1f2329] bg-[#131518] px-3 transition-colors focus-within:border-neutral-600">
+    <div className="text-search-input-shell relative flex h-8 w-[clamp(300px,36vw,500px)] min-w-45 max-w-full shrink-0 items-center gap-2 overflow-visible rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-3 transition-colors focus-within:border-[var(--poly-border-strong,#3c3c48)]">
+      <SeasonalSearchFrost />
       <Search
-        size={14}
-        className={`shrink-0 transition-colors ${pending ? 'animate-pulse text-amber-300' : 'text-neutral-400'}`}
+        size={13.5}
+        className={`relative z-20 shrink-0 transition-colors ${pending ? 'animate-pulse text-[var(--poly-accent)]' : 'text-[#838592]'}`}
       />
       <ThemedSelect
         value={kind}
         onChange={onKindChange}
         options={kindOptions}
-        className="w-[7.5rem] shrink-0"
-        triggerClassName="h-6 border-0 bg-transparent px-1.5 text-[11px] shadow-none hover:border-transparent hover:bg-[#1c1f24]"
-        menuMinWidth={148}
+        className="relative z-20 w-[7.2rem] shrink-0"
+        triggerClassName="h-6 border-0 bg-transparent px-1.5 text-[11.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] shadow-none hover:border-transparent hover:bg-white/[0.06] hover:text-white"
+        menuMinWidth={156}
       />
-      <span className="h-4 w-px shrink-0 bg-[#1f2329]" />
+      <span className="relative z-20 h-4 w-px shrink-0 bg-[var(--poly-border,#22222a)]" />
       <input
         ref={inputRef}
         value={value}
@@ -338,8 +341,8 @@ function SpellSearchInput({
           setValue(event.target.value)
           setPending(true)
         }}
-        placeholder="Search spells, actions, abilities..."
-        className="spells-search-input min-w-0 flex-1 border-0 bg-transparent text-xs text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-0 focus:outline-none focus:ring-0"
+        placeholder="Search spells, actions, abilities…"
+        className="spells-search-input relative z-20 min-w-0 flex-1 border-0 bg-transparent text-xs font-medium text-[var(--poly-fg,#e8e9ef)] outline-none placeholder:text-[#656772] focus:border-0 focus:outline-none focus:ring-0"
       />
       {value && (
         <button
@@ -350,7 +353,7 @@ function SpellSearchInput({
             setPending(true)
           }}
           aria-label="Clear search"
-          className="relative z-10 shrink-0 cursor-pointer text-neutral-500 transition-colors hover:text-neutral-200"
+          className="relative z-20 shrink-0 cursor-pointer text-[#7c7e8a] transition-colors hover:text-white"
         >
           <X size={13} />
         </button>
@@ -489,14 +492,13 @@ export function SpellsPage(): React.JSX.Element {
   if (session.phase !== 'loaded') {
     return (
       <div className="flex h-full items-center justify-center p-8 text-center">
-        <div className="rounded-xl border border-[#1f2329] bg-[#131518] p-8">
+        <div className="rounded-2xl border border-[var(--poly-border,#1e1e26)] bg-[var(--poly-surface,#111115)] px-8 py-7">
           <WandSparkles
-            className="mx-auto mb-3"
-            style={{ color: 'var(--poly-accent)' }}
-            size={28}
+            className="mx-auto mb-3 text-[var(--poly-muted,#83858f)]"
+            size={24}
           />
-          <h1 className="mb-2 text-lg font-semibold text-neutral-100">Spells</h1>
-          <p className="text-sm text-neutral-500">Load a localization XML in Translate first.</p>
+          <h1 className="mb-1.5 text-[15px] font-semibold text-[var(--poly-fg,#f1f1f1)]">Spells</h1>
+          <p className="text-[13px] text-[var(--poly-muted,#83858f)]">Load a localization XML in Translate first.</p>
         </div>
       </div>
     )
@@ -608,7 +610,6 @@ function LoadedSpellsPage({
     Record<string, { one: string; two: string }>
   >({})
   const [spellSuggestionsLoading, setSpellSuggestionsLoading] = useState(false)
-  const [termGlossaryOpen, setTermGlossaryOpen] = useState(false)
   const termGlossaryProjectKey =
     session.storedPath ?? session.inputPath ?? session.modName ?? 'current'
   const termGlossaryKey = getTermGlossaryStorageKey(
@@ -625,15 +626,19 @@ function LoadedSpellsPage({
   )
 
   useEffect(() => {
-    try {
-      saveTermGlossary(termGlossaryKey, termGlossary)
-    } catch {
-      // The glossary remains available for the current session if storage is unavailable.
+    setTermGlossary(loadTermGlossary(termGlossaryKey))
+    const handleSync = () => setTermGlossary(loadTermGlossary(termGlossaryKey))
+    window.addEventListener(TERM_GLOSSARY_CHANGED_EVENT, handleSync)
+    window.addEventListener('storage', handleSync)
+    return () => {
+      window.removeEventListener(TERM_GLOSSARY_CHANGED_EVENT, handleSync)
+      window.removeEventListener('storage', handleSync)
     }
-  }, [termGlossary, termGlossaryKey])
+  }, [termGlossaryKey])
 
   useEffect(() => {
     const handleFindShortcut = (event: KeyboardEvent) => {
+      if (!window.location.hash.startsWith('#/spells')) return
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'f') return
       event.preventDefault()
       searchInputRef.current?.focus()
@@ -655,6 +660,7 @@ function LoadedSpellsPage({
   useEffect(() => {
     if (!selectedSpellKey) return
     const handleEscape = (event: KeyboardEvent) => {
+      if (!window.location.hash.startsWith('#/spells')) return
       if (event.key === 'Escape') setSelectedSpellKey(null)
     }
     window.addEventListener('keydown', handleEscape)
@@ -1167,35 +1173,43 @@ function LoadedSpellsPage({
           role="region"
           key={spellKey}
           aria-label={`${spell.name} translation editor`}
-          className="spells-edit-panel relative flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-neutral-800/80 bg-[#141416]"
+          className="spells-edit-panel relative flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--poly-border-strong,#262630)] bg-[var(--poly-surface,#101014)]"
         >
-          <div className="flex flex-wrap items-center gap-3 border-b border-neutral-800/50 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3 border-b border-[var(--poly-border,#1c1c23)] px-4 py-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-black/25">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--poly-border,#24242c)] bg-[var(--poly-surface-deep,#0a0a0d)]">
                 <WikiIcon
                   name={spell.name}
                   localIcon={icon}
                   className="h-full w-full object-contain"
                 />
               </div>
-              <h2 className="truncate text-base font-semibold text-neutral-100">{spell.name}</h2>
+              <h2 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[var(--poly-fg,#f1f1f1)]">{spell.name}</h2>
             </div>
-            <div className="ml-auto flex flex-wrap items-center gap-2">
+            <div className="ml-auto flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 aria-pressed={showSpellWiki}
                 onClick={() => setShowSpellWiki((current) => !current)}
-                className="inline-flex items-center gap-1 rounded-lg border border-neutral-700 px-2 py-1.5 text-xs text-neutral-300"
+                className={`translate-batch-pill inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[11.5px] font-medium transition-colors ${
+                  showSpellWiki
+                    ? 'border-[var(--poly-border-strong,#353542)] bg-[var(--poly-surface-elevated,#23232c)] text-white'
+                    : 'border-[var(--poly-border,#222229)] bg-[var(--poly-surface-deep,#0c0c10)] text-[#9a9ca8] hover:border-[var(--poly-border-strong,#343440)] hover:text-white'
+                }`}
               >
-                <BookText size={13} />
+                <BookText size={12.5} />
                 {showSpellWiki ? 'Editor' : 'Wiki'}
               </button>
               <button
                 type="button"
                 onClick={() => setShowSpellUid((current) => !current)}
-                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs transition-colors ${showSpellUid ? 'border-red-400/50 bg-red-500/10 text-red-200' : 'border-[#2a2f37] text-neutral-400 hover:text-neutral-100'}`}
+                className={`translate-batch-pill inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[11.5px] font-medium transition-colors ${
+                  showSpellUid
+                    ? 'border-[var(--poly-border-strong,#353542)] bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
+                    : 'border-[var(--poly-border,#222229)] bg-[var(--poly-surface-deep,#0c0c10)] text-[#9a9ca8] hover:border-[var(--poly-border-strong,#343440)] hover:text-white'
+                }`}
               >
-                <Hash size={13} /> UID
+                <Hash size={12.5} /> UID
               </button>
               <button
                 type="button"
@@ -1203,9 +1217,13 @@ function LoadedSpellsPage({
                   setShowSpellSuggestions((current) => !current)
                   loadSpellSuggestions()
                 }}
-                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs transition-colors ${showSpellSuggestions ? 'border-red-400/50 bg-red-500/10 text-red-200' : 'border-[#2a2f37] text-neutral-400 hover:text-neutral-100'}`}
+                className={`translate-batch-pill inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[11.5px] font-medium transition-colors ${
+                  showSpellSuggestions
+                    ? 'border-[var(--poly-border-strong,#353542)] bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
+                    : 'border-[var(--poly-border,#222229)] bg-[var(--poly-surface-deep,#0c0c10)] text-[#9a9ca8] hover:border-[var(--poly-border-strong,#343440)] hover:text-white'
+                }`}
               >
-                <Lightbulb size={13} />
+                <Lightbulb size={12.5} />
                 {spellSuggestionsLoading ? 'Loading…' : 'Suggestions'}
               </button>
 
@@ -1214,9 +1232,9 @@ function LoadedSpellsPage({
                 title="Close (Esc)"
                 aria-label="Close spell editor"
                 onClick={() => setSelectedSpellKey(null)}
-                className="cursor-pointer rounded-lg border border-[#34343e] p-2 text-neutral-400 transition hover:text-white"
+                className="translate-row-ghost-btn flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#8b8d98] transition-colors hover:bg-[var(--poly-surface-elevated,#23232c)] hover:text-white"
               >
-                <X size={18} />
+                <X size={16} />
               </button>
             </div>
           </div>
@@ -1258,12 +1276,12 @@ function LoadedSpellsPage({
                     </span>
                     <input
                       defaultValue={translatedName}
-                      placeholder="Translation..."
+                      placeholder="Translation…"
                       disabled={!nameEntry}
                       onBlur={(event) =>
                         nameEntry && session.updateEntry(nameEntry.rowId, event.target.value)
                       }
-                      className="block w-full rounded-lg border border-[#2a2f37] bg-[#0c0d0f] px-3 py-2 text-sm text-neutral-200 outline-none focus:border-red-400/60 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="block w-full rounded-xl border border-[var(--poly-border,#222229)] bg-[var(--poly-bg,#0b0b0f)] px-3 py-2 text-[13px] text-[var(--poly-fg,#e8e9ef)] outline-none transition-colors placeholder:text-[#656772] focus:border-[var(--poly-border-strong,#3d3d4a)] disabled:cursor-not-allowed disabled:opacity-50"
                     />
                     {showSpellSuggestions && nameEntry?.uid && spellSuggestions[nameEntry.uid] && (
                       <div className="space-y-0.5 text-xs leading-5 text-neutral-500">
@@ -1299,15 +1317,16 @@ function LoadedSpellsPage({
                     <HighlightedTextarea
                       value={translatedDescription}
                       disableOverlay
-                      placeholder="Translation..."
+                      focusRing={false}
+                      placeholder="Translation…"
                       onBlur={(event) =>
                         descriptionEntry &&
                         session.updateEntry(descriptionEntry.rowId, event.target.value)
                       }
                       rows={1}
                       autoGrow
-                      containerClassName="spells-edit-translation border-[#2a2f37] bg-[#0c0d0f]"
-                      className="text-sm leading-5"
+                      containerClassName="spells-edit-translation rounded-xl border-[var(--poly-border,#222229)] bg-[var(--poly-bg,#0b0b0f)] transition-colors focus-within:border-[var(--poly-border-strong,#3d3d4a)]"
+                      className="px-3 py-2 text-[13px] leading-[1.6]"
                     />
                     {showSpellSuggestions &&
                       descriptionEntry?.uid &&
@@ -1584,12 +1603,11 @@ function LoadedSpellsPage({
       )
     return (
       <article
-        style={isTranslated ? { borderColor: '#34d399' } : undefined}
-        className={`spell-card group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-neutral-800/80 bg-[#141416] p-3 transition-colors ${isTranslated ? 'spell-card-complete' : ''}`}
+        className={`spell-card group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface,#101014)] p-3.5 transition-colors hover:border-[var(--poly-border-strong,#2b2b34)] ${isTranslated ? 'spell-card-complete' : ''}`}
       >
         <div className="flex min-w-0 gap-3">
           <div className="shrink-0">
-            <div className="spell-icon-frame relative h-14 w-14 overflow-hidden rounded-lg border border-amber-500/25 bg-[#0c0d0f]">
+            <div className="spell-icon-frame relative h-14 w-14 overflow-hidden rounded-xl border border-[var(--poly-border,#24242c)] bg-[var(--poly-surface-deep,#0a0a0d)]">
               <WikiIcon
                 name={spell.name}
                 localIcon={icon}
@@ -1597,9 +1615,9 @@ function LoadedSpellsPage({
               />
               {isTranslated && (
                 <CircleCheck
-                  size={16}
-                  strokeWidth={2.5}
-                  className="absolute left-1 top-1 z-10 rounded-full bg-[#10151a] text-emerald-400 drop-shadow-[0_0_4px_rgba(52,211,153,0.65)]"
+                  size={15}
+                  strokeWidth={2.4}
+                  className="absolute left-1 top-1 z-10 rounded-full bg-[var(--poly-bg,#09090c)] text-emerald-400"
                   aria-label="Complete"
                 />
               )}
@@ -1608,36 +1626,36 @@ function LoadedSpellsPage({
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <h3 className="break-words text-sm font-semibold text-neutral-100 [overflow-wrap:anywhere]">
+                <h3 className="break-words text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)] [overflow-wrap:anywhere]">
                   {renderSource(nameEntry?.source ?? spell.name)}
                 </h3>
                 {editingSpell === spellKey && nameEntry ? (
                   <input
                     defaultValue={translatedName}
-                    placeholder="Translation..."
+                    placeholder="Translation…"
                     onBlur={(event) => session.updateEntry(nameEntry.rowId, event.target.value)}
-                    className="mt-1 block w-full rounded border border-amber-500/25 bg-[#0c0d0f] px-2 py-1 text-xs font-normal text-amber-200 outline-none focus:border-amber-500/60"
+                    className="mt-1 block w-full rounded-lg border border-[var(--poly-border,#222229)] bg-[var(--poly-bg,#0b0b0f)] px-2 py-1 text-xs font-normal text-[var(--poly-fg)] outline-none focus:border-[var(--poly-border-strong)]"
                   />
                 ) : translatedName ? (
-                  <div className="mt-0.5 flex items-center gap-1 text-xs font-normal text-neutral-300">
-                    <CornerDownRight size={12} className="shrink-0 opacity-70" />
+                  <div className="mt-0.5 flex items-center gap-1 text-[12px] font-normal text-[#b5b7c2]">
+                    <CornerDownRight size={11.5} className="shrink-0 opacity-60" />
                     <span className="break-words [overflow-wrap:anywhere]">{translatedName}</span>
                   </div>
                 ) : null}
               </div>
-              <div className="flex max-w-full shrink-0 items-start gap-1">
+              <div className="flex max-w-full shrink-0 items-center gap-0.5">
                 <SpellTooltipButton
                   tooltip={matches ? `${matches} matches` : 'Not linked'}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#2a2f37] text-neutral-500 hover:border-red-400/45 hover:text-neutral-200"
+                  className="translate-row-ghost-btn inline-flex h-[26px] min-w-[26px] cursor-pointer items-center justify-center rounded-lg px-1.5 text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
                 >
-                  <span className="font-mono text-[10px] font-semibold">{matches}</span>
+                  <span className="font-mono text-[10.5px] font-medium tabular-nums">{matches}</span>
                 </SpellTooltipButton>
                 <SpellTooltipButton
                   tooltip="Open in Game Data"
                   onClick={() => navigate(`/game-data?spell=${encodeURIComponent(spell.name)}`)}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#2a2f37] text-neutral-400 hover:border-red-400/45 hover:text-neutral-200"
+                  className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
                 >
-                  <ArrowRight size={12} className="shrink-0" />
+                  <ArrowRight size={13} strokeWidth={1.75} className="shrink-0" />
                 </SpellTooltipButton>
                 <SpellTooltipButton
                   tooltip="Edit spell"
@@ -1646,29 +1664,30 @@ function LoadedSpellsPage({
                     setShowSpellWiki(false)
                     setSelectedSpellKey(spellKey)
                   }}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#2a2f37] text-neutral-400 transition-colors hover:border-red-400/45 hover:text-neutral-200"
+                  className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
                 >
-                  <Pencil size={12} />
+                  <Pencil size={12.5} strokeWidth={1.75} />
                 </SpellTooltipButton>
               </div>
             </div>
-            <p className="mt-1 break-words text-xs leading-4 text-neutral-400 [overflow-wrap:anywhere]">
+            <p className="mt-1.5 break-words text-[12px] leading-[1.55] text-[#8b8d98] [overflow-wrap:anywhere]">
               {renderSource(displayDescription || 'No English description available.')}
             </p>
             {editingSpell === spellKey && descriptionEntry ? (
               <HighlightedTextarea
                 value={translatedDescription}
                 disableOverlay
-                placeholder="Translation..."
+                focusRing={false}
+                placeholder="Translation…"
                 onBlur={(event) => session.updateEntry(descriptionEntry.rowId, event.target.value)}
                 rows={3}
                 autoGrow
-                containerClassName="mt-1 border-[#2a2f37] bg-[#0c0d0f] spells-edit-translation"
+                containerClassName="mt-1.5 rounded-xl border-[var(--poly-border,#222229)] bg-[var(--poly-bg,#0b0b0f)] spells-edit-translation"
                 className="text-xs leading-4"
               />
             ) : translatedDescription ? (
-              <div className="mt-1 flex items-start gap-1 text-xs leading-4 text-neutral-300/90">
-                <CornerDownRight size={12} className="mt-0.5 shrink-0 opacity-70" />
+              <div className="mt-1.5 flex items-start gap-1 text-[12px] leading-[1.55] text-[#c7c9d4]">
+                <CornerDownRight size={11.5} className="mt-0.5 shrink-0 opacity-60" />
                 <span className="break-words [overflow-wrap:anywhere]">
                   {renderSourceBase(translatedDescription)}
                 </span>
@@ -1864,23 +1883,26 @@ function LoadedSpellsPage({
             )}
           </div>
         )}
-        <div className="mt-auto flex flex-wrap items-center gap-1 border-t border-[#1f2329] pt-3">
-          {[...reviewStatusOptions].map((option) => {
-            const Icon = option.icon
-            return (
-              <SpellTooltipButton
-                key={option.value}
-                tooltip={option.title}
-                onClick={() => setStatus(option.value)}
-                className={`inline-flex h-6 w-6 items-center justify-center rounded border transition-colors ${currentStatus === option.value ? option.active : option.idle}`}
-              >
-                <Icon size={13} />
-              </SpellTooltipButton>
-            )
-          })}
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--poly-border,#1c1c23)] pt-3">
+          <div className="inline-flex h-[26px] items-center gap-0.5 rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-surface-deep,#0c0c10)] p-0.5">
+            {[...reviewStatusOptions].map((option) => {
+              const Icon = option.icon
+              const isActive = currentStatus === option.value
+              return (
+                <SpellTooltipButton
+                  key={option.value}
+                  tooltip={option.title}
+                  onClick={() => setStatus(option.value)}
+                  className={`translate-status-btn inline-flex h-[22px] w-[22px] cursor-pointer items-center justify-center rounded-full border-0 transition-colors ${isActive ? option.active : option.idle}`}
+                >
+                  <Icon size={13} strokeWidth={isActive ? 2.1 : 1.75} />
+                </SpellTooltipButton>
+              )
+            })}
+          </div>
           <div className="ml-auto inline-flex max-w-full items-center gap-1.5">
             <NotesButton scope="spells" entryKey={spellKey} entryLabel={spell.name} />
-            <span className="inline-flex items-center gap-1 rounded border border-amber-500/25 bg-amber-500/8 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--poly-border,#24242c)] bg-[var(--poly-surface-deep,#0c0c10)] px-2.5 py-0.5 text-[10.5px] font-medium text-[#a3a5b2]">
               <EntryIcon entry={spell} />
               <span className="whitespace-nowrap">{entryLabel(spell)}</span>
             </span>
@@ -1890,105 +1912,56 @@ function LoadedSpellsPage({
     )
   }
 
+  const saving = session.autoSaveStatus === 'saving'
+  const pendingSave = !saving && session.autoSaveStatus === 'pending'
+
   return (
     <>
-      <TermGlossaryModal
-        open={termGlossaryOpen}
-        sourceLang={session.sourceLang}
-        targetLang={session.targetLang}
-        entries={termGlossary}
-        onChange={setTermGlossary}
-        onClose={() => setTermGlossaryOpen(false)}
-      />
-      <div className="spells-page flex h-full min-h-0 flex-col bg-[#0c0d0f] text-neutral-200">
-        <header className="app-page-header flex shrink-0 flex-wrap items-center gap-3 border-b border-[#1f2329] bg-[#0f1114] px-6 py-5">
-          <WandSparkles size={20} style={{ color: 'var(--poly-accent)' }} />
-          <div>
-            <h1 className="text-base font-semibold text-neutral-100">Spells</h1>
-            <p className="text-xs text-neutral-500">
-              Game Data abilities + BG3 Wiki conditions · {referenceCatalog.length} entries
-            </p>
-          </div>
-          <div className="ml-auto flex shrink-0 items-center gap-1.5">
-            <div className="flex items-center gap-0.5 rounded-md border border-[#1f2329] bg-[#131518] p-0.75">
+      <div className="spells-page flex h-full min-h-0 flex-col bg-[var(--poly-bg,#070709)] text-[var(--poly-fg,#e8e9ef)]">
+        <header className="app-page-header spells-toolbar shrink-0 border-b border-[var(--poly-border,#1b1b22)] bg-[var(--poly-surface-deep,#0a0a0d)] px-5 py-2.5 select-none">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <SpellSearchInput
+              inputRef={searchInputRef}
+              initialValue={query}
+              onSearch={setQuery}
+              kind={kind}
+              onKindChange={(value) => setKind(value as 'all' | EntryKind)}
+              kindOptions={kindTabs.map(({ value, label }) => ({ value, label }))}
+            />
+            <AppTooltip
+              label={collapsedGroups.size || collapsedLevels.size ? 'Expand all' : 'Collapse all'}
+              placement="bottom"
+              focusable={false}
+            >
               <button
                 type="button"
-                onClick={() => setView('cards')}
-                aria-label="Cards view"
-                aria-pressed={view === 'cards'}
-                title="Cards view"
-                className={`flex h-5.5 w-6.5 cursor-pointer items-center justify-center rounded border-0 transition-all ${view === 'cards' ? 'bg-[#1f2329] text-neutral-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]' : 'bg-transparent text-neutral-500 hover:text-neutral-200'}`}
+                aria-label={
+                  collapsedGroups.size || collapsedLevels.size ? 'Expand all' : 'Collapse all'
+                }
+                onClick={() => {
+                  const collapse = collapsedGroups.size === 0 && collapsedLevels.size === 0
+                  setCollapsedGroups(collapse ? new Set(grouped.map(([group]) => group)) : new Set())
+                  setCollapsedLevels(
+                    collapse
+                      ? new Set(
+                          grouped
+                            .filter(([group]) => group === 'spell')
+                            .flatMap(([, entries]) =>
+                              entries.map((entry) => `spell:${entry.level || 'other'}`)
+                            )
+                        )
+                      : new Set()
+                  )
+                }}
+                className="translate-batch-pill inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] text-[#838592] transition-colors hover:border-[var(--poly-border-strong,#32323b)] hover:bg-[var(--poly-surface-elevated,#1d1d24)] hover:text-white"
               >
-                <LayoutGrid />
+                {collapsedGroups.size || collapsedLevels.size ? (
+                  <ChevronsUpDown size={14} strokeWidth={1.8} />
+                ) : (
+                  <ChevronsDownUp size={14} strokeWidth={1.8} />
+                )}
               </button>
-              <button
-                type="button"
-                onClick={() => setView('list')}
-                aria-label="List view"
-                aria-pressed={view === 'list'}
-                title="List view"
-                className={`flex h-5.5 w-6.5 cursor-pointer items-center justify-center rounded border-0 transition-all ${view === 'list' ? 'bg-[#1f2329] text-neutral-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]' : 'bg-transparent text-neutral-500 hover:text-neutral-200'}`}
-              >
-                <List />
-              </button>
-            </div>
-            <div className="mx-1 h-4.5 w-px shrink-0 bg-[#1f2329]" />
-            <button
-              type="button"
-              onClick={() => setTermGlossaryOpen(true)}
-              title="Term Glossary"
-              aria-label="Term Glossary"
-              className={btnGhostIcon}
-            >
-              <BookText />
-            </button>
-            <div className="mx-1 h-4.5 w-px shrink-0 bg-[#1f2329]" />
-            <SessionSaveButton session={session} className="accent-solid-button" />
-          </div>
-        </header>
-        <div className="spells-toolbar flex shrink-0 flex-wrap items-center gap-3 border-b border-[#1f2329] bg-[#0c0d0f] px-5 py-1">
-          <SpellSearchInput
-            inputRef={searchInputRef}
-            initialValue={query}
-            onSearch={setQuery}
-            kind={kind}
-            onKindChange={(value) => setKind(value as 'all' | EntryKind)}
-            kindOptions={kindTabs.map(({ value, label }) => ({ value, label }))}
-          />
-          <div className="inline-flex h-8 w-fit shrink-0 items-center rounded-md border border-[#1f2329] bg-[#131518] px-1.5">
-            <button
-              type="button"
-              aria-label={
-                collapsedGroups.size || collapsedLevels.size ? 'Expand all' : 'Collapse all'
-              }
-              onClick={() => {
-                const collapse = collapsedGroups.size === 0 && collapsedLevels.size === 0
-                setCollapsedGroups(collapse ? new Set(grouped.map(([group]) => group)) : new Set())
-                setCollapsedLevels(
-                  collapse
-                    ? new Set(
-                        grouped
-                          .filter(([group]) => group === 'spell')
-                          .flatMap(([, entries]) =>
-                            entries.map((entry) => `spell:${entry.level || 'other'}`)
-                          )
-                      )
-                    : new Set()
-                )
-              }}
-              className="spells-collapse-toggle group/spells-collapse relative z-30 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-neutral-500 transition-colors hover:z-50 hover:bg-transparent hover:text-amber-400 focus:z-50 focus:outline-none"
-            >
-              {collapsedGroups.size || collapsedLevels.size ? (
-                <ChevronsUpDown size={14} />
-              ) : (
-                <ChevronsDownUp size={14} />
-              )}
-              <span className="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] z-[100] w-max -translate-x-1/2 translate-y-[-2px] whitespace-nowrap rounded-md border border-neutral-700 bg-[#131518] px-2 py-1.5 text-[10px] font-medium leading-tight text-neutral-200 opacity-0 shadow-2xl transition-all duration-150 group-hover/spells-collapse:translate-y-0 group-hover/spells-collapse:opacity-100 group-focus-visible/spells-collapse:translate-y-0 group-focus-visible/spells-collapse:opacity-100">
-                {collapsedGroups.size || collapsedLevels.size ? 'Expand all' : 'Collapse all'}
-              </span>
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+            </AppTooltip>
             <ThemedSelect
               value={sort}
               onChange={(value) => setSort(value as 'alpha' | 'complete' | 'incomplete')}
@@ -1997,8 +1970,8 @@ function LoadedSpellsPage({
                 { value: 'complete', label: 'Completed first' },
                 { value: 'incomplete', label: 'Incomplete first' }
               ]}
-              className="w-40"
-              triggerClassName="h-8 rounded-md px-3 text-xs shadow-none"
+              className="w-40 shrink-0"
+              triggerClassName="!h-8 !rounded-full border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-3 text-[12px] font-medium text-[var(--poly-fg-soft,#d4d5df)] shadow-none hover:border-[var(--poly-border-strong,#32323b)] hover:text-white"
             />
             <ThemedSelect
               value={statusFilter}
@@ -2010,11 +1983,79 @@ function LoadedSpellsPage({
                 { value: 'needs-review', label: 'Needs review' },
                 { value: 'untranslated', label: 'Untranslated' }
               ]}
-              className="w-40"
-              triggerClassName="h-8 rounded-md px-3 text-xs shadow-none"
+              className="w-36 shrink-0"
+              triggerClassName="!h-8 !rounded-full border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-3 text-[12px] font-medium text-[var(--poly-fg-soft,#d4d5df)] shadow-none hover:border-[var(--poly-border-strong,#32323b)] hover:text-white"
             />
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              <div className="inline-flex h-8 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] p-0.5">
+                <AppTooltip label="Cards view" placement="bottom" focusable={false}>
+                  <button
+                    type="button"
+                    onClick={() => setView('cards')}
+                    aria-label="Cards view"
+                    aria-pressed={view === 'cards'}
+                    className={`translate-gender-btn flex h-6.5 w-7 cursor-pointer items-center justify-center rounded-full border-0 transition-colors ${
+                      view === 'cards'
+                        ? 'bg-[var(--poly-surface-elevated,#24242b)] text-white'
+                        : 'bg-transparent text-[#7c7e8a] hover:text-white'
+                    }`}
+                  >
+                    <LayoutGrid size={13.5} strokeWidth={1.85} />
+                  </button>
+                </AppTooltip>
+                <AppTooltip label="List view" placement="bottom" focusable={false}>
+                  <button
+                    type="button"
+                    onClick={() => setView('list')}
+                    aria-label="List view"
+                    aria-pressed={view === 'list'}
+                    className={`translate-gender-btn flex h-6.5 w-7 cursor-pointer items-center justify-center rounded-full border-0 transition-colors ${
+                      view === 'list'
+                        ? 'bg-[var(--poly-surface-elevated,#24242b)] text-white'
+                        : 'bg-transparent text-[#7c7e8a] hover:text-white'
+                    }`}
+                  >
+                    <List size={13.5} strokeWidth={1.85} />
+                  </button>
+                </AppTooltip>
+              </div>
+              <AppTooltip
+                label={saving ? 'Saving…' : pendingSave ? 'Unsaved · Save' : 'Save now'}
+                placement="bottom"
+                focusable={false}
+              >
+                <button
+                  type="button"
+                  onClick={() => void session.saveNow()}
+                  disabled={saving}
+                  className="translate-row-ghost-btn flex h-7.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium text-[#83858f] transition-colors hover:bg-[var(--poly-surface,#17171c)] hover:text-white disabled:cursor-wait"
+                >
+                  {saving ? (
+                    <>
+                      <Loader2 size={12} className="animate-spin text-[#bcbdc5]" />
+                      <span>Saving…</span>
+                    </>
+                  ) : pendingSave ? (
+                    <>
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ backgroundColor: 'var(--poly-accent, #2F71E3)' }}
+                      />
+                      <span>Saving…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check size={12} strokeWidth={2.2} className="text-emerald-400/85" />
+                      <span>Saved</span>
+                    </>
+                  )}
+                </button>
+              </AppTooltip>
+              <span className="h-4 w-px bg-[var(--poly-border,#22222a)]" aria-hidden="true" />
+              <SessionProgressPill />
+            </div>
           </div>
-        </div>
+        </header>
         <div
           className={`spells-workbench min-h-0 flex-1 ${selectedSpell ? 'spells-workbench-editing' : ''}`}
         >

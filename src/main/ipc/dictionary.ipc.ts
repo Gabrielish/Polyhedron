@@ -5,7 +5,7 @@ import type { RepositoryRegistry } from '../database/repositories/registry'
 import { runImport } from '../services/import.service'
 import { SimilarityIndex } from '../services/similarity.service'
 import { getDatabaseRevision } from '../database/connection'
-import { saveDictionaryEntries } from '../services/dictionary-save.service'
+import { flushDictionarySaves, saveDictionaryEntries } from '../services/dictionary-save.service'
 import { csvCell } from '../utils/csv'
 import { readImportCsv } from '../utils/dictionaryCsv'
 
@@ -94,7 +94,13 @@ export function registerDictionaryHandlers(repos: RepositoryRegistry): void {
   ipcMain.handle('dictionary:bulkUpsert', async (_event, entries: DictionaryMutationPayload[]) => {
     if (entries.length === 0) return { count: 0 }
     persistMod(repos, entries[0].modName)
-    await saveDictionaryEntries(entries.map(toRepoPayload))
+    const payload = entries.map(toRepoPayload)
+    if (payload.length <= 200) {
+      await flushDictionarySaves()
+      repos.dictionary.bulkUpsert(payload)
+    } else {
+      await saveDictionaryEntries(payload)
+    }
     return { count: entries.length }
   })
 

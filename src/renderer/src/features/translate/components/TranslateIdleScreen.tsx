@@ -1,82 +1,47 @@
-import { File, Loader2, SquarePen } from 'lucide-react'
-import { useEffect } from 'react'
-import { ThemedSelect } from '@/components/shared/ThemedSelect'
+import { FolderOpen, FolderPlus, Loader2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
+import logoSvg from '@/assets/polyhedron-logo.svg?raw'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
-import { cn } from '@/lib/utils'
-import { GAME_PROFILES } from '../gameProfiles'
-import { useTranslateSetup } from '../hooks/useTranslateSetup'
-import { useTranslationImport } from '../hooks/useTranslationImport'
+import type { ModInfo } from '@/types'
 import type { TranslationSession } from '../types'
-import { FileInputCard } from './FileInputCard'
-import { LanguagePicker } from './LanguagePicker'
-import { ModSelectionCard } from './ModSelectionCard'
-import { btnPrimary } from './styles'
-import { XmlSelectionModal } from './XmlSelectionModal'
 
 interface TranslateIdleScreenProps {
   session: TranslationSession
 }
 
-function SetupCard({
-  title,
-  headerAction,
-  children
-}: {
-  title: string
-  headerAction?: React.ReactNode
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <div className="overflow-hidden rounded-xl border border-neutral-800/80 bg-[#141416]">
-      <div className="flex items-center justify-between gap-4 border-b border-neutral-800/50 px-6 py-3">
-        <h2 className="text-sm font-medium text-neutral-200">{title}</h2>
-        {headerAction}
-      </div>
-      <div>{children}</div>
-    </div>
-  )
-}
+const LOGO_PATH = logoSvg.match(/<path\b[^>]*\bd="([^"]+)"/)?.[1] ?? ''
 
 export function TranslateIdleScreen({ session }: TranslateIdleScreenProps): React.JSX.Element {
   const { t } = useAppTranslation(['translate', 'common'])
-  const setup = useTranslateSetup(session)
-  const importFlow = useTranslationImport({
-    session,
-    sourceLang: setup.sourceLang,
-    targetLang: setup.targetLang,
-    modName: setup.modName,
-    gameProfile: setup.gameProfile
-  })
-  const isLoading = session.phase === 'loading' || importFlow.isPreparing
-  const baseLabel =
-    importFlow.isPreparing && session.phase !== 'loading'
-      ? t('setup.loadingPreparingFile', { ns: 'translate' })
-      : session.loadingLabel || t('setup.loadingEditor', { ns: 'translate' })
+  const [recentMods, setRecentMods] = useState<ModInfo[]>([])
+
+  const isLoading = session.phase === 'loading' || session.autoOpening
   const loadingProgress = session.loadingProgress
 
   useEffect(() => {
-    const handleOpenShortcut = (event: KeyboardEvent) => {
-      if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey)
-        return
-      if (
-        event.target instanceof HTMLElement &&
-        event.target.closest('input, textarea, select, button')
-      )
-        return
-      if (!setup.ready || isLoading) return
-      event.preventDefault()
-      void importFlow.openFile(setup.filePath, setup.ready)
+    if (isLoading) return
+    let active = true
+    void window.api.mod
+      .getAll({ lang1: session.sourceLang, lang2: session.targetLang })
+      .then((mods) => {
+        if (active) setRecentMods(mods.filter((m) => Boolean(m.lastFilePath)).slice(0, 6))
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
     }
-    window.addEventListener('keydown', handleOpenShortcut)
-    return () => window.removeEventListener('keydown', handleOpenShortcut)
-  }, [importFlow.openFile, isLoading, setup.filePath, setup.ready])
+  }, [isLoading, session.sourceLang, session.targetLang])
 
   const loadingLabel = (() => {
-    if (!loadingProgress || importFlow.isPreparing) return baseLabel
+    if (session.autoOpening && session.phase !== 'loading') {
+      return 'Opening last project…'
+    }
+    const baseLabel = session.loadingLabel || t('setup.loadingEditor', { ns: 'translate' })
+    if (!loadingProgress) return baseLabel
     if (loadingProgress.phase === 'unpacking')
       return t('setup.loadingUnpacking', { ns: 'translate' })
     if (loadingProgress.phase === 'parsing') return t('setup.loadingParsing', { ns: 'translate' })
-    // - phases: unpacking, parsing, loading-cache, matching
     if (loadingProgress.phase === 'loading-cache')
       return t('setup.loadingCache', { ns: 'translate' })
     if (loadingProgress.phase === 'matching')
@@ -88,182 +53,141 @@ export function TranslateIdleScreen({ session }: TranslateIdleScreenProps): Reac
     return baseLabel
   })()
 
-  return (
-    <>
-      <div className="translate-idle-shell relative flex h-full min-h-0 flex-col">
-        <div className="translate-idle-content polyhedron-scroll min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-          <div className="p-8">
-            <div className="mx-auto max-w-4xl space-y-6">
-              <div className="app-page-header mb-8 flex items-center gap-3">
-                <File className="h-5 w-5 shrink-0 text-amber-500" />
-                <div className="min-w-0">
-                  <h1 className="text-2xl font-semibold text-neutral-100">
-                    {t('newProject', { ns: 'translate' })}
-                  </h1>
-                  <p className="mt-1 text-sm text-neutral-500">
-                    Set up your language pair, project and localization file.
-                  </p>
-                </div>
+  const openProjectModal = (mode: 'new' | 'manage') => {
+    window.dispatchEvent(new CustomEvent('polyhedron:open-project-modal', { detail: { mode } }))
+  }
+
+  const quickOpenMod = async (mod: ModInfo) => {
+    if (!mod.lastFilePath) {
+      openProjectModal('manage')
+      return
+    }
+    try {
+      await session.loadSession(
+        mod.lastFilePath,
+        session.sourceLang,
+        session.targetLang,
+        mod.name,
+        { storedPath: mod.lastFilePath, gameProfile: session.gameProfile }
+      )
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to open project.')
+      session.resetSession()
+    }
+  }
+
+  if (isLoading) {
+    const matchPercent =
+      loadingProgress?.phase === 'matching' && loadingProgress.total > 0
+        ? Math.min(100, Math.max(2, (loadingProgress.processed / loadingProgress.total) * 100))
+        : null
+
+    return (
+      <div className="flex h-full min-h-0 flex-1 items-center justify-center bg-[var(--poly-bg,#0c0c0f)] p-6">
+        <div className="w-full max-w-sm rounded-[20px] border border-[var(--poly-border-strong,#25252e)] bg-[var(--poly-surface,#121216)] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.45)]">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border,#23232b)] bg-[var(--poly-surface-deep,#0c0c10)] text-[var(--poly-accent)]">
+              <Loader2 size={17} className="animate-spin" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[14px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+                {session.modName || 'Polyhedron'}
               </div>
-
-              <SetupCard
-                title="Translation project"
-                headerAction={
-                  <div className="w-64 shrink-0">
-                    <ThemedSelect
-                      value={setup.gameProfile}
-                      onChange={setup.handleGameProfileChange}
-                      options={GAME_PROFILES.map((profile) => ({
-                        value: profile.id,
-                        label: profile.name,
-                        searchText: `${profile.name} ${profile.id}`
-                      }))}
-                    />
-                  </div>
-                }
-              >
-                <div className="grid border-b border-neutral-800/50 lg:grid-cols-2">
-                  <div className="border-b border-neutral-800/50 p-4 lg:border-b-0 lg:border-r">
-                    <h3 className="mb-1 text-sm font-medium text-neutral-200">
-                      {t('setup.languagePair.title', { ns: 'translate' })}
-                    </h3>
-                    <p className="mb-5 text-xs text-neutral-500">
-                      {t('setup.languagePair.description', { ns: 'translate' })}
-                    </p>
-                    <div className="flex max-w-full flex-col gap-4">
-                      <div>
-                        <span className="mb-1.5 block text-[10px] font-semibold tracking-[0.08em] text-neutral-500 uppercase">
-                          {t('setup.languagePair.source', { ns: 'translate' })}
-                        </span>
-                        <LanguagePicker
-                          value={setup.sourceLang}
-                          onChange={setup.handleSourceChange}
-                          languages={setup.languages}
-                        />
-                      </div>
-                      <div className="relative -top-[3px]">
-                        <span className="mb-1.5 block text-[10px] font-semibold tracking-[0.08em] text-neutral-500 uppercase">
-                          {t('setup.languagePair.target', { ns: 'translate' })}
-                        </span>
-                        <LanguagePicker
-                          value={setup.targetLang}
-                          onChange={setup.handleTargetChange}
-                          languages={setup.languages}
-                          accent
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <div className="p-4">
-                    <h3 className="text-sm font-medium text-neutral-200">Project</h3>
-                    <p className="mb-5 mt-1 text-xs text-neutral-500">
-                      {t('setup.modSelection.description', { ns: 'translate' })}
-                    </p>
-                    <ModSelectionCard
-                      showHeader={false}
-                      showModeToggle={false}
-                      isNewMod={setup.isNewMod}
-                      selectedMod={setup.selectedMod}
-                      newModName={setup.newModName}
-                      mods={setup.mods}
-                      filteredMods={setup.filteredMods}
-                      modSearch={setup.modSearch}
-                      onExistingMode={() => setup.setIsNewMod(false)}
-                      onNewMode={() => setup.setIsNewMod(true)}
-                      onNewModNameChange={setup.setNewModName}
-                      onModSearchChange={setup.handleModSearchChange}
-                      onModSelect={setup.handleModSelect}
-                      onModRename={setup.handleModRename}
-                      onModDelete={setup.handleModDelete}
-                    />
-                  </div>
-                </div>
-
-                <div className="border-b border-neutral-800/50 p-4">
-                  <h3 className="text-sm font-medium text-neutral-200">Localization file</h3>
-                  <p className="mb-4 mt-1 text-xs text-neutral-500">
-                    {t('setup.fileCard.description', { ns: 'translate' })}
-                  </p>
-                  <FileInputCard
-                    showHeader={false}
-                    fileName={setup.fileName}
-                    acceptedExtensions={setup.gameProfileInfo.extensions}
-                    isDragging={setup.isDragging}
-                    onBrowse={setup.handleBrowse}
-                    onDragOver={(event) => {
-                      event.preventDefault()
-                      setup.setIsDragging(true)
-                    }}
-                    onDragLeave={() => setup.setIsDragging(false)}
-                    onDrop={setup.handleDrop}
-                    onClear={setup.clearFile}
-                  />
-                </div>
-              </SetupCard>
-
-              <div className="overflow-hidden rounded-xl border border-neutral-800/80 bg-[#141416]">
-                <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-                  <div className="text-xs text-neutral-500">
-                    {setup.ready
-                      ? t('setup.ready', {
-                          ns: 'translate',
-                          source: setup.srcLang?.name ?? setup.sourceLang,
-                          target: setup.tgtLang?.name ?? setup.targetLang
-                        })
-                      : t('setup.idle', { ns: 'translate' })}
-                  </div>
-                  <button
-                    type="button"
-                    className={cn(
-                      btnPrimary,
-                      (!setup.ready || isLoading) && 'cursor-not-allowed opacity-40'
-                    )}
-                    disabled={!setup.ready || isLoading}
-                    onClick={() => importFlow.openFile(setup.filePath, setup.ready)}
-                  >
-                      {isLoading ? <Loader2 size={13} className="animate-spin" /> : <SquarePen size={13} aria-hidden="true" />}
-                    {t('setup.openEditor', { ns: 'translate' })}
-                  </button>
-                </div>
-              </div>
+              <div className="mt-0.5 truncate text-[12px] text-[#83858f]">{loadingLabel}</div>
             </div>
           </div>
+          <div className="mt-4">
+            {matchPercent !== null ? (
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--poly-surface-deep,#0a0a0d)]">
+                <div
+                  className="h-full rounded-full bg-[var(--poly-accent)] transition-[width] duration-150"
+                  style={{ width: `${matchPercent}%` }}
+                />
+              </div>
+            ) : (
+              <div className="poly-loading-bar rounded-full" />
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex h-full min-h-0 flex-1 items-center justify-center bg-[var(--poly-bg,#0c0c0f)] p-6">
+      <div className="flex w-full max-w-md flex-col items-center text-center">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--poly-border,#23232b)] bg-[var(--poly-surface,#121216)] text-[#8b8d98]">
+          <svg
+            aria-hidden="true"
+            className="h-5 w-5"
+            viewBox="0 0 1551 1814"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path fill="currentColor" d={LOGO_PATH} />
+          </svg>
         </div>
 
-        {isLoading && (
-          <div className="app-modal-overlay absolute inset-0 z-20 flex items-center justify-center">
-            <div className="app-panel-surface flex w-full max-w-md flex-col gap-4 rounded-2xl border border-[#2a2f37] px-5 py-5">
-              <div className="flex items-center gap-3">
-                <Loader2 size={18} className="animate-spin text-amber-400" />
-                <div className="text-sm font-semibold text-neutral-200">{loadingLabel}</div>
-              </div>
-              {loadingProgress?.phase === 'matching' && loadingProgress.total > 0 && (
-                <div className="h-2 rounded-full bg-neutral-800">
-                  <div
-                    className="h-full rounded-full bg-amber-400/80 transition-[width] duration-200"
-                    style={{
-                      width: `${(loadingProgress.processed / loadingProgress.total) * 100}%`
-                    }}
-                  />
-                </div>
-              )}
+        <h1 className="text-[17px] font-semibold tracking-[-0.01em] text-[var(--poly-fg,#f1f1f1)]">
+          No project open
+        </h1>
+        <p className="mt-1.5 text-[13px] text-[#83858f]">
+          Create a new translation project or open one from File.
+        </p>
+
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => openProjectModal('new')}
+            className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-[12.5px] font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
+          >
+            <FolderPlus size={14} />
+            New Project
+          </button>
+          {recentMods.length > 0 && (
+            <button
+              type="button"
+              onClick={() => openProjectModal('manage')}
+              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-[var(--poly-border,#23232b)] bg-transparent px-4 text-[12.5px] font-medium text-[#9a9ba6] transition-colors hover:bg-[var(--poly-surface,#17171c)] hover:text-[var(--poly-fg,#f1f1f1)]"
+            >
+              <FolderOpen size={14} />
+              Manage Projects
+            </button>
+          )}
+        </div>
+
+        {recentMods.length > 0 && (
+          <div className="mt-7 w-full space-y-1.5 text-left">
+            <div className="px-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[#6d6f79]">
+              Local projects
+            </div>
+            <div className="divide-y divide-[var(--poly-border,#1e1e26)] overflow-hidden rounded-2xl border border-[var(--poly-border,#23232b)] bg-[var(--poly-surface,#121216)]">
+              {recentMods.map((mod) => {
+                const percent =
+                  mod.totalStrings > 0
+                    ? ((mod.translatedStrings / mod.totalStrings) * 100).toFixed(2)
+                    : null
+                return (
+                  <button
+                    key={mod.name}
+                    type="button"
+                    onClick={() => void quickOpenMod(mod)}
+                    className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[var(--poly-surface-elevated,#1d1d24)]"
+                  >
+                    <span className="truncate text-[13px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                      {mod.name}
+                    </span>
+                    {percent !== null && (
+                      <span className="shrink-0 font-mono text-[11.5px] tabular-nums text-[#83858f]">
+                        {percent}%
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
             </div>
           </div>
         )}
       </div>
-
-      {importFlow.preparedImport && (
-        <XmlSelectionModal
-          prepared={importFlow.preparedImport}
-          selectionMode="multi"
-          onCancel={importFlow.closeImportModal}
-          onSelect={(candidateIds) =>
-            importFlow.preparedImport
-              ? importFlow.completeImport(importFlow.preparedImport.importId, candidateIds)
-              : Promise.resolve()
-          }
-        />
-      )}
-    </>
+    </div>
   )
 }

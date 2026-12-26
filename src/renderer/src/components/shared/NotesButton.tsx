@@ -70,9 +70,9 @@ export function NotesButton({ scope, entryKey, entryLabel, legacyScopes = [], gl
       type="button"
       aria-label={globalNotes ? `Notes (${notes.length})` : notes.length ? `Notes (${notes.length})` : 'Add note'}
       onClick={(event) => { event.stopPropagation(); setOpen(true) }}
-      className={`inline-flex shrink-0 cursor-pointer items-center justify-center rounded transition-colors ${globalNotes
-        ? 'h-8 min-w-8 gap-1.5 px-2 text-[11px] font-medium text-neutral-500 hover:bg-white/5 hover:text-neutral-200'
-        : `h-6 w-6 border ${notes.length ? 'border-[var(--poly-accent)]/30 bg-[var(--poly-accent)]/5 text-[var(--poly-accent)] hover:border-[var(--poly-accent)]/60' : 'border-[#1f2329] bg-[#131518] text-neutral-500 hover:border-[#2a2f37] hover:text-neutral-200'}`}`}
+      className={`inline-flex shrink-0 cursor-pointer items-center justify-center transition-colors ${globalNotes
+        ? 'h-8 min-w-8 gap-1.5 rounded-lg px-2 text-[11px] font-medium text-[#bcbdc5] hover:bg-[#232326] hover:text-white'
+        : `translate-row-ghost-btn h-[26px] w-[26px] rounded-lg ${notes.length ? 'bg-[var(--poly-accent)]/14 text-[var(--poly-accent)] hover:bg-[var(--poly-accent)]/20' : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'}`}`}
     >
       {globalNotes
         ? notes.length ? <ClipboardPenLine size={14} /> : <ClipboardPen size={14} />
@@ -148,9 +148,9 @@ function NotesModal({ notes, entryLabel, onChange, onClose }: {
       contentClassName="!p-0 flex min-h-0 flex-1 flex-col overflow-hidden"
       onClose={onClose}
     >
-      <div className="shrink-0 border-b border-[#2a2c34] p-5">
-        <form className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end" onSubmit={event => { event.preventDefault(); editingId ? saveEdit() : add() }}>
-          <label className="min-w-0 text-xs font-semibold uppercase tracking-[0.08em] text-neutral-500">
+      <div className="shrink-0 border-b border-[var(--poly-border,#1b1b22)] px-5 py-4">
+        <form className="grid gap-2.5 sm:grid-cols-[1fr_auto] sm:items-end" onSubmit={event => { event.preventDefault(); editingId ? saveEdit() : add() }}>
+          <label className="min-w-0 text-[11px] font-medium uppercase tracking-[0.06em] text-[#7c7d85]">
             {editingId ? 'Edit note' : 'New note'}
             <textarea
               ref={textareaRef}
@@ -158,30 +158,37 @@ function NotesModal({ notes, entryLabel, onChange, onClose }: {
               onChange={event => setDraft(event.target.value)}
               placeholder={editingId ? 'Edit note…' : 'Write a note…'}
               rows={1}
-              className="mt-1.5 block min-h-10 w-full resize-none overflow-hidden rounded-lg border border-[#34343e] bg-[#0f1013] px-3 py-2 text-sm normal-case tracking-normal text-neutral-100 outline-none transition focus:border-amber-500/70"
+              className="mt-1.5 block min-h-9 w-full resize-none overflow-hidden rounded-xl border border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#131317)] px-3.5 py-2 text-[13.5px] normal-case tracking-normal text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#656772] outline-none transition-colors focus:border-[var(--poly-border-strong,#3c3c48)]"
               autoFocus
             />
           </label>
-          <div className="flex gap-2">
-            <button type="submit" disabled={!draft.trim()} className="accent-solid-button inline-flex h-10 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40">
-              {editingId ? <Pencil size={15} /> : <Plus size={16} />}
+          <div className="flex gap-1.5">
+            <button type="submit" disabled={!draft.trim()} className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-45">
+              {editingId ? <Pencil size={13} /> : <Plus size={14} />}
               {editingId ? 'Save' : 'Add'}
             </button>
-            {editingId && <button type="button" onClick={() => { setEditingId(null); setDraft('') }} className="h-10 rounded-lg border border-[#34343e] px-3 text-sm text-neutral-400 transition hover:text-white">Cancel</button>}
+            {editingId && <button type="button" onClick={() => { setEditingId(null); setDraft('') }} className="inline-flex h-9 cursor-pointer items-center rounded-full border border-[var(--poly-border,#24242b)] bg-transparent px-3.5 text-xs font-medium text-[#9a9ba6] transition-colors hover:bg-[var(--poly-surface,#17171c)] hover:text-white">Cancel</button>}
           </div>
         </form>
       </div>
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-5 pt-3">
-        {notes.map((note) => (
-          <div key={note.id} className="flex items-center gap-3 rounded-xl border border-[#2c2e37] bg-[#1b1c21] px-3 py-2.5">
-            <div className="min-w-0 flex-1 text-sm">
-              <span className="whitespace-pre-wrap break-words font-medium text-neutral-100">{note.text}</span>
-            </div>
-            <button type="button" aria-label="Edit note" onClick={() => { setEditingId(note.id); setDraft(note.text) }} className="rounded-md p-1.5 text-neutral-500 transition hover:bg-white/5 hover:text-white"><Pencil size={15} /></button>
-            <button type="button" aria-label="Delete note" onClick={() => { onChange(notes.filter(item => item.id !== note.id)); if (editingId === note.id) { setEditingId(null); setDraft('') } }} className="rounded-md p-1.5 text-neutral-500 transition hover:bg-red-500/10 hover:text-red-300"><Trash2 size={15} /></button>
+      <div className="polyhedron-scroll min-h-0 flex-1 overflow-y-auto p-5">
+        {notes.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[var(--poly-border,#24242c)] px-4 py-10 text-center text-[13px] text-[#83858f]">
+            No notes yet. Add your first note above.
           </div>
-        ))}
-        {notes.length === 0 && <div className="rounded-xl border border-dashed border-[#34343e] px-4 py-10 text-center text-sm text-neutral-500">No notes yet. Add your first note above.</div>}
+        ) : (
+          <div className="divide-y divide-[var(--poly-border,#15151a)] overflow-hidden rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#0b0b0e)]">
+            {notes.map((note) => (
+              <div key={note.id} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--poly-surface,#141419)]">
+                <div className="min-w-0 flex-1 text-[13.5px]">
+                  <span className="whitespace-pre-wrap break-words text-[var(--poly-fg,#f1f1f1)]">{note.text}</span>
+                </div>
+                <button type="button" aria-label="Edit note" onClick={() => { setEditingId(note.id); setDraft(note.text) }} className="flex h-7.5 w-7.5 cursor-pointer items-center justify-center rounded-full text-[#7c7d85] transition-colors hover:bg-white/[0.08] hover:text-white"><Pencil size={13.5} /></button>
+                <button type="button" aria-label="Delete note" onClick={() => { onChange(notes.filter(item => item.id !== note.id)); if (editingId === note.id) { setEditingId(null); setDraft('') } }} className="flex h-7.5 w-7.5 cursor-pointer items-center justify-center rounded-full text-[#7c7d85] transition-colors hover:bg-red-500/12 hover:text-red-300"><Trash2 size={13.5} /></button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </ModalShell>
   )

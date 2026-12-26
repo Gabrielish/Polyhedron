@@ -131,17 +131,17 @@ export function CreatureGuideModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="creature-guide-title"
-        className="app-modal-panel flex h-[min(800px,92vh)] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-neutral-800/80 bg-[#141416]"
+        className="app-modal-panel flex h-[min(800px,92vh)] w-full max-w-4xl flex-col overflow-hidden rounded-[20px] border border-[var(--poly-border-strong)] bg-[var(--poly-bg)] shadow-[0_24px_80px_rgba(0,0,0,0.68)]"
       >
-        <div className="flex shrink-0 items-center gap-3 border-b border-[#2a2c34] px-5 py-4">
-          <div className="shrink-0 text-amber-400">
-            <PawPrint size={19} />
+        <div className="flex shrink-0 items-center gap-3 border-b border-[var(--poly-border)] px-5 py-4">
+          <div className="shrink-0 text-[var(--poly-muted)]">
+            <PawPrint size={18} />
           </div>
           <div className="min-w-0 flex-1">
-            <h2 id="creature-guide-title" className="app-modal-title text-sm font-medium text-neutral-200">
+            <h2 id="creature-guide-title" className="app-modal-title text-[15px] font-semibold tracking-[-0.01em] text-[var(--poly-fg)]">
               Creature Guide
             </h2>
-            <p className="text-xs text-neutral-500">
+            <p className="mt-0.5 text-[12px] text-[var(--poly-muted)]">
               BG3 creature types, portraits, and preferred translations.
             </p>
           </div>
@@ -149,36 +149,36 @@ export function CreatureGuideModal({
             href="https://bg3.wiki/wiki/List_of_creature_types"
             target="_blank"
             rel="noreferrer"
-            className="hidden items-center gap-1.5 rounded-md border border-[#34343e] px-2.5 py-1.5 text-xs text-neutral-400 transition hover:border-amber-500/50 hover:text-amber-300 sm:inline-flex"
+            className="hidden h-8 items-center gap-1.5 rounded-full border border-[var(--poly-border-strong)] bg-[var(--poly-surface)] px-3 text-[12px] font-medium text-[var(--poly-fg-soft)] transition hover:bg-[var(--poly-surface-elevated)] hover:text-[var(--poly-fg)] sm:inline-flex"
           >
-            BG3 Wiki <ExternalLink size={13} />
+            BG3 Wiki <ExternalLink size={12.5} />
           </a>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-[#34343e] p-2 text-neutral-400 transition hover:text-white"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--poly-muted)] transition-colors hover:bg-[var(--poly-surface-hover)] hover:text-[var(--poly-fg)]"
             aria-label="Close"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <aside className="w-full shrink-0 border-b border-[#2a2c34] bg-[#121318] md:w-44 md:border-r md:border-b-0">
-            <div className="relative border-b border-[#2a2c34] p-3">
+          <aside className="w-full shrink-0 border-b border-[var(--poly-border)] bg-[var(--poly-sidebar)] md:w-48 md:border-r md:border-b-0">
+            <div className="relative border-b border-[var(--poly-border)] p-3">
               <Search
-                className="pointer-events-none absolute top-1/2 left-6 -translate-y-1/2 text-neutral-600"
-                size={15}
+                className="pointer-events-none absolute top-1/2 left-6 -translate-y-1/2 text-[var(--poly-muted)]"
+                size={14}
               />
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search creatures..."
                 aria-label="Search creatures"
-                className="h-9 w-full rounded-md border border-[#34343e] bg-[#0f1013] pr-8 pl-8 text-xs text-neutral-100 outline-none placeholder:text-neutral-600 focus:border-amber-500/70"
+                className="h-8.5 w-full rounded-full border border-[var(--poly-border-strong)] bg-[var(--poly-surface)] pr-8 pl-8 text-[12px] text-[var(--poly-fg)] outline-none placeholder:text-[var(--poly-muted)] focus:border-[var(--poly-accent)]"
               />
               {search && (
-                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setSearch('')} aria-label="Clear search" className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-neutral-500 transition-colors hover:text-neutral-200">
+                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setSearch('')} aria-label="Clear search" className="absolute top-1/2 right-5 -translate-y-1/2 cursor-pointer text-[var(--poly-muted)] transition-colors hover:text-[var(--poly-fg)]">
                   <X size={13} />
                 </button>
               )}
@@ -189,7 +189,7 @@ export function CreatureGuideModal({
                   key={type.id}
                   type="button"
                   onClick={() => selectType(type)}
-                  className={`flex shrink-0 items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs transition ${selectedType.id === type.id ? 'bg-amber-500/12 text-amber-300' : 'text-neutral-400 hover:bg-white/5 hover:text-neutral-200'}`}
+                  className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12.5px] transition-colors ${selectedType.id === type.id ? 'bg-[var(--poly-surface-elevated)] font-medium text-[var(--poly-fg)]' : 'text-[var(--poly-muted)] hover:bg-[var(--poly-surface-hover)] hover:text-[var(--poly-fg)]'}`}
                 >
                   <span className="min-w-0 flex-1">{type.name}</span>
                   <span className="font-mono text-[10px] text-neutral-600">
@@ -278,9 +278,9 @@ export function CreatureGuideModal({
               )}
             </div>
 
-            <div className="mt-3 shrink-0 rounded-xl border border-[#34343e] bg-[#0f1013] p-3.5">
-              <div className="mb-3 flex items-center gap-2">
-                <label className="relative flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-md border border-dashed border-[#34343e] text-[8px] text-neutral-600">
+            <div className="mt-3 shrink-0 rounded-2xl border border-[var(--poly-border)] bg-[var(--poly-surface)] p-3.5">
+              <div className="mb-3 flex items-center gap-2.5">
+                <label className="relative flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-[var(--poly-border-strong)] text-[8px] text-[var(--poly-muted)]">
                   {selectedImage ? (
                     <img src={selectedImage} alt="" className="h-full w-full object-cover" />
                   ) : (
@@ -294,8 +294,8 @@ export function CreatureGuideModal({
                   />
                 </label>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-neutral-100">{selectedEntry.name}</p>
-                  <p className="text-[10px] text-neutral-600">
+                  <p className="text-[13.5px] font-semibold text-[var(--poly-fg)]">{selectedEntry.name}</p>
+                  <p className="text-[11px] text-[var(--poly-muted)]">
                     {isRomanian
                       ? 'Preferred Romanian translation'
                       : `Preferred ${targetLang.toUpperCase()} translation`}
@@ -306,7 +306,7 @@ export function CreatureGuideModal({
                   target="_blank"
                   rel="noreferrer"
                   aria-label={`Open ${selectedEntry.name} on BG3 Wiki`}
-                  className="text-neutral-500 hover:text-amber-300"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--poly-muted)] transition-colors hover:bg-[var(--poly-surface-hover)] hover:text-[var(--poly-fg)]"
                 >
                   <ExternalLink size={14} />
                 </a>
@@ -317,18 +317,18 @@ export function CreatureGuideModal({
                   onChange={(event) => setTranslation(event.target.value)}
                   onKeyDown={(event) => event.key === 'Enter' && saveTranslation()}
                   placeholder={`Translate ${selectedEntry.name}...`}
-                  className="h-10 min-w-0 flex-1 rounded-lg border border-[#34343e] bg-[#15161b] px-3 text-sm text-neutral-100 outline-none placeholder:text-neutral-600 focus:border-amber-500/70"
+                  className="h-9 min-w-0 flex-1 rounded-full border border-[var(--poly-border-strong)] bg-[var(--poly-bg)] px-3.5 text-[13px] text-[var(--poly-fg)] outline-none placeholder:text-[var(--poly-muted)] focus:border-[var(--poly-accent)]"
                 />
                 <button
                   type="button"
                   onClick={saveTranslation}
                   disabled={!translation.trim()}
-                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-amber-500 px-3 text-sm font-semibold text-[color:var(--poly-accent-foreground)] transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong)] bg-[var(--poly-surface-elevated)] px-4 text-[12.5px] font-medium text-[var(--poly-fg)] transition-colors hover:bg-[var(--poly-surface-hover)] disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <Save size={14} /> Save
+                  <Save size={13.5} /> Save
                 </button>
               </div>
-              <p className="mt-2 text-[10px] text-neutral-600">
+              <p className="mt-2 text-[11px] text-[var(--poly-muted)]">
                 Saved entries are added to Term Glossary and become available to its tooltip.
               </p>
             </div>

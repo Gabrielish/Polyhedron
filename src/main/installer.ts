@@ -35,7 +35,7 @@ export async function startInstaller(): Promise<void> {
         status = {
           ...status, state, target: fields.target || status.target,
           progress: progress === undefined ? status.progress : Math.max(status.progress ?? 0, progress),
-          phase: ['extracting', 'copying', 'finalizing'].includes(fields.phase) ? fields.phase as InstallerStatus['phase'] : status.phase
+          phase: ['preparing', 'extracting', 'copying', 'finalizing'].includes(fields.phase) ? fields.phase as InstallerStatus['phase'] : status.phase
         }
       }
       if (fields.pid && status.state !== 'done' && status.state !== 'error') {
@@ -45,8 +45,8 @@ export async function startInstaller(): Promise<void> {
     return status
   }
   const window = new BrowserWindow({
-    width: 720, height: 510, resizable: false, maximizable: false, frame: false,
-    backgroundColor: '#050505', title: 'Polyhedron Setup', show: false,
+    width: 720, height: 500, resizable: false, maximizable: false, frame: false,
+    backgroundColor: '#0c0c0f', title: 'Polyhedron Setup', show: false,
     webPreferences: { preload: join(__dirname, '../preload/installer.js'), sandbox: true, contextIsolation: true }
   })
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -77,8 +77,26 @@ export async function startInstaller(): Promise<void> {
     if (!preview && existsSync(target) && readdirSync(target).length && !existsSync(join(target, 'Polyhedron.exe'))) throw new Error('Choose an empty folder or an existing Polyhedron installation.')
     requested = true
     request('start', target)
-    status = { ...status, state: 'installing', target }
-    if (preview) setTimeout(() => { status = { ...status, state: 'done' } }, 2500)
+    status = { ...status, state: 'installing', target, phase: 'preparing', progress: 3 }
+    if (preview) {
+      let step = 0
+      const timer = setInterval(() => {
+        step += 1
+        if (step <= 3) {
+          status = { ...status, state: 'installing', phase: 'preparing', progress: Math.min(12, 3 + step * 3) }
+        } else if (step <= 21) {
+          const pct = Math.min(86, Math.round(14 + ((step - 3) / 18) * 72))
+          status = { ...status, state: 'installing', phase: 'extracting', progress: pct }
+        } else if (step <= 24) {
+          status = { ...status, state: 'installing', phase: 'copying', progress: Math.min(93, 88 + (step - 21) * 2) }
+        } else if (step <= 27) {
+          status = { ...status, state: 'installing', phase: 'finalizing', progress: Math.min(98, 94 + (step - 24) * 2) }
+        } else {
+          clearInterval(timer)
+          status = { ...status, state: 'done', phase: 'finalizing', progress: 100 }
+        }
+      }, 80)
+    }
   })
   handle('launch', () => {
     if (readStatus().state !== 'done') throw new Error('Installation has not completed')

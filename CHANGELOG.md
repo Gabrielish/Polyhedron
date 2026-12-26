@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.0.4] - 2026-12-26
+
+### Added
+
+- Added a redesigned categorized Settings modal with dark theme presets, Google Sans & Inter UI fonts, dedicated Source font options, High Contrast mode, customizable App Icon, Larian tag color selector, and built-in Release History under Updates.
+- Added Split Search **Exclude (`≠`)** mode to filter strings that match a source query while missing the target query or symbol.
+- Added readable **Note text** / **Text EN** fields in Game Data and linked 770+ BG3 Notes, Story Item letters, and Books directly to their official English localization text.
+- Added nested `File → New Project / Open Project` menus in the title bar and automatic loading of the last active project directly into Translate.
+- Added global translation progress pill (`xx.xx%`) across Translate, Consistency, Dialogue Nodes, Game Data, and Spells.
+
+### Improved
+
+- Replaced full-file autosave with incremental delta-only saves and added keep-alive tab switching, O(1) incremental stats, inverted glossary indexing, and virtualized Term Glossary with `Tab → Enter` Quick-Add.
+- Unified all tabs, modals, dropdowns, tooltips, Cloud Sync / update progress pills, and Windows / macOS installers under the new Polyhedron visual style and `P` icon artwork.
+- Upgraded Windows Setup with a 4-stage live progress bar (`Preparing`, `Extracting`, `Copying`, `Finalizing`) and numeric percentage readout.
+- Cleaned non-item wiki guide pages from Game Data (`Valuables` and `Other`) and linked 220+ disambiguated titles and missing descriptions across `Notes`, `Story Items`, `Containers`, and `Valuables`.
+
+### Fixed
+
+- Fixed Select + Copy inserting stray line breaks around underlined glossary terms by rendering hover capsules in a portal.
+- Fixed auto-grow translation textareas clipping to one line on re-render in Dialogue Nodes and other tabs.
+- Fixed viewport-edge clipping on tooltips and removed legacy unused pages and CSS rules.
+
 ## [1.0.3] - 2026-12-04
 
 ### Added

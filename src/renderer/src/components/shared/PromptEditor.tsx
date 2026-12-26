@@ -33,16 +33,16 @@ export function PromptEditor({
   const borderState = error
     ? 'border-red-500/60 shadow-[0_0_0_3px_rgba(239,68,68,0.22)]'
     : focused
-      ? 'border-amber-500/60 shadow-[0_0_0_3px_rgba(245,158,11,0.18)]'
-      : 'border-[#1f2329]'
+      ? 'border-[var(--poly-accent,#2F71E3)] shadow-[0_0_0_3px_color-mix(in_srgb,var(--poly-accent,#2F71E3)_18%,transparent)]'
+      : 'border-[var(--poly-border,#22222a)]'
 
   return (
-    <div className={cn('relative rounded-lg', readOnly && 'opacity-90')}>
+    <div className={cn('relative rounded-xl', readOnly && 'opacity-90')}>
       <pre
         ref={highlightRef}
         aria-hidden="true"
         className={cn(
-          'pointer-events-none absolute inset-0 z-0 m-0 overflow-hidden rounded-lg border bg-[#0f1114] px-3.5 py-3 font-mono text-xs leading-[1.65] break-words whitespace-pre-wrap text-neutral-200 transition-[border-color,box-shadow]',
+          'pointer-events-none absolute inset-0 z-0 m-0 overflow-hidden rounded-xl border bg-[var(--poly-surface,#111115)] px-3.5 py-3 font-mono text-xs leading-[1.65] break-words whitespace-pre-wrap text-[var(--poly-fg,#e5e5e8)] transition-[border-color,box-shadow]',
           minHeightClassName,
           borderState
         )}
@@ -59,8 +59,8 @@ export function PromptEditor({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         className={cn(
-          'relative z-10 block w-full resize-y rounded-lg border border-transparent bg-transparent px-3.5 py-3 font-mono text-xs leading-[1.65] break-words whitespace-pre-wrap text-transparent caret-neutral-200 focus:outline-none',
-          '[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-neutral-900 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-neutral-700 [&:hover::-webkit-scrollbar-thumb]:bg-neutral-600',
+          'relative z-10 block w-full resize-y rounded-xl border border-transparent bg-transparent px-3.5 py-3 font-mono text-xs leading-[1.65] break-words whitespace-pre-wrap text-transparent caret-[var(--poly-fg,#f1f1f1)] focus:outline-none',
+          '[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/15 [&:hover::-webkit-scrollbar-thumb]:bg-white/25',
           minHeightClassName
         )}
       />

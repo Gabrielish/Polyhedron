@@ -1,27 +1,104 @@
-import { ArrowLeft, ArrowRight, Copy, House, Minus, PanelBottom, Square, SquarePaddingBottom, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronDown,
+  ChevronRight,
+  FolderKanban,
+  FolderOpen,
+  FolderPlus,
+  FolderX,
+  PanelBottom,
+  RefreshCw,
+  SquarePaddingBottom
+} from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
+import logoSvg from '@/assets/polyhedron-logo.svg?raw'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
 import { AppTooltip } from '@/components/shared/AppTooltip'
 import { NotesButton } from '@/components/shared/NotesButton'
 import { useTranslationSession } from '@/context/TranslationSession'
+import type { ModInfo } from '@/types'
+import type { ProjectModalMode } from '@/features/translate/components/ProjectModal'
 
 type AppRegionStyle = React.CSSProperties & { WebkitAppRegion?: string }
 
 const DRAG: AppRegionStyle = { WebkitAppRegion: 'drag' }
 const NO_DRAG: AppRegionStyle = { WebkitAppRegion: 'no-drag' }
+const LOGO_PATH = logoSvg.match(/<path\b[^>]*\bd="([^"]+)"/)?.[1] ?? ''
+const ICON_BUTTON_CLASS =
+  'flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#bcbdc5] transition-colors hover:bg-[#232326] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#bcbdc5]'
 
-export function TitleBar({ navigationDockHidden, onToggleNavigationDock }: { navigationDockHidden: boolean; onToggleNavigationDock: () => void }): React.JSX.Element {
+const MENU_PANEL_CLASS =
+  'poly-dropdown-in fixed z-[5000] overflow-hidden rounded-[14px] border border-[var(--poly-border-strong,#27272e)] bg-[var(--poly-surface,#141418)] shadow-[0_4px_12px_rgba(0,0,0,0.22)] select-none'
+
+const MENU_ITEM_CLASS =
+  'flex h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 text-left text-[13px] font-normal text-[var(--poly-fg,#d4d5dc)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] hover:text-white disabled:cursor-not-allowed disabled:opacity-50'
+
+export function TitleBar({
+  navigationDockHidden,
+  onToggleNavigationDock,
+  onOpenSettings,
+  onOpenProjectModal
+}: {
+  navigationDockHidden: boolean
+  onToggleNavigationDock: () => void
+  onOpenWhatsNew?: () => void
+  onOpenSettings?: () => void
+  onOpenProjectModal?: (mode: ProjectModalMode) => void
+}): React.JSX.Element {
   const [isMaximized, setIsMaximized] = useState(false)
   const [isCloseHovered, setIsCloseHovered] = useState(false)
   const [appVersion, setAppVersion] = useState('')
+  const [brandMenuOpen, setBrandMenuOpen] = useState(false)
+  const [brandMenuPos, setBrandMenuPos] = useState<{ top: number; left: number }>({ top: 42, left: 10 })
+  const [fileSubmenuOpen, setFileSubmenuOpen] = useState(false)
+  const [fileSubmenuPos, setFileSubmenuPos] = useState<{ top: number; left: number }>({ top: 42, left: 224 })
+  const [openSubmenuOpen, setOpenSubmenuOpen] = useState(false)
+  const [openSubmenuPos, setOpenSubmenuPos] = useState<{ top: number; left: number }>({ top: 74, left: 454 })
+  const [localProjects, setLocalProjects] = useState<ModInfo[]>([])
+  const [checkingUpdates, setCheckingUpdates] = useState(false)
+  const brandTriggerRef = useRef<HTMLButtonElement>(null)
+  const brandMenuRef = useRef<HTMLDivElement>(null)
+  const fileTriggerRef = useRef<HTMLButtonElement>(null)
+  const fileSubmenuRef = useRef<HTMLDivElement>(null)
+  const openTriggerRef = useRef<HTMLButtonElement>(null)
+  const openSubmenuRef = useRef<HTMLDivElement>(null)
+  const fileCloseTimerRef = useRef<number | null>(null)
+  const openCloseTimerRef = useRef<number | null>(null)
+  const manualUpdateCheckRef = useRef(false)
   const isMacOS = navigator.platform.toLowerCase().includes('mac')
   const { t } = useAppTranslation('common')
   const { t: tTranslate } = useAppTranslation('translate')
   const session = useTranslationSession()
-  const location = useLocation()
   const navigate = useNavigate()
-  const isHomePage = location.pathname === '/translate' && session.phase === 'idle'
+
+  const clearSubmenuTimers = useCallback(() => {
+    if (fileCloseTimerRef.current !== null) {
+      window.clearTimeout(fileCloseTimerRef.current)
+      fileCloseTimerRef.current = null
+    }
+    if (openCloseTimerRef.current !== null) {
+      window.clearTimeout(openCloseTimerRef.current)
+      openCloseTimerRef.current = null
+    }
+  }, [])
+
+  const closeAllMenus = useCallback(() => {
+    clearSubmenuTimers()
+    setBrandMenuOpen(false)
+    setFileSubmenuOpen(false)
+    setOpenSubmenuOpen(false)
+  }, [clearSubmenuTimers])
+
+  const loadLocalProjects = useCallback(() => {
+    void window.api.mod
+      .getAll({ lang1: session.sourceLang, lang2: session.targetLang })
+      .then(setLocalProjects)
+      .catch(() => undefined)
+  }, [session.sourceLang, session.targetLang])
 
   useEffect(() => {
     window.api.app.getVersion().then(setAppVersion).catch(() => undefined)
@@ -29,29 +106,467 @@ export function TitleBar({ navigationDockHidden, onToggleNavigationDock }: { nav
     return window.api.window.onMaximizeChange(setIsMaximized)
   }, [])
 
+  useEffect(() => {
+    const handleProjectsChanged = () => loadLocalProjects()
+    window.addEventListener('polyhedron:projects-changed', handleProjectsChanged)
+    return () => window.removeEventListener('polyhedron:projects-changed', handleProjectsChanged)
+  }, [loadLocalProjects])
+
+  useEffect(() => {
+    if (!window.api?.update?.onState) return
+    return window.api.update.onState((state) => {
+      if (state.status === 'checking') {
+        setCheckingUpdates(true)
+        return
+      }
+      setCheckingUpdates(false)
+      if (state.status === 'not-available' && manualUpdateCheckRef.current) {
+        manualUpdateCheckRef.current = false
+        toast.success(`Polyhedron v${state.version || appVersion || '1.0.4'} is up to date.`)
+      } else if (state.status !== 'downloading') {
+        manualUpdateCheckRef.current = false
+      }
+    })
+  }, [appVersion])
+
+  useEffect(() => {
+    if (!brandMenuOpen) return
+    const updatePosition = () => {
+      const rect = brandTriggerRef.current?.getBoundingClientRect()
+      if (!rect) return
+      setBrandMenuPos({ top: rect.bottom + 6, left: rect.left })
+    }
+    updatePosition()
+    const handlePointerDown = (event: MouseEvent) => {
+      const target = event.target as Node
+      if (
+        brandTriggerRef.current?.contains(target) ||
+        brandMenuRef.current?.contains(target) ||
+        fileSubmenuRef.current?.contains(target) ||
+        openSubmenuRef.current?.contains(target)
+      ) {
+        return
+      }
+      closeAllMenus()
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeAllMenus()
+    }
+    const handleClose = () => closeAllMenus()
+    document.addEventListener('mousedown', handlePointerDown)
+    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('blur', handleClose)
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('blur', handleClose)
+    }
+  }, [brandMenuOpen, closeAllMenus, loadLocalProjects])
+
+  useEffect(() => {
+    if (!openSubmenuOpen) return
+    loadLocalProjects()
+  }, [openSubmenuOpen, loadLocalProjects])
+
+  useEffect(() => clearSubmenuTimers, [clearSubmenuTimers])
+
+  const openFileSubmenu = () => {
+    if (fileCloseTimerRef.current !== null) {
+      window.clearTimeout(fileCloseTimerRef.current)
+      fileCloseTimerRef.current = null
+    }
+    const menuRect = brandMenuRef.current?.getBoundingClientRect()
+    const triggerRect = fileTriggerRef.current?.getBoundingClientRect()
+    if (menuRect && triggerRect) {
+      const submenuWidth = 232
+      const left =
+        menuRect.right + 4 + submenuWidth > window.innerWidth - 8
+          ? Math.max(8, menuRect.left - submenuWidth - 4)
+          : menuRect.right + 4
+      setFileSubmenuPos({ top: Math.max(8, triggerRect.top - 6), left })
+    }
+    setFileSubmenuOpen(true)
+  }
+
+  const scheduleCloseFileSubmenu = () => {
+    if (fileCloseTimerRef.current !== null) window.clearTimeout(fileCloseTimerRef.current)
+    fileCloseTimerRef.current = window.setTimeout(() => {
+      fileCloseTimerRef.current = null
+      setFileSubmenuOpen(false)
+      setOpenSubmenuOpen(false)
+    }, 140)
+  }
+
+  const openProjectsSubmenu = () => {
+    if (openCloseTimerRef.current !== null) {
+      window.clearTimeout(openCloseTimerRef.current)
+      openCloseTimerRef.current = null
+    }
+    if (fileCloseTimerRef.current !== null) {
+      window.clearTimeout(fileCloseTimerRef.current)
+      fileCloseTimerRef.current = null
+    }
+    const fileRect = fileSubmenuRef.current?.getBoundingClientRect()
+    const triggerRect = openTriggerRef.current?.getBoundingClientRect()
+    if (fileRect && triggerRect) {
+      const submenuWidth = 264
+      const left =
+        fileRect.right + 4 + submenuWidth > window.innerWidth - 8
+          ? Math.max(8, fileRect.left - submenuWidth - 4)
+          : fileRect.right + 4
+      setOpenSubmenuPos({
+        top: Math.max(8, Math.min(triggerRect.top - 6, window.innerHeight - 240)),
+        left
+      })
+    }
+    setOpenSubmenuOpen(true)
+  }
+
+  const scheduleCloseOpenSubmenu = () => {
+    if (openCloseTimerRef.current !== null) window.clearTimeout(openCloseTimerRef.current)
+    openCloseTimerRef.current = window.setTimeout(() => {
+      openCloseTimerRef.current = null
+      setOpenSubmenuOpen(false)
+    }, 140)
+  }
+
+  const toggleBrandMenu = () => {
+    if (!brandMenuOpen) {
+      const rect = brandTriggerRef.current?.getBoundingClientRect()
+      if (rect) setBrandMenuPos({ top: rect.bottom + 6, left: rect.left })
+      setBrandMenuOpen(true)
+    } else {
+      closeAllMenus()
+    }
+  }
+
+  const triggerProjectModal = (mode: ProjectModalMode) => {
+    closeAllMenus()
+    if (onOpenProjectModal) {
+      onOpenProjectModal(mode)
+      return
+    }
+    window.dispatchEvent(new CustomEvent('polyhedron:open-project-modal', { detail: { mode } }))
+  }
+
+  const handleOpenProjectDirect = async (mod: ModInfo) => {
+    closeAllMenus()
+    if (session.phase === 'loaded' && session.modName === mod.name && session.storedPath === mod.lastFilePath) {
+      navigate('/translate')
+      return
+    }
+    if (!mod.lastFilePath) {
+      triggerProjectModal('manage')
+      return
+    }
+    try {
+      if (session.phase === 'loaded') {
+        await session.saveNow().catch(() => undefined)
+      }
+      navigate('/translate')
+      await session.loadSession(
+        mod.lastFilePath,
+        session.sourceLang,
+        session.targetLang,
+        mod.name,
+        { storedPath: mod.lastFilePath, gameProfile: session.gameProfile }
+      )
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to open project.')
+    }
+  }
+
+  const handleCloseProject = async () => {
+    closeAllMenus()
+    if (session.phase === 'loaded') {
+      await session.saveNow().catch(() => undefined)
+    }
+    session.resetSession()
+    navigate('/translate')
+  }
+
+  const handleOpenSettings = () => {
+    closeAllMenus()
+    onOpenSettings?.()
+  }
+
+  const handleCheckForUpdates = () => {
+    closeAllMenus()
+    if (!window.api?.update?.check || checkingUpdates) return
+    manualUpdateCheckRef.current = true
+    setCheckingUpdates(true)
+    void window.api.update.check().catch((error) => {
+      manualUpdateCheckRef.current = false
+      setCheckingUpdates(false)
+      toast.error(error instanceof Error ? error.message : 'Unable to check for updates.')
+    })
+  }
+
+  const shortcutPrefix = isMacOS ? '⌘' : 'Ctrl+'
+
   return (
     <div
       style={NO_DRAG}
       onDoubleClick={(event) => {
         const target = event.target
-        if (target instanceof Element && target.closest('button, [role="button"]')) return
+        if (target instanceof Element && target.closest('button, [role="button"], [role="menu"], [role="menuitem"]')) return
         window.api.window.maximize()
       }}
-      className="relative flex h-9 w-full shrink-0 items-center border-b border-[#1f2329] bg-[#0f1114] select-none"
+      className="relative z-[200] flex h-11 w-full shrink-0 items-center border-b border-[#1f2329] bg-[#0f1114] select-none"
     >
-      <div style={DRAG} className="flex-1" />
+      <div style={DRAG} className="h-full flex-1" />
 
       <div
         style={NO_DRAG}
-        className={`absolute top-0 z-[100] flex h-full items-center gap-0 ${isMacOS ? 'left-[80px]' : 'left-2'}`}
+        className={`absolute top-0 z-[100] flex h-full items-center gap-1 ${isMacOS ? 'left-[82px]' : 'left-2.5'}`}
       >
+        <div className="relative mr-1 flex items-center">
+          <button
+            ref={brandTriggerRef}
+            type="button"
+            aria-label="Polyhedron menu"
+            aria-haspopup="menu"
+            aria-expanded={brandMenuOpen}
+            onClick={toggleBrandMenu}
+            className={`flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 transition-colors hover:bg-[#232326] hover:text-white ${
+              brandMenuOpen ? 'bg-[#232326] text-white' : 'text-[#bcbdc5]'
+            }`}
+          >
+            <svg
+              aria-hidden="true"
+              className="titlebar-brand-logo h-[18px] w-[16px] shrink-0"
+              viewBox="0 0 1551 1814"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path fill="currentColor" d={LOGO_PATH} />
+            </svg>
+            <ChevronDown
+              size={12}
+              strokeWidth={2}
+              className={`shrink-0 transition-transform duration-150 ${brandMenuOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          {brandMenuOpen &&
+            createPortal(
+              <>
+                <div
+                  ref={brandMenuRef}
+                  role="menu"
+                  aria-label="Polyhedron menu"
+                  style={{ top: brandMenuPos.top, left: brandMenuPos.left, transformOrigin: 'top left' }}
+                  className={`${MENU_PANEL_CLASS} min-w-[216px]`}
+                >
+                  <div className="p-1.5 space-y-0.5">
+                    <button
+                      ref={fileTriggerRef}
+                      type="button"
+                      role="menuitem"
+                      aria-haspopup="menu"
+                      aria-expanded={fileSubmenuOpen}
+                      onMouseEnter={openFileSubmenu}
+                      onMouseLeave={scheduleCloseFileSubmenu}
+                      onClick={openFileSubmenu}
+                      className={`${MENU_ITEM_CLASS} ${
+                        fileSubmenuOpen ? 'bg-[var(--poly-surface-elevated,#23232a)] text-white' : ''
+                      }`}
+                    >
+                      <span>File</span>
+                      <ChevronRight size={13} className="shrink-0 text-[#7c7d85]" />
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onMouseEnter={() => {
+                        clearSubmenuTimers()
+                        setFileSubmenuOpen(false)
+                        setOpenSubmenuOpen(false)
+                      }}
+                      onClick={handleOpenSettings}
+                      className={MENU_ITEM_CLASS}
+                    >
+                      <span>Settings</span>
+                      <span className="font-mono text-[11px] text-[#6d6f79]">{shortcutPrefix},</span>
+                    </button>
+                  </div>
+                  <div className="border-t border-[var(--poly-border,#1f1f26)]" />
+                  <div
+                    className="p-1.5"
+                    onMouseEnter={() => {
+                      clearSubmenuTimers()
+                      setFileSubmenuOpen(false)
+                      setOpenSubmenuOpen(false)
+                    }}
+                  >
+                    <div className="px-2.5 py-1.5 text-[13px] text-[#7c7d85]">
+                      Version {appVersion || '—'}
+                    </div>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={checkingUpdates}
+                      onClick={handleCheckForUpdates}
+                      className={MENU_ITEM_CLASS}
+                    >
+                      <span className="flex items-center gap-2">
+                        {checkingUpdates && <RefreshCw size={13} className="shrink-0 animate-spin text-[#bcbdc5]" />}
+                        <span>{checkingUpdates ? 'Checking for Updates…' : 'Check for Updates'}</span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {fileSubmenuOpen && (
+                  <div
+                    ref={fileSubmenuRef}
+                    role="menu"
+                    aria-label="File menu"
+                    style={{ top: fileSubmenuPos.top, left: fileSubmenuPos.left, transformOrigin: 'top left' }}
+                    onMouseEnter={() => {
+                      if (fileCloseTimerRef.current !== null) {
+                        window.clearTimeout(fileCloseTimerRef.current)
+                        fileCloseTimerRef.current = null
+                      }
+                    }}
+                    onMouseLeave={scheduleCloseFileSubmenu}
+                    className={`${MENU_PANEL_CLASS} min-w-[232px]`}
+                  >
+                    <div className="p-1.5 space-y-0.5">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onMouseEnter={() => setOpenSubmenuOpen(false)}
+                        onClick={() => triggerProjectModal('new')}
+                        className={MENU_ITEM_CLASS}
+                      >
+                        <span className="flex items-center gap-2">
+                          <FolderPlus size={14} className="shrink-0 text-[#8b8d98]" />
+                          <span>New Project…</span>
+                        </span>
+                        <span className="font-mono text-[11px] text-[#6d6f79]">{shortcutPrefix}N</span>
+                      </button>
+
+                      <button
+                        ref={openTriggerRef}
+                        type="button"
+                        role="menuitem"
+                        aria-haspopup="menu"
+                        aria-expanded={openSubmenuOpen}
+                        onMouseEnter={openProjectsSubmenu}
+                        onMouseLeave={scheduleCloseOpenSubmenu}
+                        onClick={openProjectsSubmenu}
+                        className={`${MENU_ITEM_CLASS} ${
+                          openSubmenuOpen ? 'bg-[var(--poly-surface-elevated,#23232a)] text-white' : ''
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <FolderOpen size={14} className="shrink-0 text-[#8b8d98]" />
+                          <span>Open Project</span>
+                        </span>
+                        <ChevronRight size={13} className="shrink-0 text-[#7c7d85]" />
+                      </button>
+                    </div>
+
+                    <div className="border-t border-[var(--poly-border,#1f1f26)]" />
+
+                    <div
+                      className="p-1.5 space-y-0.5"
+                      onMouseEnter={() => setOpenSubmenuOpen(false)}
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => triggerProjectModal('manage')}
+                        className={MENU_ITEM_CLASS}
+                      >
+                        <span className="flex items-center gap-2">
+                          <FolderKanban size={14} className="shrink-0 text-[#8b8d98]" />
+                          <span>Manage Projects…</span>
+                        </span>
+                      </button>
+                      {session.phase === 'loaded' && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => void handleCloseProject()}
+                          className={MENU_ITEM_CLASS}
+                        >
+                          <span className="flex items-center gap-2">
+                            <FolderX size={14} className="shrink-0 text-[#8b8d98]" />
+                            <span>Close Project</span>
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {fileSubmenuOpen && openSubmenuOpen && (
+                  <div
+                    ref={openSubmenuRef}
+                    role="menu"
+                    aria-label="Open project"
+                    style={{ top: openSubmenuPos.top, left: openSubmenuPos.left, transformOrigin: 'top left' }}
+                    onMouseEnter={() => {
+                      clearSubmenuTimers()
+                    }}
+                    onMouseLeave={scheduleCloseFileSubmenu}
+                    className={`${MENU_PANEL_CLASS} w-[264px] max-h-[340px] overflow-y-auto polyhedron-scroll`}
+                  >
+                    <div className="p-1.5 space-y-0.5">
+                      {localProjects.length === 0 ? (
+                        <div className="px-2.5 py-2 text-[12.5px] text-[#7c7d85]">
+                          No saved projects yet
+                        </div>
+                      ) : (
+                        localProjects.map((mod) => {
+                          const isCurrent = session.phase === 'loaded' && session.modName === mod.name
+                          const percent =
+                            mod.totalStrings > 0
+                              ? `${((mod.translatedStrings / mod.totalStrings) * 100).toFixed(2)}%`
+                              : null
+                          return (
+                            <button
+                              key={mod.name}
+                              type="button"
+                              role="menuitem"
+                              onClick={() => void handleOpenProjectDirect(mod)}
+                              className={MENU_ITEM_CLASS}
+                            >
+                              <span className="flex min-w-0 items-center gap-2">
+                                <span
+                                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                    isCurrent ? 'bg-emerald-400' : 'bg-[#4d4f59]'
+                                  }`}
+                                />
+                                <span className="truncate">{mod.name}</span>
+                              </span>
+                              {percent && (
+                                <span className="shrink-0 font-mono text-[11px] tabular-nums text-[#7c7d85]">
+                                  {percent}
+                                </span>
+                              )}
+                            </button>
+                          )
+                        })
+                      )}
+                    </div>
+                  </div>
+                )}
+              </>,
+              document.body
+            )}
+        </div>
+
         <AppTooltip label={tTranslate('editor.undo')} placement="bottom">
           <button
             type="button"
             aria-label={tTranslate('editor.undo')}
             onClick={session.undo}
             disabled={!session.canUndo}
-            className="flex h-8 w-8 items-center justify-center rounded text-neutral-500 transition-colors hover:bg-white/5 hover:text-neutral-200 disabled:cursor-not-allowed disabled:opacity-40"
+            className={ICON_BUTTON_CLASS}
           >
             <ArrowLeft size={16} strokeWidth={1.6} />
           </button>
@@ -62,35 +577,9 @@ export function TitleBar({ navigationDockHidden, onToggleNavigationDock }: { nav
             aria-label={tTranslate('editor.redo')}
             onClick={session.redo}
             disabled={!session.canRedo}
-            className="flex h-8 w-8 items-center justify-center rounded text-neutral-500 transition-colors hover:bg-white/5 hover:text-neutral-200 disabled:cursor-not-allowed disabled:opacity-40"
+            className={ICON_BUTTON_CLASS}
           >
             <ArrowRight size={16} strokeWidth={1.6} />
-          </button>
-        </AppTooltip>
-        <AppTooltip label={t('actions.home')} placement="bottom">
-          <button
-            type="button"
-            aria-label={t('actions.home')}
-            onClick={() => {
-              session.resetSession()
-              navigate('/translate')
-            }}
-            className="flex h-8 w-8 items-center justify-center rounded text-neutral-500 transition-colors hover:bg-white/5 hover:text-neutral-200"
-          >
-            <span className="relative flex h-4 w-4 items-center justify-center">
-              <House
-                size={16}
-                strokeWidth={1.7}
-                fill={isHomePage ? 'currentColor' : 'none'}
-                className={isHomePage ? 'titlebar-home-filled' : undefined}
-              />
-              {isHomePage && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-px left-1/2 h-[6px] w-1 -translate-x-1/2 bg-[#0f1114]"
-                />
-              )}
-            </span>
           </button>
         </AppTooltip>
         <AppTooltip label={t('actions.toggleNavigation')} placement="bottom">
@@ -99,7 +588,7 @@ export function TitleBar({ navigationDockHidden, onToggleNavigationDock }: { nav
             aria-label={t('actions.toggleNavigation')}
             aria-pressed={navigationDockHidden}
             onClick={onToggleNavigationDock}
-            className="flex h-8 w-8 items-center justify-center rounded text-neutral-500 transition-colors hover:bg-white/5 hover:text-neutral-200"
+            className={ICON_BUTTON_CLASS}
           >
             {navigationDockHidden
               ? <PanelBottom size={16} strokeWidth={1.7} />
@@ -109,53 +598,58 @@ export function TitleBar({ navigationDockHidden, onToggleNavigationDock }: { nav
         <NotesButton scope="global" entryKey="workspace" globalNotes />
       </div>
 
-      <div style={DRAG} className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2">
-        <div
-          className="flex h-6 w-6 shrink-0 items-center justify-center"
-        >
-          <svg aria-hidden="true" className="titlebar-dragon h-[22px] w-[25px] shrink-0" viewBox="0 0 12.21 10.26" xmlns="http://www.w3.org/2000/svg">
-            <path fill="currentColor" d="M12.19,6.21c-.09.23-.43.6-.76.68.05-.37-.27-.58-.5-.64.15-.71-.15-1.58-1.2-2.55-.89-.84-2.56-2-2.49-3.48-.26.31-.44,1.24-.2,1.79.73.83,2.26,1.71,2.66,3.09-.68-1.61-3.97-2.88-3.83-5.1-.41.42-.66,1.97-.33,2.8.63.36,1.17.98,1.26,1.53-.41-.89-1.72-1.28-2.68-1.96-.41-.3-.76-.64-.96-1.1-.19.55-.08,1.24.24,1.7,0,0-.61-.23-1.84-.18.34.14,1.23.88,1.11,1.31h.01c-.12.44-1.84.94-2.68,1.75,1.24-.24,1.87-.04,2.07.46.14.35-.03.85-.14,1.43.3-.32,1.12-.89,1.95-1.26.33-.14.65-.26.95-.31-.2-.06-.65-.15-.94-.17-.07-.02-.13-.02-.18-.02.06-.07.12-.13.19-.18.83-.73,2.32-.95,3.17-.74-.6-.03-1.78.27-2.25.64.38.06.76.15,1.12.27-.56.21-1.27.84-1.51,1.52.74-.49,2.2-.36,2.43.65.1.45-.08.87-.28,1.13-.1.14-.22.24-.31.27.2.04.73-.02.93-.11-.07.28-.53.75-.8.83.71,0,1.71-.4,2.07-1.01.03-.05.06-.1.08-.15,0,0-.46.15-.67-.06-.19-.18.04-.91.08-1.05-.07.07-.32.33-.52.14-.25-.24.09-1.04.23-1.23-.24-.1-.92-.17-1.21-.14.84-.3,2.73-.45,2.93-.1.16.29-.24.86-.24.86.33-.02,1.29-.01,1.63.38.34.41.14.93.14.93.76-.34,1.43-1.51,1.27-2.62ZM8.4,4.89c.85.3,1.1,1.08,1.1,1.08-.71,0-.94-.52-1.1-1.08Z" />
-          </svg>
-        </div>
-        <span className="text-[15px] font-bold tracking-[0.06em]" style={{ color: '#e7e7e7', fontFamily: 'Breathe Fire III, sans-serif' }}>
-          Polyhedron
-        </span>
-        <span className="text-[9px] font-normal tracking-normal text-neutral-600">
-          {appVersion ? `v${appVersion}` : 'v—'}
-        </span>
-      </div>
-
-      <div style={NO_DRAG} className="relative z-[100] flex h-full items-center pointer-events-auto">
+      <div style={NO_DRAG} className="relative z-[100] flex h-full items-center gap-0.5 pr-2 pointer-events-auto">
         {!isMacOS && <>
           <button
+            type="button"
             title={t('window.minimize')}
+            aria-label={t('window.minimize')}
             onClick={() => window.api.window.minimize()}
-            className="flex h-9 w-12 items-center justify-center text-neutral-500 transition-colors hover:bg-white/5 hover:text-neutral-200"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#bcbdc5] transition-colors hover:bg-[#232326] hover:text-white"
           >
-            <Minus size={13} />
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <line x1="2.5" y1="7" x2="11.5" y2="7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
           </button>
 
           <button
+            type="button"
             title={t(isMaximized ? 'window.restore' : 'window.maximize')}
+            aria-label={t(isMaximized ? 'window.restore' : 'window.maximize')}
             onClick={() => window.api.window.maximize()}
-            className="flex h-9 w-12 items-center justify-center text-neutral-500 transition-colors hover:bg-white/5 hover:text-neutral-200"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#bcbdc5] transition-colors hover:bg-[#232326] hover:text-white"
           >
             {isMaximized ? (
-              <Copy className="-scale-x-100" size={13} />
+              <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                <rect x="2" y="4.2" width="7.4" height="7.4" rx="1.6" fill="none" stroke="currentColor" strokeWidth="1.35" />
+                <path
+                  d="M4.6 4.2V3.5A1.5 1.5 0 0 1 6.1 2h4.4A1.5 1.5 0 0 1 12 3.5v4.4a1.5 1.5 0 0 1-1.5 1.5H9.4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.35"
+                  strokeLinecap="round"
+                />
+              </svg>
             ) : (
-              <Square size={13} />
+              <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                <rect x="2.5" y="2.5" width="9" height="9" rx="2" fill="none" stroke="currentColor" strokeWidth="1.35" />
+              </svg>
             )}
           </button>
 
           <button
+            type="button"
             title={t('window.close')}
+            aria-label={t('window.close')}
             onClick={() => window.api.window.close()}
             onMouseEnter={() => setIsCloseHovered(true)}
             onMouseLeave={() => setIsCloseHovered(false)}
             style={isCloseHovered ? { backgroundColor: '#ca3230', color: '#ffffff' } : undefined}
-            className="titlebar-close-button flex h-9 w-12 items-center justify-center text-neutral-500 transition-colors"
+            className="titlebar-close-button flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#bcbdc5] transition-colors"
           >
-            <X size={18} strokeWidth={1.6} />
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M3.2 3.2l7.6 7.6M10.8 3.2l-7.6 7.6" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" />
+            </svg>
           </button>
         </>}
       </div>

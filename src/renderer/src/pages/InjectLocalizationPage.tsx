@@ -40,6 +40,71 @@ export function InjectLocalizationPage({
     }
   }
 
+  if (embedded) {
+    const winEnabled = !isMacOS && isBg3Profile
+    const macEnabled = isMacOS && isBg3Profile
+
+    return (
+      <div className="inject-localization-page-embedded">
+        <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+          Baldur&apos;s Gate 3
+        </h3>
+        {session.phase !== 'loaded' ? (
+          <div className="rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)] px-4 py-4 text-[13px] text-[#83858f]">
+            Load a localization XML in Translate first to inject into English.pak.
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+            <div className={`flex flex-wrap items-center justify-between gap-4 px-4 py-3.5 ${!winEnabled ? 'opacity-50' : ''}`}>
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <Monitor size={16} className="shrink-0 text-[#9a9ba6]" />
+                <div className="min-w-0">
+                  <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">Inject for Windows</div>
+                  <p className="mt-0.5 text-[12px] text-[#83858f]">
+                    Installs the current translation into Baldur&apos;s Gate 3 English.pak on Windows.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={running !== null || !winEnabled}
+                onClick={() => {
+                  if (winEnabled) void inject('windows')
+                }}
+                className="inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {running === 'windows' ? <Loader2 size={13} className="animate-spin" /> : <HardDriveDownload size={13} aria-hidden="true" />}
+                {running === 'windows' ? 'Injecting…' : isMacOS ? 'Windows only' : 'Inject English.pak'}
+              </button>
+            </div>
+            <div className={`flex flex-wrap items-center justify-between gap-4 px-4 py-3.5 ${!macEnabled ? 'opacity-50' : ''}`}>
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <Apple size={16} className="shrink-0 text-[#9a9ba6]" />
+                <div className="min-w-0">
+                  <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">Inject for macOS</div>
+                  <p className="mt-0.5 text-[12px] text-[#83858f]">
+                    Installs the current translation into Baldur&apos;s Gate 3 English.pak on macOS.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={running !== null || !macEnabled}
+                onClick={() => {
+                  if (macEnabled) void inject('macos')
+                }}
+                className="inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {running === 'macos' ? <Loader2 size={13} className="animate-spin" /> : <HardDriveDownload size={13} aria-hidden="true" />}
+                {running === 'macos' ? 'Injecting…' : !isMacOS ? 'macOS only' : 'Inject English.pak'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div
       className={`inject-localization-page flex min-h-0 flex-col overflow-y-auto text-neutral-200 ${embedded ? 'inject-localization-page-embedded h-auto p-0' : 'h-full p-8'}`}

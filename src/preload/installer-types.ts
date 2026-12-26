@@ -5,7 +5,7 @@ export interface InstallerStatus {
   error?: string
   preview: boolean
   progress?: number
-  phase?: 'extracting' | 'copying' | 'finalizing'
+  phase?: 'preparing' | 'extracting' | 'copying' | 'finalizing'
 }
 export interface InstallerAPI {
   status(): Promise<InstallerStatus>

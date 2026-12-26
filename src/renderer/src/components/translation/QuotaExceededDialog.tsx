@@ -37,25 +37,16 @@ export function QuotaExceededDialog({
       icon={<AlertTriangle size={16} />}
       onClose={onClose}
       footer={
-        <>
+        hasPartialOption && onConfirmPartial ? (
           <button
             type="button"
-            onClick={onClose}
-            className="inline-flex h-8 cursor-pointer items-center rounded-md border border-neutral-700 bg-[#131518] px-3 text-xs font-medium text-neutral-200 transition-colors hover:bg-neutral-800"
+            onClick={onConfirmPartial}
+            className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
           >
-            {t('quotaModal.dismiss')}
+            <Languages size={13} aria-hidden="true" />
+            {t('quotaModal.confirm')}
           </button>
-          {hasPartialOption && onConfirmPartial && (
-            <button
-              type="button"
-              onClick={onConfirmPartial}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-amber-500 bg-amber-500 px-3 text-xs font-semibold text-neutral-950 transition-colors hover:border-amber-400 hover:bg-amber-400"
-            >
-              <Languages size={13} aria-hidden="true" />
-              {t('quotaModal.confirm')}
-            </button>
-          )}
-        </>
+        ) : undefined
       }
     >
       <p className="text-sm leading-6 text-neutral-300">

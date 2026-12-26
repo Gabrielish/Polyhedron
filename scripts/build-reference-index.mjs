@@ -128,6 +128,8 @@ for (const item of itemReference.entries) {
     }
     existing.rarity ??= item.rarity
     existing.wikiTitle ??= item.wikiTitle
+    if (item.sourceName && !existing.sourceName) existing.sourceName = item.sourceName
+    if (item.content?.length && !existing.content?.length) existing.content = item.content
     continue
   }
   entries.push(item)

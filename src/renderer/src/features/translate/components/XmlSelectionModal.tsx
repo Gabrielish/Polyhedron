@@ -5,7 +5,6 @@ import { getLocalizedErrorMessage } from '@/i18n/errors'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
 import { cn } from '@/lib/utils'
 import type { PreparedTranslationInput } from '@/types'
-import { btnBase, btnPrimary } from './styles'
 import { XmlCandidateCard } from './XmlCandidateCard'
 
 interface XmlSelectionModalProps {
@@ -72,25 +71,25 @@ export function XmlSelectionModal({
   }
 
   return (
-    <div className="app-modal-overlay fixed inset-0 z-[5000] flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
-      <div role="dialog" aria-modal="true" aria-label={t('xmlSelection.title', { ns: 'translate' })} className="app-modal-panel flex max-h-[82vh] w-full max-w-250 flex-col overflow-hidden rounded-xl border border-neutral-800/80 bg-[#141416]">
-        <div className="flex h-12 shrink-0 items-center gap-3 border-b border-[#2a2c34] px-5">
-          <Package size={15} className="text-amber-400" />
+    <div className="app-modal-overlay fixed inset-0 z-[5000] flex items-center justify-center bg-black/65 px-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-label={t('xmlSelection.title', { ns: 'translate' })} className="app-modal-panel flex max-h-[82vh] w-full max-w-250 flex-col overflow-hidden rounded-[20px] border border-[var(--poly-border-strong)] bg-[var(--poly-bg)] shadow-[0_24px_80px_rgba(0,0,0,0.68)]">
+        <div className="flex shrink-0 items-center gap-3 border-b border-[var(--poly-border)] px-5 py-4">
+          <Package size={17} className="shrink-0 text-[var(--poly-muted)]" />
           <div className="flex-1 min-w-0">
-            <h2 className="m-0 text-sm font-semibold text-neutral-200">
+            <h2 className="m-0 text-[15px] font-semibold tracking-[-0.01em] text-[var(--poly-fg)]">
               {t('xmlSelection.title', { ns: 'translate' })}
             </h2>
-            <p className="m-0 text-[11px] text-neutral-500">
+            <p className="m-0 mt-0.5 text-[12px] text-[var(--poly-muted)]">
               {t('xmlSelection.description', { ns: 'translate' })}
             </p>
           </div>
           <button
             type="button"
             onClick={() => void onCancel()}
-            className="cursor-pointer rounded-lg border border-[#34343e] p-2 text-neutral-400 transition hover:text-white"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--poly-muted)] transition-colors hover:bg-[var(--poly-surface-hover)] hover:text-[var(--poly-fg)]"
             aria-label="Close"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
@@ -106,7 +105,7 @@ export function XmlSelectionModal({
               <button
                 type="button"
                 className={cn(
-                  btnBase,
+                  'inline-flex h-8 cursor-pointer items-center justify-center rounded-full border border-[var(--poly-border-strong)] bg-[var(--poly-surface)] px-3.5 text-[12px] font-medium text-[var(--poly-fg-soft)] transition-colors hover:bg-[var(--poly-surface-elevated)] hover:text-[var(--poly-fg)]',
                   (allValidSelected || loading || validCandidateIds.length === 0) &&
                     'opacity-40 cursor-not-allowed'
                 )}
@@ -131,20 +130,17 @@ export function XmlSelectionModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#2a2c34] bg-[#101115] px-5 py-3">
-          <button type="button" className={btnBase} onClick={onCancel}>
-            {t('actions.cancel', { ns: 'common' })}
-          </button>
+        <div className="flex items-center justify-end gap-2.5 border-t border-[var(--poly-border)] bg-[var(--poly-bg)] px-5 py-3.5">
           <button
             type="button"
             className={cn(
-              btnPrimary,
+              'inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong)] bg-[var(--poly-surface)] px-4 text-[12.5px] font-medium text-[var(--poly-fg)] transition-colors hover:bg-[var(--poly-surface-elevated)]',
               (selectedValidIds.length === 0 || loading) && 'opacity-40 cursor-not-allowed'
             )}
             disabled={selectedValidIds.length === 0 || loading}
             onClick={handleSelect}
           >
-            {loading ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
+            {loading ? <Loader2 size={13} className="animate-spin" /> : <Check size={13.5} />}
             {t('xmlSelection.useXml', { ns: 'translate' })}
           </button>
         </div>

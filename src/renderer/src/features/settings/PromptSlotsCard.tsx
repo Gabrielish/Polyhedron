@@ -1,7 +1,8 @@
-import { AlertTriangle, Check, Layers, Lock, Pencil, Plus, Trash2 } from 'lucide-react'
+import { AlertTriangle, Check, Copy, Layers, Lock, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { PromptEditor } from '@/components/shared/PromptEditor'
+import { ThemedSelect } from '@/components/shared/ThemedSelect'
 import { useAISettings } from '@/hooks/useAISettings'
 import { usePromptSlots } from '@/hooks/usePromptSlots'
 import { getLocalizedErrorMessage } from '@/i18n/errors'
@@ -66,7 +67,7 @@ function PromptTip(): React.JSX.Element {
   )
 }
 
-export function PromptSlotsCard(): React.JSX.Element {
+export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {}): React.JSX.Element {
   const { t } = useAppTranslation(['ai', 'common', 'toasts'])
   const { slots, create, update, remove } = usePromptSlots()
   const { activePromptSlotId, set, loading: configLoading } = useAISettings()
@@ -180,6 +181,199 @@ export function PromptSlotsCard(): React.JSX.Element {
   const onDraft = (value: string): void => {
     setDraft(value)
     setDirty(true)
+  }
+
+  if (embedded) {
+    const validVarCount = REQUIRED_PROMPT_VARS.length - missing.length
+
+    return (
+      <div>
+        <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+          Prompt Template
+        </h3>
+
+        <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+          {/* Row 1: Active template selector */}
+          <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+            <div className="min-w-0 flex-1">
+              <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                Active template
+              </div>
+              <p className="mt-0.5 text-[12px] text-[#83858f]">
+                {isLocked
+                  ? 'Built-in default template (read-only).'
+                  : `Editing custom template “${current?.name ?? ''}”.`}
+              </p>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              {naming ? (
+                <div className="flex items-center gap-1.5">
+                  <input
+                    ref={nameInputRef}
+                    value={nameVal}
+                    placeholder={t('slots.namePlaceholder')}
+                    onChange={(e) => setNameVal(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void confirmName()
+                      if (e.key === 'Escape') cancelNaming()
+                    }}
+                    onBlur={() => void confirmName()}
+                    className="h-8.5 w-44 rounded-full border border-[var(--poly-border-strong,#3c3c48)] bg-[var(--poly-surface,#121216)] px-3.5 text-[12.5px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#656772] focus:outline-none"
+                  />
+                </div>
+              ) : (
+                <>
+                  <ThemedSelect
+                    value={selectedId !== null ? String(selectedId) : ''}
+                    onChange={(val) => pickSlot(Number(val))}
+                    options={slots.map((slot) => ({
+                      value: String(slot.id),
+                      label: slot.isDefault ? `${slot.name} (Default)` : slot.name
+                    }))}
+                    className="w-48 shrink-0"
+                    triggerClassName="!h-8.5 !rounded-full border-[var(--poly-border-strong,#26262e)] bg-[var(--poly-surface,#17171c)] px-3.5 text-[13px] text-[var(--poly-fg,#d8d9e0)] hover:bg-[var(--poly-surface-elevated,#1e1e24)]"
+                    menuClassName="rounded-[14px] border-[var(--poly-border-strong,#27272e)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={openNaming}
+                    className="inline-flex h-8.5 cursor-pointer items-center gap-1 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
+                  >
+                    <Plus size={12} />
+                    <span>New</span>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Row 2: Clean instructions editor */}
+          <div className="px-4 py-4">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-[13px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                  System instructions
+                </span>
+                <PromptTip />
+              </div>
+              <span
+                className={`text-[11.5px] ${showVarsError ? 'text-red-400' : 'text-[#7c7d85]'}`}
+              >
+                {showVarsError
+                  ? 'Invalid placeholders'
+                  : `${validVarCount}/${REQUIRED_PROMPT_VARS.length} variables valid`}
+              </span>
+            </div>
+
+            <PromptEditor
+              value={draft}
+              onChange={onDraft}
+              readOnly={isLocked}
+              error={showVarsError}
+              minHeightClassName="min-h-[200px]"
+            />
+
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              {REQUIRED_PROMPT_VARS.map((v) => {
+                const present = !missing.includes(v)
+                return (
+                  <span
+                    key={v}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${
+                      present
+                        ? 'border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131317)] text-[#9a9ba6]'
+                        : 'border-red-500/40 bg-red-500/10 text-red-400'
+                    }`}
+                  >
+                    {present ? <Check size={10} className="opacity-70" /> : <AlertTriangle size={10} />}
+                    {`{${v}}`}
+                  </span>
+                )
+              })}
+              {unknown.map((v) => (
+                <span
+                  key={`unknown-${v}`}
+                  className="inline-flex items-center gap-1 rounded-full border border-red-500/40 bg-red-500/10 px-2.5 py-0.5 font-mono text-[11px] text-red-400 line-through"
+                >
+                  <AlertTriangle size={10} />
+                  {`{${v}}`}
+                </span>
+              ))}
+            </div>
+
+            {showVarsError && (
+              <div
+                className="mt-3 flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/8 px-3.5 py-2.5 text-xs text-red-300"
+                role="alert"
+              >
+                <AlertTriangle size={14} className="mt-0.5 shrink-0 text-red-400" />
+                <div className="flex flex-col gap-0.5">
+                  <strong className="font-medium">{t('slots.cannotSave')}</strong>
+                  {missing.length > 0 && (
+                    <span>
+                      {t('slots.missingVarsError', { vars: missing.map((v) => `{${v}}`).join(', ') })}
+                    </span>
+                  )}
+                  {unknown.length > 0 && (
+                    <span>
+                      {t('slots.unknownVarsError', { vars: unknown.map((v) => `{${v}}`).join(', ') })}
+                    </span>
+                  )}
+                  {reserved.length > 0 && (
+                    <span>{t('slots.reservedError', { sections: reserved.join(', ') })}</span>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Row 3: Calm footer actions in Restart-to-apply pill style */}
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-[#83858f]">
+              {isLocked ? (
+                <>
+                  <Lock size={12} className="shrink-0 opacity-70" />
+                  <span className="truncate">Duplicate to customize this prompt.</span>
+                </>
+              ) : (
+                <span>{dirty ? 'Unsaved changes' : 'Saved'}</span>
+              )}
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              {isLocked ? (
+                <button
+                  type="button"
+                  onClick={() => void forkDefault()}
+                  className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
+                >
+                  <Copy size={12} /> Duplicate &amp; Edit
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void deleteSlot()}
+                    className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/8 px-3.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/18"
+                  >
+                    <Trash2 size={12} /> {t('slots.delete')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void saveSlot()}
+                    disabled={!dirty || varsInvalid}
+                    className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Check size={12} /> {t('slots.save')}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (

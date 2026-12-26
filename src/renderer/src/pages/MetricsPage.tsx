@@ -53,8 +53,99 @@ export function MetricsPage({ embedded = false }: { embedded?: boolean }): React
   const rangeKeys: RangeKey[] = ['7d', '30d', '90d']
   const editingUsage = editingService !== null ? (usage[editingService] ?? null) : null
 
+  if (embedded) {
+    return (
+      <div className="space-y-7 text-[var(--poly-fg,#f1f1f1)]">
+        {/* Usage cards */}
+        <div>
+          <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+            Service Quotas
+          </h3>
+          {usage.loading ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {[1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="app-skeleton-card h-40 animate-pulse rounded-2xl border border-[var(--poly-border,#19191f)]"
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {usage.deepl && (
+                <UsageCard usage={usage.deepl} onEdit={() => setEditingService('deepl')} />
+              )}
+              {usage.google && (
+                <UsageCard usage={usage.google} onEdit={() => setEditingService('google')} />
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Activity & date range */}
+        <div>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+              Translation Activity
+            </h3>
+            <div
+              role="group"
+              aria-label="Date range"
+              className="inline-flex items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface-deep,#0e0e11)] p-[3px]"
+            >
+              {rangeKeys.map((key) => {
+                const active = range === key
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setRange(key)}
+                    className={`inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-[12px] transition-colors ${
+                      active
+                        ? 'border border-[var(--poly-border-strong,#32323b)] bg-[var(--poly-surface-elevated,#24242a)] font-medium text-white'
+                        : 'border border-transparent text-[#8b8d98] hover:text-white'
+                    }`}
+                  >
+                    {t(`charts.range.${key}`)}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <MetricsCharts
+            daily={runsData.daily}
+            byMod={runsData.byMod}
+            from={from}
+            to={to}
+            loading={runsData.loading}
+          />
+        </div>
+
+        {/* Recent runs */}
+        <div>
+          <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+            {t('runs.section.title')}
+          </h3>
+          <RecentRunsTable runs={runsData.runs} loading={runsData.loading} hideHeader />
+        </div>
+
+        {editingService !== null && editingUsage !== null && (
+          <UsageEditDialog
+            open={true}
+            service={editingService}
+            usage={editingUsage}
+            onSave={handleSaveUsage}
+            onClose={() => setEditingService(null)}
+          />
+        )}
+      </div>
+    )
+  }
+
   return (
-    <div className={embedded ? '' : 'p-8'}>
+    <div className="p-8">
       <div className="mx-auto max-w-6xl space-y-6">
         {!embedded && <div className="app-page-header mb-8">
           <h1 className="text-2xl font-semibold text-neutral-100 flex items-center gap-3">

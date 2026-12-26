@@ -33,12 +33,10 @@ import {
   EqualApproximately,
   Redo2,
   RefreshCw,
-  Quote,
   Replace,
   ReplaceAll,
   Sparkles,
   SquareDashed,
-  TriangleAlert,
   Undo2,
   X
 } from 'lucide-react'
@@ -57,6 +55,7 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useTranslationSuggestionAvailability } from '@/hooks/useTranslationSuggestionAvailability'
 import { HighlightedTextarea } from '@/components/shared/HighlightedTextarea'
+import { SpecialFiltersDropdown } from './SpecialFiltersDropdown'
 import { StyledWebview } from '@/components/shared/StyledWebview'
 import { SearchMatchToggles, SearchModeToggle, TextSearchInput } from '@/components/shared/TextSearchInput'
 import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/ThemedSelect'
@@ -98,6 +97,7 @@ import type { TranslateEntryStats } from '@/features/translate/utils/entryStats'
 import {
   approveFilterWarnings,
   getUntranslatedEnglishWords,
+  hasAnyApprovedWarnings,
   isFilterWarningApproved,
   isEnglishResidueApproved
 } from '@/features/translate/utils/englishResidue'
@@ -118,6 +118,7 @@ import {
 } from '@/utils/larianTags'
 import { hasQuoteStyleMismatch } from '@/utils/quoteStyle'
 import { renderSource } from '@/utils/renderSource'
+import { SeasonalSearchFrost } from '@/components/shared/SeasonalSearchFrost'
 import { normalizeSearchText } from '@/utils/search'
 import { getKnownSpeakers, getSpeakerForDialogue } from '@/utils/speakerMetadata'
 import type { TermGlossaryEntry } from '@/utils/termGlossary'
@@ -207,6 +208,7 @@ type TranslateViewState = {
   searchField?: 'all' | 'source' | 'target'
   translationSearch?: string
   dualSearch?: boolean
+  dualSearchExclude?: boolean
   dualSearchPreviousField?: 'all' | 'source' | 'target'
   showId?: boolean
   speakerFilter?: string
@@ -379,12 +381,12 @@ function SearchFilterSelect({
         maxVisibleOptions={maxVisibleOptions}
         virtualized={virtualized}
         className="w-full"
-        triggerClassName="h-8 rounded-md px-3 text-xs shadow-none"
+        triggerClassName="!h-8 !rounded-full border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-3.5 text-[12px] text-[var(--poly-fg,#d8d9e0)] shadow-none hover:bg-[var(--poly-surface-elevated,#1d1d24)]"
       />
       {tooltip && (
         <span
           role="tooltip"
-          className="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] z-[100] w-max max-w-52 -translate-x-1/2 translate-y-[-2px] rounded-md border border-neutral-700 bg-[#131518] px-2 py-1.5 text-[10px] font-medium leading-tight text-neutral-200 opacity-0 shadow-2xl transition-all duration-150 group-hover:translate-y-0 group-hover:opacity-100"
+          className="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] z-[100] w-max max-w-52 -translate-x-1/2 translate-y-[-2px] whitespace-nowrap rounded-full border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface-elevated,#1a1a22)] px-2.5 py-1 text-[11px] font-medium leading-tight text-[var(--poly-fg,#f1f1f1)] opacity-0 shadow-[0_4px_12px_rgba(0,0,0,0.28)] transition-all duration-150 group-hover:translate-y-0 group-hover:opacity-100"
         >
           {tooltip}
         </span>
@@ -424,7 +426,7 @@ function SearchToolbarToggle({
       {children}
       <span
         role="tooltip"
-        className="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] z-[100] w-max max-w-56 -translate-x-1/2 translate-y-[-2px] whitespace-nowrap rounded-md border border-neutral-700 bg-[#131518] px-2 py-1.5 text-[10px] font-medium leading-tight text-neutral-200 opacity-0 shadow-2xl transition-all duration-150 group-hover/search-toggle:translate-y-0 group-hover/search-toggle:opacity-100 group-focus-visible/search-toggle:translate-y-0 group-focus-visible/search-toggle:opacity-100"
+        className="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] z-[100] w-max max-w-56 -translate-x-1/2 translate-y-[-2px] whitespace-nowrap rounded-full border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface-elevated,#1a1a22)] px-2.5 py-1 text-[11px] font-medium leading-tight text-[var(--poly-fg,#f1f1f1)] opacity-0 shadow-[0_4px_12px_rgba(0,0,0,0.28)] transition-all duration-150 group-hover/search-toggle:translate-y-0 group-hover/search-toggle:opacity-100 group-focus-visible/search-toggle:translate-y-0 group-focus-visible/search-toggle:opacity-100"
       >
         {tooltip}
       </span>
@@ -458,7 +460,7 @@ function TranslateActionTooltipButton({
       {children}
       <span
         role="tooltip"
-        className={cn("pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-[100] w-max max-w-56 -translate-x-1/2 translate-y-[2px] whitespace-nowrap rounded-md border border-neutral-700 bg-[#131518] px-2 py-1.5 text-[10px] font-medium leading-tight text-neutral-200 opacity-0 shadow-2xl transition-all duration-150 group-hover/translate-tooltip:translate-y-0 group-hover/translate-tooltip:opacity-100 group-focus-visible/translate-tooltip:translate-y-0 group-focus-visible/translate-tooltip:opacity-100", tooltipClassName)}
+        className={cn("pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-[100] w-max max-w-56 -translate-x-1/2 translate-y-[2px] whitespace-nowrap rounded-full border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface-elevated,#1a1a22)] px-2.5 py-1 text-[11px] font-medium leading-tight text-[var(--poly-fg,#f1f1f1)] opacity-0 shadow-[0_4px_12px_rgba(0,0,0,0.28)] transition-all duration-150 group-hover/translate-tooltip:translate-y-0 group-hover/translate-tooltip:opacity-100 group-focus-visible/translate-tooltip:translate-y-0 group-focus-visible/translate-tooltip:opacity-100", tooltipClassName)}
       >
         {tooltip}
       </span>
@@ -584,6 +586,7 @@ export function TranslationGrid({
   const [search, setSearch] = useState(savedViewState.search ?? '')
   const [translationSearch, setTranslationSearch] = useState(savedViewState.translationSearch ?? '')
   const [dualSearchEnabled, setDualSearchEnabled] = useState(savedViewState.dualSearch ?? false)
+  const [dualSearchExclude, setDualSearchExclude] = useState(savedViewState.dualSearchExclude ?? false)
   const previousSearchFieldRef = useRef<'all' | 'source' | 'target'>(
     savedViewState.dualSearchPreviousField ?? savedViewState.searchField ?? 'all'
   )
@@ -595,9 +598,6 @@ export function TranslationGrid({
   const [replacementSelection, setReplacementSelection] = useState<ReplacementSelection | null>(null)
   const [approvedEnglishResidueVersion, setApprovedEnglishResidueVersion] = useState(0)
   const [warningSubfilter, setWarningSubfilter] = useState<WarningSubfilter>('all')
-  const [warningFilterOpen, setWarningFilterOpen] = useState(false)
-  const warningFilterRef = useRef<HTMLDivElement | null>(null)
-  const [openSpecialFilter, setOpenSpecialFilter] = useState<'tags' | 'brackets' | null>(null)
   const [exactMatch, setExactMatch] = useState(savedViewState.exactMatch ?? false)
   const [matchCase, setMatchCase] = useState(savedViewState.matchCase ?? false)
   const [wholeWord, setWholeWord] = useState(savedViewState.wholeWord ?? false)
@@ -653,13 +653,28 @@ export function TranslationGrid({
   }, [edgeSpaceSortMode, lengthSortMode, sortMode])
   const [currentPage, setCurrentPage] = useState(savedViewState.currentPage ?? 1)
   const [statusTabsTarget, setStatusTabsTarget] = useState<HTMLElement | null>(null)
+  const [debouncedSearch, setDebouncedSearch] = useState(search)
+  const [debouncedTranslationSearch, setDebouncedTranslationSearch] = useState(translationSearch)
+  useEffect(() => {
+    if (search === debouncedSearch) return
+    const delay = search === '' ? 0 : 90
+    const timer = window.setTimeout(() => setDebouncedSearch(search), delay)
+    return () => window.clearTimeout(timer)
+  }, [search, debouncedSearch])
+  useEffect(() => {
+    if (translationSearch === debouncedTranslationSearch) return
+    const delay = translationSearch === '' ? 0 : 90
+    const timer = window.setTimeout(() => setDebouncedTranslationSearch(translationSearch), delay)
+    return () => window.clearTimeout(timer)
+  }, [translationSearch, debouncedTranslationSearch])
   useEffect(() => {
     window.sessionStorage.setItem(
       TRANSLATE_VIEW_STATE_KEY,
       JSON.stringify({
-        search,
-        translationSearch,
+        search: debouncedSearch,
+        translationSearch: debouncedTranslationSearch,
         dualSearch: dualSearchEnabled,
+        dualSearchExclude,
         dualSearchPreviousField: previousSearchFieldRef.current,
         exactMatch,
         matchCase,
@@ -682,9 +697,10 @@ export function TranslationGrid({
       } satisfies TranslateViewState)
     )
   }, [
-    search,
-    translationSearch,
+    debouncedSearch,
+    debouncedTranslationSearch,
     dualSearchEnabled,
+    dualSearchExclude,
     exactMatch,
     matchCase,
     wholeWord,
@@ -775,9 +791,10 @@ export function TranslationGrid({
       window.removeEventListener('polyhedron:reveal-search-with-options', revealSearchWithOptions)
     }
   }, [])
-  const effectiveSearch = useDeferredValue(search)
-  const effectiveTranslationSearch = useDeferredValue(translationSearch)
+  const effectiveSearch = useDeferredValue(debouncedSearch)
+  const effectiveTranslationSearch = useDeferredValue(debouncedTranslationSearch)
   const deferredDualSearchEnabled = useDeferredValue(dualSearchEnabled)
+  const deferredDualSearchExclude = useDeferredValue(dualSearchExclude)
   const deferredExactMatch = useDeferredValue(exactMatch)
   const deferredMatchCase = useDeferredValue(matchCase)
   const deferredWholeWord = useDeferredValue(wholeWord)
@@ -792,16 +809,6 @@ export function TranslationGrid({
   const deferredWarningSubfilter = useDeferredValue(warningSubfilter)
   const highlightEnglishResidue =
     deferredFilter === 'warnings' && deferredWarningSubfilter === 'english-residue'
-  useEffect(() => {
-    if (!warningFilterOpen) return
-    const closeOutside = (event: MouseEvent) => {
-      if (event.target instanceof Node && !warningFilterRef.current?.contains(event.target)) {
-        setWarningFilterOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', closeOutside)
-    return () => document.removeEventListener('mousedown', closeOutside)
-  }, [warningFilterOpen])
   const [isPending, startFilterTransition] = useTransition()
   const [pageSize, setPageSize] = useState<100 | 250 | 500 | 1000>(250)
   useEffect(() => {
@@ -853,6 +860,7 @@ export function TranslationGrid({
   useEffect(() => {
     if (!dialogueKey) return
     const handleEscape = (event: KeyboardEvent) => {
+      if (!window.location.hash.startsWith('#/translate')) return
       if (event.key === 'Escape') setDialogueKey(null)
     }
     window.addEventListener('keydown', handleEscape)
@@ -923,25 +931,34 @@ export function TranslationGrid({
   }
 
   const counts = entryStats
-  // The fallback covers retained values restored during HMR from before this counter existed.
-  const approvedWarningCounts = useMemo(() => entries.reduce((total, entry) => {
-    const hasTagMismatch = hasLarianTagMismatch(entry.source, entry.target)
-    const hasCapitalizationProblem = hasCapitalizationMismatch(entry)
-    const hasEnglishResidue = getUntranslatedEnglishWords(entry).length > 0
-    const dangerApproved = isFilterWarningApproved(entry, 'danger')
-    const quoteApproved = isFilterWarningApproved(entry, 'quote-mismatch')
-    if (dangerApproved && (hasTagMismatch || hasCapitalizationProblem || hasEnglishResidue)) {
-      total.danger++
-      if (hasTagMismatch) total.tags++
-      if (hasCapitalizationProblem) total.capitalization++
-    } else if (
-      !dangerApproved && isEnglishResidueApproved(entry) && hasEnglishResidue &&
-      !hasTagMismatch && !hasCapitalizationProblem
-    ) total.danger++
-    if (hasEnglishResidue && (dangerApproved || isEnglishResidueApproved(entry))) total.english++
-    if (quoteApproved && hasQuoteStyleMismatch(entry.source, entry.target)) total.quotes++
+  // Check approval status BEFORE running regex/NLP checks (and skip the 231k loop
+  // completely when no warning approvals exist — cuts blur latency by >1,200ms!).
+  const approvedWarningCounts = useMemo(() => {
+    const total = { danger: 0, english: 0, tags: 0, capitalization: 0, quotes: 0 }
+    if (!hasAnyApprovedWarnings()) return total
+    for (const entry of entries) {
+      const dangerApproved = isFilterWarningApproved(entry, 'danger')
+      const englishApproved = isEnglishResidueApproved(entry)
+      const quoteApproved = isFilterWarningApproved(entry, 'quote-mismatch')
+      if (!dangerApproved && !englishApproved && !quoteApproved) continue
+      if (dangerApproved || englishApproved) {
+        const hasTagMismatch = hasLarianTagMismatch(entry.source, entry.target)
+        const hasCapitalizationProblem = hasCapitalizationMismatch(entry)
+        const hasEnglishResidue = getUntranslatedEnglishWords(entry).length > 0
+        if (dangerApproved && (hasTagMismatch || hasCapitalizationProblem || hasEnglishResidue)) {
+          total.danger++
+          if (hasTagMismatch) total.tags++
+          if (hasCapitalizationProblem) total.capitalization++
+        } else if (
+          !dangerApproved && englishApproved && hasEnglishResidue &&
+          !hasTagMismatch && !hasCapitalizationProblem
+        ) total.danger++
+        if (hasEnglishResidue && (dangerApproved || englishApproved)) total.english++
+      }
+      if (quoteApproved && hasQuoteStyleMismatch(entry.source, entry.target)) total.quotes++
+    }
     return total
-  }, { danger: 0, english: 0, tags: 0, capitalization: 0, quotes: 0 }), [entries, approvedEnglishResidueVersion])
+  }, [entries, approvedEnglishResidueVersion])
   const warningCount = Math.max(0, (counts.warnings ?? entries.reduce(
     (total, entry) => total + (
       hasLarianTagMismatch(entry.source, entry.target) ||
@@ -1007,7 +1024,15 @@ export function TranslationGrid({
           endsWith: deferredEndsWith,
           searchField: 'target'
         })
-      : null
+      : deferredDualSearchEnabled && deferredDualSearchExclude && effectiveSearch
+        ? createEntrySearchMatcher(effectiveSearch, deferredExactMatch, deferredStartsWith, {
+            matchCase: deferredMatchCase,
+            wholeWord: deferredWholeWord,
+            allWords: deferredAllWords,
+            endsWith: deferredEndsWith,
+            searchField: 'target'
+          })
+        : null
     const matchingEntries = entries.filter((entry) => {
       // Keep the row being edited mounted until blur/Enter commits the value.
       // Otherwise Exact Match can remove its textarea on the first keystroke.
@@ -1015,7 +1040,11 @@ export function TranslationGrid({
       if (stickyRowIds.has(entry.rowId)) return true
       if (deferredDualSearchEnabled) {
         if (effectiveSearch && !(searchMatcher?.(entry) ?? false)) return false
-        if (effectiveTranslationSearch && !(translationSearchMatcher?.(entry) ?? false)) return false
+        if (deferredDualSearchExclude) {
+          if (translationSearchMatcher?.(entry)) return false
+        } else if (effectiveTranslationSearch && !(translationSearchMatcher?.(entry) ?? false)) {
+          return false
+        }
       } else if (effectiveSearch) {
         const directMatch = searchMatcher?.(entry) ?? false
         if (!directMatch && !deferredLinkNameDescription) return false
@@ -1176,6 +1205,7 @@ export function TranslationGrid({
     deferredSearchField,
     effectiveTranslationSearch,
     deferredDualSearchEnabled,
+    deferredDualSearchExclude,
     deferredFilter,
     deferredWarningSubfilter,
     xmlTagFilter,
@@ -1213,6 +1243,7 @@ export function TranslationGrid({
     effectiveSearch,
     effectiveTranslationSearch,
     deferredDualSearchEnabled,
+    deferredDualSearchExclude,
     xmlTagFilter,
     bracketFilter
   ])
@@ -1237,6 +1268,7 @@ export function TranslationGrid({
     effectiveSearch,
     effectiveTranslationSearch,
     deferredDualSearchEnabled,
+    deferredDualSearchExclude,
     xmlTagFilter,
     bracketFilter,
     clearSelection
@@ -1250,6 +1282,7 @@ export function TranslationGrid({
       search: effectiveSearch,
       translationSearch: effectiveTranslationSearch,
       dualSearch: deferredDualSearchEnabled,
+      dualSearchExclude: deferredDualSearchExclude,
       exactMatch: deferredExactMatch,
       startsWith: deferredStartsWith,
       endsWith: deferredEndsWith,
@@ -1268,6 +1301,7 @@ export function TranslationGrid({
       effectiveSearch,
       effectiveTranslationSearch,
       deferredDualSearchEnabled,
+      deferredDualSearchExclude,
       deferredExactMatch,
       deferredStartsWith,
       deferredEndsWith,
@@ -1372,6 +1406,7 @@ export function TranslationGrid({
     search !== effectiveSearch ||
     translationSearch !== effectiveTranslationSearch ||
     dualSearchEnabled !== deferredDualSearchEnabled ||
+    dualSearchExclude !== deferredDualSearchExclude ||
     exactMatch !== deferredExactMatch ||
     startsWith !== deferredStartsWith ||
     endsWith !== deferredEndsWith ||
@@ -1479,6 +1514,7 @@ export function TranslationGrid({
 
   useEffect(() => {
     const handleFindShortcut = (event: KeyboardEvent) => {
+      if (!window.location.hash.startsWith('#/translate')) return
       if ((!event.ctrlKey && !event.metaKey) || event.shiftKey || event.altKey) return
       if (event.key.toLowerCase() !== 'f') return
       event.preventDefault()
@@ -1486,11 +1522,16 @@ export function TranslationGrid({
       searchInputRef.current?.select()
     }
 
+    const handleToggleFindReplace = () => {
+      if (!window.location.hash.startsWith('#/translate')) return
+      toggleFindReplace()
+    }
+
     window.addEventListener('keydown', handleFindShortcut)
-    window.addEventListener('polyhedron:toggle-find-replace', toggleFindReplace)
+    window.addEventListener('polyhedron:toggle-find-replace', handleToggleFindReplace)
     return () => {
       window.removeEventListener('keydown', handleFindShortcut)
-      window.removeEventListener('polyhedron:toggle-find-replace', toggleFindReplace)
+      window.removeEventListener('polyhedron:toggle-find-replace', handleToggleFindReplace)
     }
   }, [toggleFindReplace])
 
@@ -1624,11 +1665,33 @@ export function TranslationGrid({
     textareaRefs.current.get(rowId)?.focus()
   }
 
-  const handleCopySource = async (event: React.MouseEvent, source: string) => {
+  const [copiedUid, setCopiedUid] = useState<string | null>(null)
+  const copiedUidTimerRef = useRef<number | null>(null)
+  const handleCopyUid = (event: React.MouseEvent, uid: string) => {
+    event.stopPropagation()
+    if (!uid) return
+    void navigator.clipboard.writeText(uid)
+    setCopiedUid(uid)
+    if (copiedUidTimerRef.current !== null) window.clearTimeout(copiedUidTimerRef.current)
+    copiedUidTimerRef.current = window.setTimeout(
+      () => setCopiedUid((current) => (current === uid ? null : current)),
+      1400
+    )
+  }
+
+  const [copiedSourceKey, setCopiedSourceKey] = useState<string | null>(null)
+  const copiedSourceTimerRef = useRef<number | null>(null)
+  const handleCopySource = async (event: React.MouseEvent, source: string, key?: string) => {
     event.stopPropagation()
     try {
       await navigator.clipboard.writeText(source)
-      toast.success(t('translate.sourceCopied', { ns: 'toasts' }))
+      const feedbackKey = key ?? source
+      setCopiedSourceKey(feedbackKey)
+      if (copiedSourceTimerRef.current !== null) window.clearTimeout(copiedSourceTimerRef.current)
+      copiedSourceTimerRef.current = window.setTimeout(
+        () => setCopiedSourceKey((current) => (current === feedbackKey ? null : current)),
+        1400
+      )
     } catch (err) {
       toast.error(getLocalizedErrorMessage(err, t))
     }
@@ -1723,35 +1786,36 @@ export function TranslationGrid({
         value: 'untranslated',
         title: 'Untranslated',
         icon: CircleDashed,
-        active: 'border-neutral-400/60 bg-neutral-500/15 text-neutral-200',
-        idle: 'border-neutral-500/30 text-neutral-400/70 hover:bg-neutral-500/10'
+        active: 'bg-white/[0.11] text-neutral-100',
+        idle: 'text-[#62646f] hover:bg-white/[0.06] hover:text-neutral-200'
       },
       {
         value: 'not-verified',
         title: 'Not verified',
         icon: CircleX,
-        active: 'border-red-400/60 bg-red-500/15 text-red-300',
-        idle: 'border-red-500/25 text-red-400/70 hover:bg-red-500/10'
+        active: 'bg-red-500/18 text-red-400',
+        idle: 'text-[#62646f] hover:bg-red-500/10 hover:text-red-400'
       },
       {
         value: 'needs-review',
         title: 'Needs review',
         icon: CircleAlert,
-        active: 'border-yellow-400/60 bg-yellow-500/15 text-yellow-300',
-        idle: 'border-yellow-500/25 text-yellow-400/70 hover:bg-yellow-500/10'
+        active: 'bg-yellow-500/18 text-yellow-300',
+        idle: 'text-[#62646f] hover:bg-yellow-500/10 hover:text-yellow-300'
       },
       {
         value: 'verified',
         title: 'Verified',
         icon: CircleCheck,
-        active: 'border-emerald-400/60 bg-emerald-500/15 text-emerald-300',
-        idle: 'border-emerald-500/25 text-emerald-400/70 hover:bg-emerald-500/10'
+        active: 'bg-emerald-500/18 text-emerald-400',
+        idle: 'text-[#62646f] hover:bg-emerald-500/10 hover:text-emerald-400'
       }
     ]
     return (
       <div className="contents">
         {options.filter(option => !selected || option.value === selected).map((option) => {
           const Icon = option.icon
+          const isActive = status === option.value
           return (
             <TranslateActionTooltipButton
               key={option.value}
@@ -1761,11 +1825,11 @@ export function TranslationGrid({
                 setReviewStatus(entry.rowId, option.value)
               }}
               className={cn(
-                'inline-flex h-6 w-6 items-center justify-center rounded border transition-colors',
-                status === option.value ? option.active : option.idle
+                'translate-status-btn inline-flex h-[22px] w-[22px] cursor-pointer items-center justify-center rounded-full border-0 transition-colors',
+                isActive ? option.active : option.idle
               )}
             >
-              <Icon size={13} />
+              <Icon size={13} strokeWidth={isActive ? 2.1 : 1.75} />
             </TranslateActionTooltipButton>
           )
         })}
@@ -1775,6 +1839,11 @@ export function TranslationGrid({
 
   const renderGenderControls = (entry: TranslationSessionEntry, selected?: GenderVariant) => {
     const variant = selectedGenderVariant(entry)
+    const labels: Record<GenderVariant, string> = {
+      default: 'Default',
+      female: 'Female',
+      neutral: 'Neutral'
+    }
     return (
       <div className="contents">
         {(['default', 'female', 'neutral'] as GenderVariant[]).filter(item => !selected || item === selected).map((item) => {
@@ -1782,23 +1851,32 @@ export function TranslationGrid({
             item === 'default' || entry.genderVariant === item
               ? entry.target
               : (entry.genderTargets?.[item] ?? '')
+          const isSelected = variant === item
+          const hasValue = value.trim().length > 0
           return (
-            <span key={item} className="inline-flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() =>
-                  setGenderVariants((previous) => ({ ...previous, [entry.rowId]: item }))
-                }
-                className={cn(
-                  'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] uppercase',
-                  variant === item
-                    ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                    : 'border-[#1f2329] text-neutral-600 hover:text-neutral-400'
-                )}
-              >
-                {value.trim() && <Check size={9} className="mr-0.5 text-emerald-400" />} {item}
-              </button>
-            </span>
+            <button
+              key={item}
+              type="button"
+              onClick={() =>
+                setGenderVariants((previous) => ({ ...previous, [entry.rowId]: item }))
+              }
+              className={cn(
+                'translate-gender-btn inline-flex h-[22px] cursor-pointer items-center gap-1.5 rounded-full border-0 px-2.5 text-[10.5px] font-medium transition-colors',
+                isSelected
+                  ? 'bg-[var(--poly-surface-elevated,#24242b)] text-[var(--poly-fg,#f1f1f1)]'
+                  : 'bg-transparent text-[#6f717c] hover:text-[var(--poly-fg-soft,#d4d4d8)]'
+              )}
+            >
+              {hasValue && (
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 shrink-0 rounded-full',
+                    isSelected ? 'bg-emerald-400' : 'bg-emerald-400/55'
+                  )}
+                />
+              )}
+              {labels[item]}
+            </button>
           )
         })}
       </div>
@@ -1813,9 +1891,9 @@ export function TranslationGrid({
           event.stopPropagation()
           setAiEntry(entry)
         }}
-        className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-300 transition-colors hover:border-amber-500/60 hover:text-amber-400"
+        className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
       >
-        <Sparkles size={13} />
+        <Sparkles size={13.5} strokeWidth={1.75} />
       </TranslateActionTooltipButton>
   )
 
@@ -1826,9 +1904,9 @@ export function TranslationGrid({
           event.stopPropagation()
           setSimilarityEntry(entry)
         }}
-        className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 transition-colors hover:border-[#2a2f37] hover:text-neutral-200"
+        className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
       >
-        <BookOpen size={13} />
+        <BookOpen size={13.5} strokeWidth={1.75} />
       </TranslateActionTooltipButton>
   )
 
@@ -1845,13 +1923,13 @@ export function TranslationGrid({
         setNeedsReviewEntry(entry)
       }}
       className={cn(
-        'inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded border transition-colors',
+        'translate-row-ghost-btn inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors',
         entry.needsReview
-          ? 'border-rose-400/40 bg-rose-500/15 text-rose-300'
-          : 'border-[#1f2329] bg-[#131518] text-neutral-500 hover:border-rose-400/40 hover:text-rose-300'
+          ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/22'
+          : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-rose-300'
       )}
     >
-      <Flag size={12} />
+      <Flag size={13} strokeWidth={1.75} />
     </TranslateActionTooltipButton>
   )
 
@@ -1862,9 +1940,9 @@ export function TranslationGrid({
         event.stopPropagation()
         setHistoryEntry(entry)
       }}
-      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 hover:border-amber-500/60 hover:text-amber-400"
+      className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
     >
-      <History size={12} />
+      <History size={13} strokeWidth={1.75} />
     </TranslateActionTooltipButton>
   )
 
@@ -1875,9 +1953,9 @@ export function TranslationGrid({
         event.stopPropagation()
         applyNextSourceTag(entry)
       }}
-      className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 transition-colors hover:border-amber-500/60 hover:text-amber-400"
+      className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
     >
-      <Code2 size={13} />
+      <Code2 size={13.5} strokeWidth={1.75} />
     </TranslateActionTooltipButton>
   ) : null
 
@@ -1903,23 +1981,73 @@ export function TranslationGrid({
       'status-needs-review': renderReviewStatusControls(entry, 'needs-review'),
       'status-verified': renderReviewStatusControls(entry, 'verified')
     }
-    const section = (id: RowToolbarItemId) => id.startsWith('gender-')
+    const section = (id: RowToolbarItemId): 'gender' | 'statuses' | 'actions' => id.startsWith('gender-')
       ? 'gender'
       : id.startsWith('status-')
         ? 'statuses'
         : 'actions'
     const rows = toolbarCustomization.row.order
       .filter(id => !toolbarCustomization.row.hidden.includes(id))
-      .map(id => ({ id, content: renderers[id] }))
+      .map(id => ({ id, section: section(id), content: renderers[id] }))
       .filter(item => item.content !== null)
-    return rows.map((item, index) => (
-      <span key={`${entry.rowId}-${item.id}`} className="contents">
-        {index > 0 && section(rows[index - 1].id) !== section(item.id) && (
-          <span className="mx-1 h-4 w-px bg-[#2a2f37]" aria-hidden="true" />
-        )}
-        {item.content}
-      </span>
-    ))
+
+    const groups: Array<{
+      key: string
+      section: 'gender' | 'statuses' | 'actions'
+      items: typeof rows
+    }> = []
+    for (const item of rows) {
+      const prev = groups[groups.length - 1]
+      if (prev && prev.section === item.section) {
+        prev.items.push(item)
+      } else {
+        groups.push({ key: `${entry.rowId}-${item.section}-${item.id}`, section: item.section, items: [item] })
+      }
+    }
+
+    return groups.map((group, groupIndex) => {
+      if (group.section === 'gender') {
+        return (
+          <div
+            key={group.key}
+            className="translate-gender-group inline-flex h-[26px] items-center gap-0.5 rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-surface-deep,#0c0c10)] p-0.5"
+          >
+            {group.items.map((item) => (
+              <span key={`${entry.rowId}-${item.id}`} className="contents">
+                {item.content}
+              </span>
+            ))}
+          </div>
+        )
+      }
+      if (group.section === 'statuses') {
+        const isLastGroup = groupIndex === groups.length - 1
+        return (
+          <div
+            key={group.key}
+            className={cn(
+              'translate-status-group inline-flex h-[26px] items-center gap-0.5 rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-surface-deep,#0c0c10)] p-0.5',
+              isLastGroup && 'ml-auto'
+            )}
+          >
+            {group.items.map((item) => (
+              <span key={`${entry.rowId}-${item.id}`} className="contents">
+                {item.content}
+              </span>
+            ))}
+          </div>
+        )
+      }
+      return (
+        <div key={group.key} className="inline-flex items-center gap-0.5">
+          {group.items.map((item) => (
+            <span key={`${entry.rowId}-${item.id}`} className="contents">
+              {item.content}
+            </span>
+          ))}
+        </div>
+      )
+    })
   }
 
   const aiModal = aiEntry && (
@@ -2167,23 +2295,23 @@ export function TranslationGrid({
     <div
       className="app-modal-overlay fixed inset-0 z-[5000] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
     >
-      <div role="dialog" aria-modal="true" aria-label="Dialogue graph" className="app-modal-panel flex h-[88vh] max-h-[920px] w-full max-w-[1500px] flex-col overflow-hidden rounded-xl border border-neutral-800/80 bg-[#141416]">
-        <div className="flex shrink-0 items-center gap-3 border-b border-[#2a2c34] px-5 py-3">
-          <GitBranch size={16} className="text-cyan-300" />
+      <div role="dialog" aria-modal="true" aria-label="Dialogue graph" className="app-modal-panel flex h-[88vh] max-h-[920px] w-full max-w-[1500px] flex-col overflow-hidden rounded-[20px] border border-[var(--poly-border-strong)] bg-[var(--poly-bg)] shadow-[0_24px_80px_rgba(0,0,0,0.68)]">
+        <div className="flex shrink-0 items-center gap-3 border-b border-[var(--poly-border)] px-5 py-3.5">
+          <GitBranch size={16} className="shrink-0 text-[var(--poly-muted)]" />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-neutral-100">
+            <div className="truncate text-[14.5px] font-semibold tracking-[-0.01em] text-[var(--poly-fg)]">
               {dialogueKey.dialogue}
             </div>
-            <div className="truncate font-mono text-[10px] text-neutral-500">
+            <div className="truncate font-mono text-[11px] text-[var(--poly-muted)]">
               {dialogueKey.file}
             </div>
           </div>
-          <span className="rounded bg-cyan-500/12 px-2 py-1 font-mono text-[10px] text-cyan-300">
+          <span className="rounded-full border border-[var(--poly-border)] bg-[var(--poly-surface)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--poly-muted)]">
             {dialogueEntries.length} strings
           </span>
           <button
             type="button"
-            className="inline-flex h-7 cursor-pointer items-center rounded border border-cyan-500/30 bg-cyan-500/10 px-2 text-xs font-medium text-cyan-300 transition-colors hover:bg-cyan-500/20"
+            className="inline-flex h-8 cursor-pointer items-center rounded-full border border-[var(--poly-border-strong)] bg-[var(--poly-surface)] px-3 text-[12px] font-medium text-[var(--poly-fg-soft)] transition-colors hover:bg-[var(--poly-surface-elevated)] hover:text-[var(--poly-fg)]"
             onClick={() => setShowLiveGraph((visible) => !visible)}
           >
             {showLiveGraph ? 'Local graph' : 'Live graph'}
@@ -2192,13 +2320,13 @@ export function TranslationGrid({
             href={`https://bg3.game-script.com/files/${encodeURIComponent(dialogueKey.dialogue)}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-7 items-center rounded border border-[#1f2329] bg-[#131518] px-2 text-xs font-medium text-neutral-400 transition-colors hover:border-[#2a2f37] hover:text-neutral-200"
+            className="inline-flex h-8 items-center rounded-full border border-[var(--poly-border)] bg-transparent px-3 text-[12px] font-medium text-[var(--poly-muted)] transition-colors hover:bg-[var(--poly-surface-hover)] hover:text-[var(--poly-fg)]"
           >
             Open online
           </a>
           <button
             type="button"
-            className="inline-flex h-7 cursor-pointer items-center rounded border border-cyan-500/30 bg-cyan-500/10 px-2 text-xs font-medium text-cyan-300 transition-colors hover:bg-cyan-500/20"
+            className="inline-flex h-8 cursor-pointer items-center rounded-full border border-[var(--poly-border-strong)] bg-[var(--poly-surface)] px-3 text-[12px] font-medium text-[var(--poly-fg)] transition-colors hover:bg-[var(--poly-surface-elevated)]"
             onClick={() => {
               setDialogueScope(dialogueKey)
               setDialogueKey(null)
@@ -2208,11 +2336,11 @@ export function TranslationGrid({
           </button>
           <button
             type="button"
-            className="cursor-pointer rounded-lg border border-[#34343e] p-2 text-neutral-400 transition hover:text-white"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--poly-muted)] transition-colors hover:bg-[var(--poly-surface-hover)] hover:text-[var(--poly-fg)]"
             aria-label="Close"
             onClick={() => setDialogueKey(null)}
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
         <div
@@ -2384,11 +2512,16 @@ export function TranslationGrid({
                               <div className="mb-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-600">
                                 Source
                                 <TranslateActionTooltipButton
-                                  tooltip="Copy source"
-                                  onClick={(event) => handleCopySource(event, entry.source)}
-                                  className="inline-flex h-5 cursor-pointer items-center rounded px-1.5 text-neutral-400 transition-colors hover:bg-[#1c1f24] hover:text-neutral-200"
+                                  tooltip={copiedSourceKey === `dlg:${entry.rowId}` ? 'Copied!' : 'Copy source'}
+                                  onClick={(event) => handleCopySource(event, entry.source, `dlg:${entry.rowId}`)}
+                                  className={cn(
+                                    'translate-row-ghost-btn inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-md transition-colors',
+                                    copiedSourceKey === `dlg:${entry.rowId}`
+                                      ? 'bg-emerald-500/15 text-emerald-400'
+                                      : 'text-[#838592] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
+                                  )}
                                 >
-                                  <Copy size={11} />
+                                  {copiedSourceKey === `dlg:${entry.rowId}` ? <Check size={11} strokeWidth={2.4} /> : <Copy size={11} />}
                                 </TranslateActionTooltipButton>
                               </div>
                               <div className="text-xs leading-5 text-neutral-200">
@@ -2460,13 +2593,14 @@ export function TranslationGrid({
 
   const PaginationFooter = (
     <div className="translation-pagination-footer flex shrink-0 items-center justify-between gap-4">
-      <div className="translation-pagination-controls flex items-center gap-2">
-        <span className="translation-page-indicator font-mono text-[11px] tabular-nums text-neutral-500">
+      <div className="translation-pagination-controls relative flex items-center gap-2">
+        <SeasonalSearchFrost frostOnly pillInset />
+        <span className="translation-page-indicator relative z-20 font-mono text-[11px] tabular-nums text-neutral-400">
           {currentPage} of {totalPages}
         </span>
         <button
           type="button"
-          className="translation-page-menu-trigger font-mono text-[11px] tabular-nums text-neutral-500"
+          className="translation-page-menu-trigger relative z-20 font-mono text-[11px] tabular-nums text-neutral-400"
           onClick={() => setMobilePageMenuOpen((open) => !open)}
           aria-expanded={mobilePageMenuOpen}
         >
@@ -2492,14 +2626,14 @@ export function TranslationGrid({
             ))}
           </div>
         )}
-        <div className="flex items-center gap-1">
+        <div className="relative z-20 flex items-center gap-1">
           <button
             type="button"
             className={btnBase}
             disabled={currentPage === 1}
             onClick={() => setCurrentPage(1)}
           >
-            <ChevronsLeft size={16} aria-hidden="true" />
+            <ChevronsLeft size={15} strokeWidth={1.65} aria-hidden="true" />
             {t('grid.pagination.first', { ns: 'translate' })}
           </button>
           <button
@@ -2508,7 +2642,7 @@ export function TranslationGrid({
             disabled={currentPage === 1}
             onClick={() => setCurrentPage((p) => p - 1)}
           >
-            <ChevronLeft size={18} aria-hidden="true" />
+            <ChevronLeft size={15} strokeWidth={1.65} aria-hidden="true" />
             {t('grid.pagination.prev', { ns: 'translate' })}
           </button>
           <button
@@ -2518,7 +2652,7 @@ export function TranslationGrid({
             onClick={() => setCurrentPage((p) => p + 1)}
           >
             {t('grid.pagination.next', { ns: 'translate' })}
-            <ChevronRight size={18} aria-hidden="true" />
+            <ChevronRight size={15} strokeWidth={1.65} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -2527,7 +2661,7 @@ export function TranslationGrid({
             onClick={() => setCurrentPage(totalPages)}
           >
             {t('grid.pagination.last', { ns: 'translate' })}
-            <ChevronsRight size={16} aria-hidden="true" />
+            <ChevronsRight size={15} strokeWidth={1.65} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -2589,6 +2723,44 @@ export function TranslationGrid({
     [counts, entries, t, warningCount, quoteMismatchCount]
   )
 
+  const isSpecialFilterActive =
+    filter === 'tags' ||
+    filter === 'brackets' ||
+    filter === 'needs-review' ||
+    filter === 'warnings' ||
+    filter === 'quote-mismatch'
+
+  const warningOptionLabels: Record<WarningSubfilter, string> = {
+    all: 'Warnings',
+    'english-residue': 'EN overlap',
+    'tag-mismatch': 'Tag mismatch',
+    capitalization: 'Capitalization'
+  }
+
+  const activeSpecialChip = (() => {
+    if (filter === 'tags') {
+      const suffix = xmlTagFilter === 'all' ? '' : ` · ${xmlTagFilter}`
+      return { label: `</> XML tags${suffix}`, count: counts.tags }
+    }
+    if (filter === 'brackets') {
+      const suffix = bracketFilter === 'all' ? '' : ` · ${bracketFilter}`
+      return { label: `[...] Placeholders${suffix}`, count: counts.brackets }
+    }
+    if (filter === 'needs-review') {
+      return { label: 'Flagged', count: counts.needsReview }
+    }
+    if (filter === 'warnings') {
+      return {
+        label: warningOptionLabels[warningSubfilter],
+        count: warningSubfilterCounts[warningSubfilter]
+      }
+    }
+    if (filter === 'quote-mismatch') {
+      return { label: 'Quote mismatch', count: quoteMismatchCount }
+    }
+    return null
+  })()
+
   const statusTabs = (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
       {dialogueScope && (
@@ -2596,335 +2768,120 @@ export function TranslationGrid({
           type="button"
           title="Clear dialogue scope"
           onClick={() => setDialogueScope(null)}
-          className="inline-flex h-7 max-w-60 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20"
+          className="inline-flex h-7.5 max-w-56 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-3 text-[11.5px] font-medium text-cyan-300 transition-colors hover:bg-cyan-500/20"
         >
-          <GitBranch size={11} />
+          <GitBranch size={11} className="shrink-0" />
           <span className="truncate">{dialogueScope.dialogue}</span>
-          <X size={11} />
+          <X size={11} className="shrink-0" />
         </button>
       )}
-      <button
-        type="button"
-        onClick={() => startFilterTransition(() => setFilter('all'))}
-        className={cn(
-          'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-semibold transition-colors',
-          filter === 'all'
-            ? 'border-neutral-400/50 bg-neutral-400/10 text-neutral-200'
-            : 'border-transparent text-neutral-400 hover:border-[#2a2f37] hover:bg-[#181b1f] hover:text-neutral-200'
-        )}
+
+      {/* Primary segmented filter pill: All | Untranslated | Translated */}
+      <div
+        role="tablist"
+        aria-label="Translation filter"
+        className="inline-flex h-7.5 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-bg,#0e0e11)] p-[2px]"
       >
-        <span className="inline-block h-1.5 w-1.5 rounded-full bg-neutral-400" />
-        All
-        <span
-          className={cn(
-            'rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums',
-            filter === 'all'
-              ? 'bg-neutral-400/20 text-neutral-200'
-              : 'bg-[#181b1f] text-neutral-500'
-          )}
-        >
-          {entries.length}
-        </span>
-      </button>
-      {filterItems.map((item) => {
-        if ((item.mode === 'warnings' || item.mode === 'quote-mismatch') && item.count === 0)
-          return null
-        if (item.mode === 'warnings') {
-          const active = filter === 'warnings'
-          const warningOptions: Array<{ value: WarningSubfilter; label: string }> = [
-            { value: 'all', label: 'All warnings' },
-            { value: 'english-residue', label: 'EN overlap' },
-            { value: 'tag-mismatch', label: 'Tag mismatch' },
-            { value: 'capitalization', label: 'Capitalization' }
-          ]
-          const visibleCount = active ? warningSubfilterCounts[warningSubfilter] : item.count
-          return (
-            <div
-              key={item.mode}
-              ref={warningFilterRef}
-              className={cn(
-                'translation-special-filter relative inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-semibold transition-all',
-                warningFilterOpen && 'z-[1000]',
-                active
-                  ? 'border-yellow-400/60 bg-yellow-500/15 text-yellow-300'
-                  : 'border-yellow-500/25 text-yellow-400/70 hover:border-yellow-400/50 hover:bg-yellow-500/10 hover:text-yellow-300'
-              )}
-            >
-              <button
-                type="button"
-                aria-label={`Warnings (${visibleCount})`}
-                onClick={() => startFilterTransition(() => setFilter('warnings'))}
-                className="inline-flex h-full cursor-pointer items-center gap-1.5 bg-transparent text-[11px] font-semibold outline-none"
-              >
-                <TriangleAlert size={13} aria-hidden="true" />
-                <span className={cn(
-                  'rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums',
-                  active
-                    ? 'bg-yellow-400/20 text-yellow-200'
-                    : 'bg-[#181b1f] text-yellow-400/80'
-                )}>
-                  {visibleCount}
-                </span>
-              </button>
-              <button
-                type="button"
-                aria-label="Choose warning types"
-                aria-haspopup="menu"
-                aria-expanded={warningFilterOpen}
-                onClick={() => setWarningFilterOpen((open) => !open)}
-                className="inline-flex h-full cursor-pointer items-center gap-1 bg-transparent text-[11px] font-semibold text-yellow-200 outline-none"
-              >
-                <ChevronDown size={12} aria-hidden="true" />
-              </button>
-              {warningFilterOpen && (
-                <div
-                  role="menu"
-                  className="bulk-status-menu absolute top-[calc(100%+6px)] right-0 z-[1001] w-44 overflow-hidden rounded-lg border border-neutral-600 bg-[#131518] p-1 shadow-2xl"
-                >
-                  {warningOptions.map((option) => {
-                    const selected = warningSubfilter === option.value
-                    return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setWarningSubfilter(option.value)
-                          startFilterTransition(() => setFilter('warnings'))
-                          setWarningFilterOpen(false)
-                        }}
-                        className={cn(
-                          'translation-special-filter-option flex w-full cursor-pointer items-center justify-between rounded-md px-2.5 py-2 text-left text-xs font-medium transition-colors',
-                          selected
-                            ? 'is-selected bg-amber-400/10 text-amber-400 hover:bg-amber-400/10 hover:text-amber-400'
-                            : 'text-neutral-300 hover:bg-neutral-800'
-                        )}
-                      >
-                        <span>{option.label}</span>
-                        <span className="ml-3 flex shrink-0 items-center gap-1.5">
-                          <span className="font-mono text-[10px] tabular-nums text-neutral-500">
-                            {warningSubfilterCounts[option.value]}
-                          </span>
-                          {selected && <Check size={12} />}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-          )
-        }
-        if (item.mode === 'quote-mismatch') {
-          const active = filter === 'quote-mismatch'
+        {(
+          [
+            { mode: 'all', label: 'All', count: entries.length },
+            { mode: 'untranslated', label: t('grid.untranslated', { ns: 'translate' }), count: counts.untranslated },
+            { mode: 'translated', label: t('grid.translated', { ns: 'translate' }), count: counts.translated }
+          ] as Array<{ mode: FilterMode; label: string; count: number }>
+        ).map((tab) => {
+          const active = filter === tab.mode
           return (
             <button
-              key={item.mode}
+              key={tab.mode}
               type="button"
-              aria-label={`Quote mismatches (${item.count})`}
-              onClick={() => startFilterTransition(() => setFilter('quote-mismatch'))}
+              role="tab"
+              aria-selected={active}
+              onClick={() => startFilterTransition(() => setFilter(tab.mode))}
               className={cn(
-                'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-semibold transition-colors',
+                'inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] transition-colors',
                 active
-                  ? 'border-fuchsia-400/60 bg-fuchsia-500/15 text-fuchsia-300'
-                  : 'border-fuchsia-500/25 text-fuchsia-300/70 hover:border-fuchsia-400/50 hover:bg-fuchsia-500/10 hover:text-fuchsia-200'
+                  ? 'bg-[var(--poly-surface-elevated,#24242a)] font-medium text-white'
+                  : 'text-[#8b8d98] hover:text-white'
               )}
             >
-              <Quote size={13} aria-hidden="true" />
-              <span className={cn(
-                'rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums',
-                active
-                  ? 'bg-fuchsia-400/20 text-fuchsia-200'
-                  : 'bg-[#181b1f] text-fuchsia-300/80'
-              )}>
-                {item.count}
+              <span>{tab.label}</span>
+              <span
+                className={cn(
+                  'font-mono text-[10.5px] tabular-nums',
+                  active ? 'text-[#bcbdc5]' : 'text-[#656772]'
+                )}
+              >
+                {tab.count.toLocaleString()}
               </span>
             </button>
           )
+        })}
+      </div>
+
+      {/* Unified Filters popover button (isolated component so opening never re-renders TranslationGrid) */}
+      <SpecialFiltersDropdown
+        filter={filter}
+        isSpecialFilterActive={isSpecialFilterActive}
+        tagsCount={counts.tags}
+        bracketsCount={counts.brackets}
+        needsReviewCount={counts.needsReview}
+        warningCount={warningCount}
+        quoteMismatchCount={quoteMismatchCount}
+        xmlTagFilter={xmlTagFilter}
+        bracketFilter={bracketFilter}
+        warningSubfilter={warningSubfilter}
+        onSelectFilter={(mode) => startFilterTransition(() => setFilter(mode))}
+        onSelectXmlTagFilter={(sub) =>
+          startFilterTransition(() => {
+            setXmlTagFilter(sub)
+            setFilter('tags')
+          })
         }
-        if (item.mode === 'tags' || item.mode === 'brackets') {
-          const isXmlTagFilter = item.mode === 'tags'
-          const active = filter === item.mode
-          const selectedFilter = isXmlTagFilter ? xmlTagFilter : bracketFilter
-          return (
-            <div
-              key={item.mode}
-              onClick={() => {
-                setOpenSpecialFilter(null)
-                startFilterTransition(() => setFilter(item.mode))
-              }}
-              className={cn(
-                'translation-special-filter relative inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-semibold transition-all',
-                isXmlTagFilter ? 'translation-special-filter-xml' : 'translation-special-filter-pl',
-                openSpecialFilter === item.mode && 'z-[1000]',
-                filter === item.mode
-                  ? isXmlTagFilter
-                    ? 'border-purple-400/50 bg-purple-400/10 text-purple-200'
-                    : 'border-cyan-400/50 bg-cyan-400/10 text-cyan-200'
-          : 'cursor-pointer text-neutral-400 hover:border-[#2a2f37] hover:bg-[#181b1f] hover:text-neutral-200'
-              )}
-            >
-              <span
-                className={cn(
-                  'inline-block h-1.5 w-1.5 rounded-full',
-                  isXmlTagFilter ? 'bg-purple-400' : 'bg-cyan-400'
-                )}
-              />
-              <span>{isXmlTagFilter ? '</>' : '[...]'}</span>
-              <span
-                className={cn(
-                  'rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums',
-                  active
-                    ? cn(
-                        isXmlTagFilter
-                          ? 'bg-purple-400/20 text-purple-200'
-                          : 'bg-cyan-400/20 text-cyan-200'
-                      )
-                    : 'bg-[#181b1f] text-neutral-500'
-                )}
-              >
-                {item.count}
-              </span>
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  const mode = item.mode as 'tags' | 'brackets'
-                  setOpenSpecialFilter((open) => (open === mode ? null : mode))
-                }}
-                aria-haspopup="menu"
-                aria-expanded={openSpecialFilter === item.mode}
-                aria-label={`${isXmlTagFilter ? 'XML' : 'Placeholders'} ${selectedFilter}`}
-                className={cn(
-                  'inline-flex cursor-pointer items-center gap-1 bg-transparent text-[11px] font-semibold outline-none',
-                  isXmlTagFilter ? 'text-purple-200' : 'text-cyan-200'
-                )}
-              >
-                {selectedFilter === 'all' ? (
-                  <CircleDashed size={13} />
-                ) : selectedFilter === 'translated' ? (
-                  <CircleCheck size={13} />
-                ) : (
-                  <CircleX size={13} />
-                )}
-                <ChevronDown size={11} />
-              </button>
-              {openSpecialFilter === item.mode && (
-                <div
-                  role="menu"
-                  className="bulk-status-menu absolute top-[calc(100%+6px)] right-0 z-[1001] w-full overflow-hidden rounded-lg border border-neutral-600 bg-[#131518] p-1 shadow-2xl"
-                >
-                  {(['all', 'untranslated', 'translated'] as const).map((value) => {
-                    const label =
-                      value === 'all'
-                        ? 'All'
-                        : value === 'translated'
-                          ? 'Translated'
-                          : 'Untranslated'
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        role="menuitem"
-                        aria-label={label}
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          startFilterTransition(() => {
-                            if (isXmlTagFilter) setXmlTagFilter(value)
-                            else setBracketFilter(value)
-                            setFilter(item.mode)
-                          })
-                          setOpenSpecialFilter(null)
-                        }}
-                        className={cn(
-                          'translation-special-filter-option flex w-full cursor-pointer items-center justify-between rounded-md px-2.5 py-2 text-left text-xs font-medium transition-colors',
-                          value === selectedFilter
-                            ? 'is-selected bg-amber-400/10 text-amber-400 hover:bg-amber-400/10 hover:text-amber-400'
-                            : 'text-neutral-300 hover:bg-neutral-800'
-                        )}
-                      >
-                        {label}
-                        {value === selectedFilter && <Check size={12} />}
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-          )
+        onSelectBracketFilter={(sub) =>
+          startFilterTransition(() => {
+            setBracketFilter(sub)
+            setFilter('brackets')
+          })
         }
-        const active = filter === item.mode
-        return (
-          <button
-            key={item.mode}
-            type="button"
-            aria-label={`${item.label} (${item.count})`}
-            onClick={() => startFilterTransition(() => setFilter(item.mode))}
-            className={cn(
-              'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-semibold transition-colors',
-              active
-                ? item.mode === 'untranslated'
-                  ? 'border-emerald-400/50 bg-emerald-400/10 text-emerald-200'
-                  : item.mode === 'translated'
-                    ? 'border-blue-400/50 bg-blue-400/10 text-blue-200'
-                    : item.mode === 'needs-review'
-                        ? 'border-rose-400/40 bg-rose-500/15 text-rose-300'
-                        : 'border-orange-400/50 bg-orange-400/10 text-orange-200'
-                : item.mode === 'needs-review'
-                    ? 'border-rose-500/25 text-rose-400/70 hover:border-rose-400/40 hover:bg-rose-500/10 hover:text-rose-300'
-                    : 'border-transparent text-neutral-400 hover:border-[#2a2f37] hover:bg-[#181b1f] hover:text-neutral-200'
-            )}
-          >
-            {item.mode !== 'needs-review' && (
-              <span className={cn('inline-block h-1.5 w-1.5 rounded-full', item.dot)} />
-            )}
-            {item.mode === 'needs-review' ? (
-              <Flag size={13} aria-hidden="true" />
-            ) : (
-              item.label
-            )}
-            <span
-              className={cn(
-                'rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums',
-                active && item.mode === 'untranslated'
-                  ? 'bg-emerald-400/20 text-emerald-200'
-                  : active && item.mode === 'translated'
-                    ? 'bg-blue-400/20 text-blue-200'
-                    : active && item.mode === 'needs-review'
-                        ? 'bg-rose-400/20 text-rose-200'
-                        : active
-                          ? 'bg-orange-400/20 text-orange-200'
-                          : item.mode === 'untranslated'
-                            ? 'bg-[#181b1f] text-neutral-500'
-                            : item.mode === 'translated'
-                              ? 'bg-[#181b1f] text-neutral-500'
-                              : item.mode === 'needs-review'
-                                ? 'bg-[#181b1f] text-rose-400/80'
-                                : 'bg-[#181b1f] text-neutral-500'
-              )}
-            >
-              {item.count}
-            </span>
-          </button>
-        )
-      })}
-      <button
-        type="button"
-        aria-label={t('grid.refreshView', { ns: 'translate' })}
-        title={t('grid.refreshView', { ns: 'translate' })}
-        disabled={stickyRowIds.size === 0}
-        onClick={() => setStickyRowIds(new Set())}
-        className={cn(btnBase, 'h-7 gap-1.5 disabled:cursor-not-allowed disabled:opacity-40')}
-      >
-        <RefreshCw size={12} />
-        {stickyRowIds.size > 0 && (
-          <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-amber-400">
+        onSelectWarningSubfilter={(sub) => {
+          setWarningSubfilter(sub)
+          startFilterTransition(() => setFilter('warnings'))
+        }}
+      />
+
+      {/* Active special filter chip (1-click clear) */}
+      {activeSpecialChip && (
+        <button
+          type="button"
+          onClick={() => startFilterTransition(() => setFilter('all'))}
+          title="Clear filter"
+          className="inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#32323b)] bg-[var(--poly-surface,#17171c)] px-2.5 text-[11.5px] font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
+        >
+          <span>{activeSpecialChip.label}</span>
+          <span className="font-mono text-[10.5px] text-[#8b8d98] tabular-nums">
+            {activeSpecialChip.count.toLocaleString()}
+          </span>
+          <X size={11} className="text-[#8b8d98]" />
+        </button>
+      )}
+
+      {stickyRowIds.size > 0 && (
+        <button
+          type="button"
+          aria-label={t('grid.refreshView', { ns: 'translate' })}
+          title={t('grid.refreshView', { ns: 'translate' })}
+          onClick={() => setStickyRowIds(new Set())}
+          className="inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#141418)] px-2.5 text-[11.5px] font-medium text-[#bcbdc5] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] hover:text-white"
+        >
+          <RefreshCw size={11.5} />
+          <span className="font-mono text-[10.5px] tabular-nums">
             {t('grid.refreshViewHidden', { ns: 'translate', count: stickyRowIds.size })}
           </span>
-        )}
-      </button>
+        </button>
+      )}
+
       {isPending && (
-        <span className="rounded-full border border-[#2a2f37] bg-[#181b1f] px-2 py-0.5 text-[10px] font-mono text-amber-400">
+        <span className="rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#141418)] px-2.5 py-0.5 font-mono text-[10.5px] text-[#9a9ba6]">
           {t('status.updating', { ns: 'common' })}
         </span>
       )}
@@ -3116,10 +3073,11 @@ export function TranslationGrid({
   )
 
   const searchBar = (
-    <div className="translation-search-bar flex min-w-0 shrink-0 flex-col gap-1 overflow-visible border-b border-[#1f2329] bg-[#0c0d0f] px-5 py-1">
-      <div className="translation-search-controls relative z-40 flex min-w-0 flex-wrap items-center gap-3 overflow-visible">
+    <div className="translation-search-bar flex min-w-0 shrink-0 flex-col gap-1.5 overflow-visible border-b border-[var(--poly-border,#19191f)] bg-[var(--poly-bg,#070708)] px-5 py-2">
+      <div className="translation-search-controls relative z-40 flex min-w-0 flex-wrap items-center gap-2.5 overflow-visible">
         {dualSearchEnabled ? (
-          <div className="text-search-input-shell flex h-8 w-[clamp(560px,52vw,760px)] min-w-0 max-w-full shrink-0 items-center overflow-visible rounded-md border border-[#1f2329] bg-[#131518] transition-colors focus-within:border-neutral-600">
+          <div className="text-search-input-shell relative flex h-8 w-[clamp(560px,52vw,760px)] min-w-0 max-w-full shrink-0 items-center overflow-visible rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] transition-colors focus-within:border-[var(--poly-border-strong,#3c3c48)]">
+            <SeasonalSearchFrost />
             <div className="flex h-full shrink-0 items-center gap-2 px-3">
               <SearchModeToggle
                 active
@@ -3130,12 +3088,15 @@ export function TranslationGrid({
                 }}
               />
               <ThemedSelect
-                value="source"
-                onChange={() => undefined}
-                options={[{ value: 'source', label: 'Both' }]}
-                className="w-20 shrink-0"
+                value={dualSearchExclude ? 'exclude' : 'both'}
+                onChange={(val) => setDualSearchExclude(val === 'exclude')}
+                options={[
+                  { value: 'both', label: 'Both' },
+                  { value: 'exclude', label: 'Exclude' }
+                ]}
+                className="w-[88px] shrink-0"
                 triggerClassName="h-6 border-0 bg-transparent px-1.5 text-[11px] shadow-none hover:border-transparent hover:bg-[#1c1f24]"
-                menuMinWidth={100}
+                menuMinWidth={112}
               />
             </div>
             <span className="h-4 w-px shrink-0 bg-[#1f2329]" />
@@ -3162,11 +3123,26 @@ export function TranslationGrid({
             </div>
             <span className="h-4 w-px shrink-0 bg-[#1f2329]" />
             <div className="flex min-w-0 flex-1 items-center px-3">
+              {dualSearchExclude && (
+                <span
+                  aria-hidden="true"
+                  title="Exclude matching translations"
+                  className="mr-1.5 shrink-0 font-mono text-[12px] font-semibold text-red-400/85"
+                >
+                  ≠
+                </span>
+              )}
               <input
                 value={translationSearch}
                 onChange={(event) => setTranslationSearch(event.target.value)}
-                placeholder="Search translation..."
-                aria-label="Search translation"
+                placeholder={
+                  dualSearchExclude
+                    ? search
+                      ? `Without "${search}"...`
+                      : 'Exclude in translation...'
+                    : 'Search translation...'
+                }
+                aria-label={dualSearchExclude ? 'Exclude in translation' : 'Search translation'}
                 className="translation-search-input min-w-0 flex-1 border-0 bg-transparent text-xs font-medium text-neutral-300 placeholder:text-neutral-600 outline-none focus:border-0 focus:outline-none focus:ring-0"
               />
               {translationSearch && (
@@ -3191,7 +3167,7 @@ export function TranslationGrid({
           </div>
         ) : primarySearchInput}
 
-        <div className="inline-flex h-8 w-fit max-w-full shrink-0 items-center gap-1 rounded-md border border-[#1f2329] bg-[#131518] px-1.5">
+        <div className="inline-flex h-8 w-fit max-w-full shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-1.5">
           {toolbarCustomization.search.order.map(id => toolbarCustomization.search.hidden.includes(id)
             ? null
             : <span key={id} className="contents">{searchToolbarItems[id]}</span>)}
@@ -3201,7 +3177,7 @@ export function TranslationGrid({
           value={speakerFilter}
           onChange={setSpeakerFilter}
           options={speakerOptions}
-          className="w-52"
+          className="w-48"
           searchable
           searchPlaceholder="Search speaker..."
           maxVisibleOptions={7}
@@ -3219,7 +3195,7 @@ export function TranslationGrid({
           active={false}
           disabled={isAtTop}
           tooltip="Back to top"
-          className="ml-auto border border-[#1f2329] bg-[#131518] hover:border-amber-500/60 hover:text-amber-300"
+          className="ml-auto !rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] hover:border-[var(--poly-border-strong,#32323b)]"
           onClick={() => {
             const scrollElement =
               viewMode === 'side' ? sideParentRef.current : stackedParentRef.current
@@ -3232,10 +3208,11 @@ export function TranslationGrid({
       </div>
 
       {replaceOpen && (
-        <div className="translation-replace-controls relative z-10 flex min-w-0 flex-wrap items-center gap-3">
+        <div className="translation-replace-controls relative z-10 flex min-w-0 flex-wrap items-center gap-2.5">
           <div className="flex w-[clamp(360px,38vw,560px)] max-w-full min-w-0 shrink-0 items-center gap-2">
-            <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-[#1f2329] bg-[#131518] px-3">
-              <Replace size={13} className="shrink-0 text-neutral-500" />
+            <div className="text-search-input-shell relative flex h-8 min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-3.5 transition-colors focus-within:border-[var(--poly-border-strong,#3c3c48)]">
+              <SeasonalSearchFrost frostOnly />
+              <Replace size={13} className="relative z-20 shrink-0 text-[#8b8d98]" />
               <input
                 value={replaceFind}
                 onChange={(event) => setReplaceFind(event.target.value)}
@@ -3245,7 +3222,7 @@ export function TranslationGrid({
                 }}
                 placeholder="Find"
                 aria-label="Find text to replace"
-                className="translation-replace-input min-w-0 flex-1 bg-transparent text-xs font-medium text-neutral-300 placeholder:text-neutral-600 focus:outline-none"
+                className="translation-replace-input relative z-20 min-w-0 flex-1 bg-transparent text-xs font-medium text-[var(--poly-fg,#e4e5ec)] placeholder:text-[#656772] focus:outline-none"
               />
               {replaceFind && (
                 <button
@@ -3253,14 +3230,15 @@ export function TranslationGrid({
                   aria-label="Clear find text"
                   title="Clear find text"
                   onClick={() => setReplaceFind('')}
-                  className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-neutral-500 transition-colors hover:bg-[#1c1f24] hover:text-neutral-200"
+                  className="relative z-20 inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#8b8d98] transition-colors hover:bg-white/10 hover:text-white"
                 >
                   <X size={12} />
                 </button>
               )}
             </div>
-            <ArrowRight size={14} className="shrink-0 text-neutral-600" />
-            <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-[#1f2329] bg-[#131518] px-3">
+            <ArrowRight size={13} className="shrink-0 text-[#656772]" />
+            <div className="text-search-input-shell relative flex h-8 min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-3.5 transition-colors focus-within:border-[var(--poly-border-strong,#3c3c48)]">
+              <SeasonalSearchFrost frostOnly />
               <input
                 value={replaceWith}
                 onChange={(event) => setReplaceWith(event.target.value)}
@@ -3270,7 +3248,7 @@ export function TranslationGrid({
                 }}
                 placeholder="Replace"
                 aria-label="Replace text"
-                className="translation-replace-input min-w-0 flex-1 bg-transparent text-xs font-medium text-neutral-300 placeholder:text-neutral-600 focus:outline-none"
+                className="translation-replace-input relative z-20 min-w-0 flex-1 bg-transparent text-xs font-medium text-[var(--poly-fg,#e4e5ec)] placeholder:text-[#656772] focus:outline-none"
               />
               {replaceWith && (
                 <button
@@ -3278,14 +3256,14 @@ export function TranslationGrid({
                   aria-label="Clear replacement text"
                   title="Clear replacement text"
                   onClick={() => setReplaceWith('')}
-                  className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-neutral-500 transition-colors hover:bg-[#1c1f24] hover:text-neutral-200"
+                  className="relative z-20 inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#8b8d98] transition-colors hover:bg-white/10 hover:text-white"
                 >
                   <X size={12} />
                 </button>
               )}
             </div>
           </div>
-          <div className="translation-replace-actions inline-flex h-8 w-fit max-w-full shrink-0 items-center gap-1 rounded-md border border-[#1f2329] bg-[#131518] px-1.5">
+          <div className="translation-replace-actions inline-flex h-8 w-fit max-w-full shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-1.5">
             <SearchToolbarToggle
               active={false}
               disabled={!replaceFind}
@@ -3302,7 +3280,7 @@ export function TranslationGrid({
             >
               <ReplaceAll size={14} />
             </SearchToolbarToggle>
-            <span className="mx-1 h-5 w-px bg-[#2a2f37]" />
+            <span className="mx-1 h-4 w-px bg-[var(--poly-border,#22222a)]" />
             <SearchToolbarToggle
               active={false}
               disabled={replaceUndo.length === 0}
@@ -3437,10 +3415,11 @@ export function TranslationGrid({
           )}
         >
           <div
-            className="translate-grid-header sticky top-0 z-20 grid shrink-0 select-none border-b border-[#1f2329] bg-[#0f1114]"
-            style={{ gridTemplateColumns: '56px 1fr 1fr' }}
+            className="translate-grid-header sticky top-0 z-20 grid shrink-0 select-none overflow-hidden border-b border-[var(--poly-border,#1b1b22)] bg-[var(--poly-surface-deep,#0a0a0d)]"
+            style={{ gridTemplateColumns: '52px 1fr 1fr' }}
           >
-            <div className="flex items-center justify-center border-r border-[#1f2329] px-3 py-2">
+            <SeasonalSearchFrost frostOnly />
+            <div className="relative z-20 flex items-center justify-center border-r border-[var(--poly-border,#1b1b22)]/70 px-2.5 py-2">
               <input
                 type="checkbox"
                 checked={allFiltered}
@@ -3448,13 +3427,13 @@ export function TranslationGrid({
                 className="translation-selection-checkbox"
               />
             </div>
-            <div className="px-4 py-2 text-[10px] font-semibold tracking-[0.08em] text-neutral-500 uppercase">
+            <div className="relative z-20 px-4 py-2 text-[10.5px] font-semibold tracking-[0.08em] text-[#7c7e8a] uppercase">
               {t('grid.sourceHeader', {
                 ns: 'translate',
                 language: sourceLang.toUpperCase()
               })}
             </div>
-            <div className="border-l border-[#1f2329] px-4 py-2 text-[10px] font-semibold tracking-[0.08em] text-neutral-500 uppercase">
+            <div className="relative z-20 border-l border-[var(--poly-border,#1b1b22)]/70 px-4 py-2 text-[10.5px] font-semibold tracking-[0.08em] text-[#7c7e8a] uppercase">
               {t('grid.translationHeader', {
                 ns: 'translate',
                 language: targetLang.toUpperCase()
@@ -3490,7 +3469,9 @@ export function TranslationGrid({
                 : effectiveSearch
               const sourceHighlightQuery = deferredDualSearchEnabled ? effectiveSearch : highlightQuery
               const translationHighlightQuery = deferredDualSearchEnabled
-                ? effectiveTranslationSearch
+                ? deferredDualSearchExclude
+                  ? ''
+                  : effectiveTranslationSearch
                 : highlightQuery
               const highlightAllWords = highlightEnglishResidue || deferredAllWords
               const highlightMode = highlightEnglishResidue ? 'warning' as const : searchMatchDisplayMode
@@ -3502,7 +3483,7 @@ export function TranslationGrid({
                   data-index={virtualItem.index}
                   ref={sideVirtualizer.measureElement}
                   className={cn(
-                    'translate-entry-row group grid border-b border-[#1f2329] hover:bg-[#131518]/60',
+                    'translate-entry-row group grid transition-colors',
                     isRowSelected && 'translate-entry-selected'
                   )}
                   style={{
@@ -3511,11 +3492,11 @@ export function TranslationGrid({
                     left: 0,
                     width: '100%',
                     transform: `translateY(${virtualItem.start}px)`,
-                    gridTemplateColumns: '56px 1fr 1fr'
+                    gridTemplateColumns: '52px 1fr 1fr'
                   }}
                 >
                   <div
-                    className="translate-index-cell flex cursor-pointer flex-col items-center gap-2 border-r border-[#1f2329] bg-[#0f1114] px-3 py-3"
+                    className="translate-index-cell flex cursor-pointer flex-col items-center gap-2 border-r border-[var(--poly-border,#19191f)]/70 bg-transparent px-2.5 py-3.5"
                     onClick={() => focusEntry(entry.rowId)}
                   >
                     <input
@@ -3523,22 +3504,22 @@ export function TranslationGrid({
                       checked={isRowSelected}
                       onChange={() => toggleEntry(entry.rowId)}
                       onClick={(event) => event.stopPropagation()}
-                      className="translation-selection-checkbox"
+                      className="translation-selection-checkbox opacity-55 transition-opacity group-hover:opacity-100 checked:opacity-100"
                     />
-                    <span className="font-mono text-[11px] tabular-nums text-neutral-600">
+                    <span className="font-mono text-[10.5px] tabular-nums text-[#5c5e69]">
                       {String(globalIndex + 1).padStart(3, '0')}
                     </span>
                     <span
                       className={cn(
                         'mt-auto h-1.5 w-1.5 rounded-full transition-colors',
-                        isDone ? 'bg-amber-500' : 'bg-neutral-700'
+                        isDone ? 'bg-emerald-400/80' : 'bg-[#2e3038]'
                       )}
                     />
                   </div>
 
-                  <div className="translate-source-cell flex min-w-0 cursor-text flex-col gap-2 px-4 py-3">
+                  <div className="translate-source-cell flex min-w-0 cursor-text flex-col justify-between gap-2.5 px-4 py-3.5">
                     <div className="flex min-w-0 items-start gap-2">
-                      <div className="translation-source-text min-w-0 flex-1 wrap-break-word text-[13px] leading-[1.6] text-neutral-200 whitespace-pre-wrap">
+                      <div className="translation-source-text min-w-0 flex-1 wrap-break-word text-[13.5px] leading-[1.65] text-[var(--poly-fg,#e8e9ef)] whitespace-pre-wrap">
                         {entry.source ? (
                           renderSource(entry.source, {
                             highlightQuery: sourceHighlightQuery,
@@ -3549,7 +3530,7 @@ export function TranslationGrid({
                             whitespaceHighlight: true
                           })
                         ) : (
-                          <span className="italic text-neutral-600">
+                          <span className="italic text-[#62646f]">
                             {t('grid.emptySource', { ns: 'translate' })}
                           </span>
                         )}
@@ -3558,31 +3539,48 @@ export function TranslationGrid({
                     {renderTranslationSuggestions(entry)}
                     <div className="flex flex-wrap items-center gap-1.5">
                       {showId && (
-                        <span className="font-mono text-[10px] text-neutral-500">{entry.uid}</span>
+                        <button
+                          type="button"
+                          onClick={(event) => handleCopyUid(event, entry.uid)}
+                          title={copiedUid === entry.uid ? 'Copied!' : 'Click to copy ID'}
+                          className={cn(
+                            'translate-uid-pill inline-flex h-[22px] max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2 font-mono text-[10.5px] transition-colors',
+                            copiedUid === entry.uid
+                              ? 'border-emerald-400/40 bg-emerald-500/12 text-emerald-300'
+                              : 'border-[var(--poly-border,#222229)] bg-[var(--poly-surface,#131318)] text-[#838592] hover:border-[var(--poly-border-strong,#353542)] hover:bg-[var(--poly-surface-elevated,#1d1d24)] hover:text-[var(--poly-fg,#f1f1f1)]'
+                          )}
+                        >
+                          {copiedUid === entry.uid ? (
+                            <Check size={10.5} strokeWidth={2.4} className="shrink-0 text-emerald-400" />
+                          ) : (
+                            <Hash size={10.5} strokeWidth={2} className="shrink-0 opacity-60" />
+                          )}
+                          <span className="truncate">{copiedUid === entry.uid ? 'Copied ID' : entry.uid}</span>
+                        </button>
                       )}
                       <ItemTags tags={itemTags} />
                       <DialogueTags tags={getDialogueFilterTags(entry.source)} />
                       <ReferenceLinks links={linkedReferences} />
                       {showTranslationCounters && (
-                        <span className="font-mono text-[10px] text-neutral-500">
+                        <span className="font-mono text-[10px] text-[#6d6f7b]">
                           {t('grid.charCount', { ns: 'translate', count: entry.source.length })}
                         </span>
                       )}
                       {occurrenceCount > 1 && (
-                        <span className="inline-flex items-center rounded bg-amber-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-400">
+                        <span className="inline-flex items-center rounded-full border border-[var(--poly-border,#24242c)] bg-[var(--poly-surface,#141419)] px-2 py-0.5 font-mono text-[10px] font-medium text-[#9a9ca8]">
                           {t('grid.appearsCount', {
                             ns: 'translate',
                             count: occurrenceCount
                           })}
                         </span>
                       )}
-                      <span className="ml-auto">
+                      <span className="ml-auto inline-flex items-center gap-1">
                         {speaker && (
-                          <span
-                            className={cn(
-                              'mr-1 inline-flex items-center rounded border border-amber-400/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300'
-                            )}
-                          >
+                          <span className="mr-0.5 inline-flex items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface,#141419)] px-2.5 py-0.5 text-[10.5px] font-medium text-[var(--poly-fg-soft,#d2d3dc)]">
+                            <span
+                              className="h-1.5 w-1.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: 'var(--poly-accent, #60a5fa)' }}
+                            />
                             {speaker.name}
                           </span>
                         )}
@@ -3593,27 +3591,35 @@ export function TranslationGrid({
                               event.stopPropagation()
                               openDialogueForEntry(entry)
                             }}
-                            className="inline-flex h-6 cursor-pointer items-center gap-1 rounded bg-transparent px-2 text-[11px] text-amber-400 transition-colors hover:bg-[#1c1f24] hover:text-amber-300"
+                            className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
                           >
-                            <GitBranch size={11} />
+                            <GitBranch size={13} strokeWidth={1.75} />
                           </TranslateActionTooltipButton>
                         )}
                         <TranslateActionTooltipButton
-                          tooltip={t('grid.copySource', { ns: 'translate' })}
-                          className="inline-flex h-6 cursor-pointer items-center gap-1 rounded bg-transparent px-2 text-[11px] text-neutral-400 transition-colors hover:bg-[#1c1f24] hover:text-neutral-200"
-                          onClick={(event) => handleCopySource(event, entry.source)}
+                          tooltip={copiedSourceKey === entry.rowId ? 'Copied!' : t('grid.copySource', { ns: 'translate' })}
+                          className={cn(
+                            'translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg transition-colors',
+                            copiedSourceKey === entry.rowId
+                              ? 'bg-emerald-500/15 text-emerald-400'
+                              : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
+                          )}
+                          onClick={(event) => handleCopySource(event, entry.source, entry.rowId)}
                         >
-                          <Copy size={11} />
+                          {copiedSourceKey === entry.rowId ? (
+                            <Check size={13} strokeWidth={2.4} />
+                          ) : (
+                            <Copy size={13} strokeWidth={1.75} />
+                          )}
                         </TranslateActionTooltipButton>
                       </span>
                     </div>
                   </div>
 
                   <div
-                    className="translate-target-cell flex min-h-0 min-w-0 flex-col justify-between gap-2 border-l border-[#1f2329] px-4 py-3"
+                    className="translate-target-cell flex min-h-0 min-w-0 flex-col justify-between gap-2.5 border-l border-[var(--poly-border,#19191f)]/70 px-4 py-3.5"
                     onClick={(event) => event.stopPropagation()}
                   >
-                    {' '}
                     <HighlightedTextarea
                       ref={(element) => {
                         if (element) textareaRefs.current.set(entry.rowId, element)
@@ -3633,18 +3639,28 @@ export function TranslationGrid({
                       onFocus={() => setEditingRowId(entry.rowId)}
                       onBlur={(event) => {
                         updateGenderValue(entry, event.target.value)
-                        markSticky(entry.rowId)
+                        const hasActiveFilter =
+                          Boolean(effectiveSearch || effectiveTranslationSearch) ||
+                          deferredFilter !== 'all' ||
+                          reviewFilter !== 'all' ||
+                          speakerFilter !== 'all' ||
+                          deferredReferenceTag !== 'all' ||
+                          deferredDialogueFilters.length > 0 ||
+                          Boolean(dialogueScope)
+                        if (hasActiveFilter) markSticky(entry.rowId)
                         setEditingRowId(null)
                       }}
                       onKeyDown={(event) => handleEnterKey(event, entry)}
                       rows={1}
                       placeholder={t('grid.translationPlaceholder', { ns: 'translate' })}
-                      containerClassName="min-h-0 flex-1 rounded-md"
-                      className="field-sizing-content"
+                      focusRing={false}
+                      containerClassName="min-h-0 flex-1 rounded-xl border-[var(--poly-border,#1e1e25)] bg-[var(--poly-surface,#101014)] transition-colors hover:border-[var(--poly-border-strong,#2b2b34)] focus-within:border-[var(--poly-border-strong,#3d3d4a)] focus-within:bg-[var(--poly-bg,#0b0b0e)]"
+                      overlayClassName="px-3 py-2 text-[13.5px] leading-[1.6]"
+                      className="field-sizing-content px-3 py-2 text-[13.5px] leading-[1.6]"
                     />
-                    <div className="mt-auto flex items-center gap-1.5">
+                    <div className="mt-auto flex flex-wrap items-center gap-2">
                       {entry.target && targetOccurrenceCount > 1 && (
-                        <span className="inline-flex items-center rounded bg-amber-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-400">
+                        <span className="inline-flex items-center rounded-full border border-[var(--poly-border,#24242c)] bg-[var(--poly-surface,#141419)] px-2 py-0.5 font-mono text-[10px] font-medium text-[#9a9ca8]">
                           {t('grid.appearsCount', {
                             ns: 'translate',
                             count: targetOccurrenceCount
@@ -3652,7 +3668,6 @@ export function TranslationGrid({
                         </span>
                       )}
                       {renderRowToolbar(entry)}
-                      <div className="pointer-events-none flex flex-1 items-center gap-1.5 opacity-0 transition-opacity duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100"></div>
                     </div>
                   </div>
                 </div>
@@ -3752,16 +3767,16 @@ export function TranslationGrid({
                 <div className="mx-auto max-w-275">
                   <div
                     className={cn(
-                      'translate-entry-card group grid cursor-pointer overflow-hidden rounded-xl border transition-[background-color,box-shadow] duration-120',
-                      'border-[#1f2329] bg-[#0f1114]',
-                      'hover:border-[#2a2f37] hover:shadow-[0_4px_16px_rgba(0,0,0,0.18)]',
-                      'focus-within:border-amber-500 focus-within:shadow-[0_0_0_3px_rgba(245,158,11,0.25),0_8px_24px_rgba(0,0,0,0.24)]',
+                      'translate-entry-card group grid cursor-pointer overflow-hidden rounded-2xl border transition-colors duration-120',
+                      'border-[var(--poly-border,#1e1e25)] bg-[var(--poly-surface,#101014)]',
+                      'hover:border-[var(--poly-border-strong,#2b2b34)]',
+                      'focus-within:border-[var(--poly-border-strong,#3d3d4a)]',
                       isRowSelected && 'translate-entry-selected'
                     )}
-                    style={{ gridTemplateColumns: '56px 1fr' }}
+                    style={{ gridTemplateColumns: '52px 1fr' }}
                     onClick={() => focusEntry(entry.rowId)}
                   >
-                    <div className="flex flex-col items-center gap-3 border-r border-[#1f2329] bg-[#0c0d0f] py-4.5">
+                    <div className="flex flex-col items-center gap-3 border-r border-[var(--poly-border,#1e1e25)] bg-[var(--poly-surface-deep,#0a0a0d)] py-4">
                       <input
                         type="checkbox"
                         checked={isRowSelected}
@@ -3771,26 +3786,18 @@ export function TranslationGrid({
                       />
 
                       <span
-                        className="mt-auto font-mono text-[11px] tracking-widest text-neutral-600"
+                        className="mt-auto font-mono text-[10.5px] tracking-widest text-[#5c5e69]"
                         style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
                       >
                         #{String(globalIndex + 1).padStart(3, '0')}
                       </span>
 
-                      <div
+                      <span
                         className={cn(
-                          'flex h-5.5 w-5.5 items-center justify-center rounded-full border transition-colors',
-                          isDone
-                            ? 'border-amber-500 bg-amber-500 text-white'
-                            : 'border-[#1f2329] bg-[#131518]'
+                          'h-2 w-2 rounded-full transition-colors',
+                          isDone ? 'bg-emerald-400/85' : 'bg-[#2e3038]'
                         )}
-                      >
-                        {isDone ? (
-                          <Check size={11} strokeWidth={2.5} />
-                        ) : (
-                          <span className="h-1.5 w-1.5 rounded-full bg-neutral-600" />
-                        )}
-                      </div>
+                      />
                     </div>
 
                     <div
@@ -3822,8 +3829,25 @@ export function TranslationGrid({
                           </span>
                         )}
                         {showId && (
-                          <div className="basis-full font-mono text-[10px] text-neutral-500">
-                            {entry.uid}
+                          <div className="basis-full">
+                            <button
+                              type="button"
+                              onClick={(event) => handleCopyUid(event, entry.uid)}
+                              title={copiedUid === entry.uid ? 'Copied!' : 'Click to copy ID'}
+                              className={cn(
+                                'translate-uid-pill inline-flex h-[22px] max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2 font-mono text-[10.5px] transition-colors',
+                                copiedUid === entry.uid
+                                  ? 'border-emerald-400/40 bg-emerald-500/12 text-emerald-300'
+                                  : 'border-[var(--poly-border,#222229)] bg-[var(--poly-surface-deep,#0c0c10)] text-[#838592] hover:border-[var(--poly-border-strong,#353542)] hover:bg-[var(--poly-surface-elevated,#1d1d24)] hover:text-[var(--poly-fg,#f1f1f1)]'
+                              )}
+                            >
+                              {copiedUid === entry.uid ? (
+                                <Check size={10.5} strokeWidth={2.4} className="shrink-0 text-emerald-400" />
+                              ) : (
+                                <Hash size={10.5} strokeWidth={2} className="shrink-0 opacity-60" />
+                              )}
+                              <span className="truncate">{copiedUid === entry.uid ? 'Copied ID' : entry.uid}</span>
+                            </button>
                           </div>
                         )}
                         <span className="flex-1" />
@@ -3849,11 +3873,20 @@ export function TranslationGrid({
                           </TranslateActionTooltipButton>
                         )}
                         <TranslateActionTooltipButton
-                          tooltip={t('grid.copySource', { ns: 'translate' })}
-                          className="inline-flex h-6 cursor-pointer items-center gap-1 rounded bg-transparent px-2 text-[11px] text-neutral-400 transition-colors hover:bg-[#1c1f24] hover:text-neutral-200"
-                          onClick={(event) => handleCopySource(event, entry.source)}
+                          tooltip={copiedSourceKey === entry.rowId ? 'Copied!' : t('grid.copySource', { ns: 'translate' })}
+                          className={cn(
+                            'translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg transition-colors',
+                            copiedSourceKey === entry.rowId
+                              ? 'bg-emerald-500/15 text-emerald-400'
+                              : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
+                          )}
+                          onClick={(event) => handleCopySource(event, entry.source, entry.rowId)}
                         >
-                          <Copy size={11} />
+                          {copiedSourceKey === entry.rowId ? (
+                            <Check size={13} strokeWidth={2.4} />
+                          ) : (
+                            <Copy size={13} strokeWidth={1.75} />
+                          )}
                         </TranslateActionTooltipButton>
                       </div>
                       <div className="flex min-w-0 items-start gap-2">
@@ -3898,9 +3931,9 @@ export function TranslationGrid({
                           </button>
                         </div>
                       )}
-                      <div className="order-3 mt-1 flex items-center gap-2.5 border-t border-dashed border-[#1f2329] pt-1">
+                      <div className="order-3 mt-1 flex flex-wrap items-center gap-2 border-t border-[var(--poly-border,#1c1c22)] pt-2.5">
                         {entry.target && targetOccurrenceCount > 1 && (
-                          <span className="inline-flex items-center rounded bg-amber-500/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-400">
+                          <span className="inline-flex items-center rounded-full border border-[var(--poly-border,#24242c)] bg-[var(--poly-surface-deep,#0c0c10)] px-2 py-0.5 font-mono text-[10px] font-medium text-[#9a9ca8]">
                             {t('grid.appearsCount', {
                               ns: 'translate',
                               count: targetOccurrenceCount
@@ -3908,15 +3941,6 @@ export function TranslationGrid({
                           </span>
                         )}
                         {renderRowToolbar(entry)}
-                        <div className="pointer-events-none flex flex-1 items-center gap-1.5 opacity-0 transition-opacity duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
-                          <button
-                            type="button"
-                            className="inline-flex h-6 cursor-pointer items-center gap-1 rounded bg-transparent px-2 text-[11px] text-neutral-400 transition-colors hover:bg-[#1c1f24] hover:text-neutral-200"
-                          >
-                            <Check size={11} /> {t('grid.markTranslated', { ns: 'translate' })}
-                          </button>
-                          <span className="flex-1" />
-                        </div>
                       </div>{' '}
                       <HighlightedTextarea
                         ref={(element) => {
@@ -3943,9 +3967,10 @@ export function TranslationGrid({
                         onKeyDown={(event) => handleEnterKey(event, entry)}
                         rows={1}
                         placeholder={isDone ? '' : t('grid.startTyping', { ns: 'translate' })}
-                        containerClassName="min-h-11 rounded-lg border-[#1f2329] bg-[#0c0d0f] focus-within:border-amber-500 focus-within:shadow-[0_0_0_3px_rgba(245,158,11,0.25)]"
-                        overlayClassName="px-3.5 py-3 text-[13px] leading-[1.6]"
-                        className="min-h-11 px-3.5 py-3 text-[13px] leading-[1.6]"
+                        focusRing={false}
+                        containerClassName="min-h-11 rounded-xl border-[var(--poly-border,#1e1e25)] bg-[var(--poly-surface-deep,#0a0a0d)] transition-colors hover:border-[var(--poly-border-strong,#2b2b34)] focus-within:border-[var(--poly-border-strong,#3d3d4a)]"
+                        overlayClassName="px-3.5 py-2.5 text-[13.5px] leading-[1.6]"
+                        className="min-h-11 px-3.5 py-2.5 text-[13.5px] leading-[1.6]"
                       />
                     </div>
                   </div>

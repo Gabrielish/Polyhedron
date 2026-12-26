@@ -75,6 +75,7 @@ function createWindow(): void {
     // controls on macOS so the Windows-style buttons are not shown there.
     frame: process.platform !== 'darwin',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
+    trafficLightPosition: process.platform === 'darwin' ? { x: 14, y: 15 } : undefined,
     autoHideMenuBar: true,
     icon: savedWindowsIcon ?? (process.platform === 'win32' ? iconWin : icon),
     webPreferences: {

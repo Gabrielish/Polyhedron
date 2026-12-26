@@ -23,7 +23,7 @@ export function useDockClearance(pathname: string, dockHidden = false): void {
       const dock = document.querySelector('.sidebar-shell')
       const elements = [
         ...(dock ? [dock] : []),
-        ...shell.querySelectorAll('.translation-pagination-footer, .dictionary-footer')
+        ...shell.querySelectorAll('.translation-pagination-footer')
       ]
       for (const element of observed) {
         if (!elements.includes(element)) { resize.unobserve(element); observed.delete(element) }

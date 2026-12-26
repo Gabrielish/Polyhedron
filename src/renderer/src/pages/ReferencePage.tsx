@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookOpen,
   BookText,
+  Check,
   ChevronDown,
   ChevronRight,
   CircleAlert,
@@ -21,6 +22,7 @@ import {
   Hash,
   History,
   Languages,
+  Loader2,
   MapPin,
   Package,
   Pencil,
@@ -39,6 +41,7 @@ import characterCreationSourceIndex from '@/data/characterCreationSources.json'
 import { GameDataSourceModal } from '@/components/reference/GameDataSourceModal'
 import { ModalShell } from '@/components/shared/ModalShell'
 import { HighlightedTextarea } from '@/components/shared/HighlightedTextarea'
+import { SessionProgressPill } from '@/features/translate/components/TranslationStats'
 import { AppTooltip } from '@/components/shared/AppTooltip'
 import { StyledWebview } from '@/components/shared/StyledWebview'
 import { TextSearchInput } from '@/components/shared/TextSearchInput'
@@ -64,9 +67,6 @@ import {
   referenceEntryKey,
   saveGameDataOverrides
 } from '@/data/gameDataOverrides'
-import { SessionSaveButton } from '@/features/translate/components/SessionSaveButton'
-import { btnGhostIcon } from '@/features/translate/components/styles'
-import { TermGlossaryModal } from '@/features/translate/components/TermGlossaryModal'
 import { useRetainedMemo } from '@/hooks/useRetainedMemo'
 import { useSessionStructure } from '@/hooks/useSessionStructure'
 import { cn } from '@/lib/utils'
@@ -76,7 +76,7 @@ import { normalizeSearchText, stripSearchDiacritics } from '@/utils/search'
 import {
   getTermGlossaryStorageKey,
   loadTermGlossary,
-  saveTermGlossary,
+  TERM_GLOSSARY_CHANGED_EVENT,
   type TermGlossaryEntry
 } from '@/utils/termGlossary'
 import { useTranslateToolbarCustomization, type RowToolbarItemId } from '@/features/translate/utils/toolbarCustomization'
@@ -1392,6 +1392,19 @@ function questObjectiveSourcesLinked(
     rowsForQuestObjectiveText(entry, key, text, rowsBySource, sourceKeysByPrefix).length > 0
   )
 }
+function entrySupportsReadableContent(entry: ReferenceCatalogEntry): boolean {
+  return (
+    entry.category === 'Book' ||
+    (entry.content?.length ?? 0) > 0 ||
+    (entry.contentSourceNames?.length ?? 0) > 0 ||
+    Boolean(entry.itemGroups?.some((group) => group.type === 'Notes' || group.type === 'Books'))
+  )
+}
+function readableContentLabel(entry: ReferenceCatalogEntry): string {
+  if (entry.itemGroups?.some((group) => group.type === 'Notes')) return 'Note text'
+  if (entry.category === 'Book' || entry.itemGroups?.some((group) => group.type === 'Books')) return 'Book text'
+  return 'Text EN'
+}
 function linkedBookContentSourceTexts(
   entry: ReferenceCatalogEntry,
   rowsBySource: Map<string, TranslationSessionEntry[]>,
@@ -1420,7 +1433,8 @@ function LocalTranslationInput({
       ref={inputRef}
       rows={1}
       autoGrow
-      placeholder="Translate here..."
+      focusRing={false}
+      placeholder="Translate here…"
       onBlur={(event) => {
         if (event.currentTarget.value !== value) onCommit(event.currentTarget.value)
       }}
@@ -1430,8 +1444,9 @@ function LocalTranslationInput({
           end: event.currentTarget.selectionEnd
         })
       }
-      containerClassName="game-data-translation-input min-h-[44px] rounded border-[#2a2f37]"
-      className="resize-none text-[13px] leading-[1.55]"
+      containerClassName="game-data-translation-input min-h-[42px] rounded-xl border-[var(--poly-border,#1e1e25)] bg-[var(--poly-bg,#0b0b0f)] transition-colors hover:border-[var(--poly-border-strong,#2b2b34)] focus-within:border-[var(--poly-border-strong,#3d3d4a)]"
+      overlayClassName="px-3 py-2 text-[13px] leading-[1.6]"
+      className="resize-none px-3 py-2 text-[13px] leading-[1.6]"
     />
   )
 }
@@ -1455,7 +1470,8 @@ function GameDataSearch({
   wholeWord,
   onWholeWordChange,
   showTranslatedTitles,
-  onShowTranslatedTitlesChange
+  onShowTranslatedTitlesChange,
+  className
 }: {
   query: string
   onSearch: (value: string) => void
@@ -1467,29 +1483,28 @@ function GameDataSearch({
   onWholeWordChange: (value: boolean) => void
   showTranslatedTitles: boolean
   onShowTranslatedTitlesChange: (value: boolean) => void
+  className?: string
 }): React.JSX.Element {
   return (
-    <div className="mb-2 flex min-w-0 items-center gap-2">
-      <TextSearchInput
-        value={query}
-        onChange={onSearch}
-        placeholder="Search game data..."
-        matchCase={matchCase}
-        onMatchCaseChange={onMatchCaseChange}
-        matchWholeWord={wholeWord}
-        onMatchWholeWordChange={onWholeWordChange}
-        leadingToggle={{
-          label: 'Translation',
-          active: showTranslatedTitles,
-          onClick: () => onShowTranslatedTitlesChange(!showTranslatedTitles),
-          icon: <Languages size={14} />
-        }}
-        scopeValue={category}
-        onScopeChange={(value) => onCategoryChange(value as ReferenceCategory)}
-        scopeOptions={CATEGORIES.map((item) => ({ value: item.value ?? 'all', label: item.label }))}
-        className="mb-0 min-w-0 flex-1"
-      />
-    </div>
+    <TextSearchInput
+      value={query}
+      onChange={onSearch}
+      placeholder="Search game data…"
+      matchCase={matchCase}
+      onMatchCaseChange={onMatchCaseChange}
+      matchWholeWord={wholeWord}
+      onMatchWholeWordChange={onWholeWordChange}
+      leadingToggle={{
+        label: 'Translation',
+        active: showTranslatedTitles,
+        onClick: () => onShowTranslatedTitlesChange(!showTranslatedTitles),
+        icon: <Languages size={14} />
+      }}
+      scopeValue={category}
+      onScopeChange={(value) => onCategoryChange(value as ReferenceCategory)}
+      scopeOptions={CATEGORIES.map((item) => ({ value: item.value ?? 'all', label: item.label }))}
+      className={cn('min-w-0 flex-1', className)}
+    />
   )
 }
 function entryReviewStatus(entry: TranslationSessionEntry): ReviewStatus {
@@ -1554,8 +1569,15 @@ function ReferenceMissingFields({
   if (entry.category !== 'NPC' && entry.category !== 'Character Creation' && !entry.alchemyCategoryLabel && !rowsForEntryDescription(entry, rowsBySource, sourceKeysByPrefix).length) {
     missing.push({ marker: 'D', label: 'Description EN is missing from the loaded XML' })
   }
-  if (entry.category === 'Book' && !rowsForReferenceContent(entry, rowsBySource, sourceKeysByPrefix).length) {
-    missing.push({ marker: 'X', label: 'Book text EN is missing from the loaded XML' })
+  if (
+    (entry.category === 'Book' || entry.itemGroups?.some((group) => group.type === 'Notes')) &&
+    !rowsForReferenceContent(entry, rowsBySource, sourceKeysByPrefix).length
+  ) {
+    const isNote = entry.itemGroups?.some((group) => group.type === 'Notes')
+    missing.push({
+      marker: 'X',
+      label: isNote ? 'Note text EN is missing from the loaded XML' : 'Book text EN is missing from the loaded XML'
+    })
   }
   if (entry.category === 'Quest' && flattenQuestObjectives(entry.objectives ?? []).length > 0 && !questObjectiveSourcesLinked(entry, rowsBySource, sourceKeysByPrefix)) {
     missing.push({ marker: 'O', label: 'Quest objectives are missing from the loaded XML' })
@@ -1624,7 +1646,7 @@ function ReferenceStatusRings({ stats, startIndex = 0, endIndex, className }: { 
                 ? `conic-gradient(var(--poly-accent) ${percent}%, color-mix(in srgb, var(--poly-accent) 20%, transparent) ${percent}%)`
                 : `conic-gradient(${status.color} ${percent}%, ${status.track} ${percent}%)` }}
             >
-              <span className="absolute inset-[2px] rounded-full bg-[#0c0d0f]" />
+              <span className="absolute inset-[2px] rounded-full bg-[var(--poly-bg,#0a0a0d)]" />
             </span>
           </AppTooltip>
         )
@@ -1643,29 +1665,29 @@ const reviewStatusOptions: Array<{
     value: 'untranslated',
     title: 'Untranslated',
     icon: CircleDashed,
-    active: 'border-neutral-400/60 bg-neutral-500/15 text-neutral-200',
-    idle: 'border-neutral-500/30 text-neutral-400/70 hover:bg-neutral-500/10'
+    active: 'bg-white/[0.11] text-neutral-100',
+    idle: 'text-[#62646f] hover:bg-white/[0.06] hover:text-neutral-200'
   },
   {
     value: 'not-verified',
     title: 'Not verified',
     icon: CircleX,
-    active: 'border-red-400/60 bg-red-500/15 text-red-300',
-    idle: 'border-red-500/25 text-red-400/70 hover:bg-red-500/10'
+    active: 'bg-red-500/18 text-red-400',
+    idle: 'text-[#62646f] hover:bg-red-500/10 hover:text-red-400'
   },
   {
     value: 'needs-review',
     title: 'Needs review',
     icon: CircleAlert,
-    active: 'border-yellow-400/60 bg-yellow-500/15 text-yellow-300',
-    idle: 'border-yellow-500/25 text-yellow-400/70 hover:bg-yellow-500/10'
+    active: 'bg-yellow-500/18 text-yellow-300',
+    idle: 'text-[#62646f] hover:bg-yellow-500/10 hover:text-yellow-300'
   },
   {
     value: 'verified',
     title: 'Verified',
     icon: CircleCheck,
-    active: 'border-emerald-400/60 bg-emerald-500/15 text-emerald-300',
-    idle: 'border-emerald-500/25 text-emerald-400/70 hover:bg-emerald-500/10'
+    active: 'bg-emerald-500/18 text-emerald-400',
+    idle: 'text-[#62646f] hover:bg-emerald-500/10 hover:text-emerald-400'
   }
 ]
 
@@ -1693,7 +1715,7 @@ function GameDataTooltipButton({
       {children}
       <span
         role="tooltip"
-        className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-[100] w-max max-w-56 -translate-x-1/2 translate-y-[2px] whitespace-nowrap rounded-md border border-neutral-700 bg-[#131518] px-2 py-1.5 text-[10px] font-medium leading-tight text-neutral-200 opacity-0 shadow-2xl transition-all duration-150 group-hover/game-data-tooltip:translate-y-0 group-hover/game-data-tooltip:opacity-100 group-focus-visible/game-data-tooltip:translate-y-0 group-focus-visible/game-data-tooltip:opacity-100"
+        className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-[100] w-max max-w-56 -translate-x-1/2 translate-y-[2px] whitespace-nowrap rounded-full border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface-elevated,#1a1a22)] px-2.5 py-1 text-[11px] font-medium leading-tight text-[var(--poly-fg,#f1f1f1)] opacity-0 shadow-[0_4px_12px_rgba(0,0,0,0.28)] transition-all duration-150 group-hover/game-data-tooltip:translate-y-0 group-hover/game-data-tooltip:opacity-100 group-focus-visible/game-data-tooltip:translate-y-0 group-focus-visible/game-data-tooltip:opacity-100"
       >
         {tooltip}
       </span>
@@ -1743,115 +1765,223 @@ function TranslationField({
   onSourceAssociation?: () => void
 }): React.JSX.Element {
   const toolbarCustomization = useTranslateToolbarCustomization()
+  const [feedbackKey, setFeedbackKey] = useState<string | null>(null)
+  const feedbackTimerRef = useRef<number | null>(null)
+  const flashFeedback = (key: string) => {
+    setFeedbackKey(key)
+    if (feedbackTimerRef.current !== null) window.clearTimeout(feedbackTimerRef.current)
+    feedbackTimerRef.current = window.setTimeout(
+      () => setFeedbackKey((current) => (current === key ? null : current)),
+      1400
+    )
+  }
   const reveal = (uid: string) => {
     window.sessionStorage.setItem('polyhedron:reveal-uid', uid)
     window.location.hash = '#/translate'
   }
-  const sourceCard = (source: string, entry?: TranslationSessionEntry) => (
-    <div className="min-w-0">
-      <div className="mb-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-400">
-        {label} · EN
-        <button
-          type="button"
-          onClick={copy}
-          title="Copy source"
-          className="ml-1 rounded px-1 text-neutral-400 hover:bg-[#1c1f24]"
-        >
-          <Copy size={11} />
-        </button>
-        {showContentUid && entry && (
-          <>
-            <span className="text-neutral-600">|</span>
-            <span className="font-mono text-[10px] font-normal normal-case tracking-normal text-neutral-400">
-              {entry.uid}
-            </span>
-          </>
+  const sourceCard = (source: string, entry?: TranslationSessionEntry) => {
+    const copyKey = `src:${entry?.rowId ?? 'missing'}`
+    const uidKey = `uid:${entry?.rowId ?? 'missing'}`
+    return (
+      <div className="flex min-w-0 flex-col">
+        <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7c7e8a]">
+          <span>{label} · EN</span>
+          <button
+            type="button"
+            onClick={() => {
+              if (entry?.source) void navigator.clipboard.writeText(entry.source)
+              else copy()
+              flashFeedback(copyKey)
+            }}
+            title={feedbackKey === copyKey ? 'Copied!' : 'Copy source'}
+            className={cn(
+              'translate-row-ghost-btn ml-auto inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg transition-colors',
+              feedbackKey === copyKey
+                ? 'bg-emerald-500/15 text-emerald-400'
+                : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
+            )}
+          >
+            {feedbackKey === copyKey ? (
+              <Check size={12} strokeWidth={2.4} />
+            ) : (
+              <Copy size={12} strokeWidth={1.75} />
+            )}
+          </button>
+        </div>
+        <div className="translation-source-text flex-1 whitespace-pre-wrap rounded-xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-bg,#0b0b0f)] px-3.5 py-2.5 text-[13px] leading-[1.6] text-[var(--poly-fg,#e8e9ef)]">
+          {renderSource(source, { termGlossary, whitespaceHighlight: true })}
+        </div>
+        {showContentUid && entry?.uid && (
+          <div className="mt-2">
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard.writeText(entry.uid)
+                flashFeedback(uidKey)
+              }}
+              title={feedbackKey === uidKey ? 'Copied!' : 'Click to copy ID'}
+              className={cn(
+                'translate-uid-pill inline-flex h-[22px] max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2 font-mono text-[10px] transition-colors',
+                feedbackKey === uidKey
+                  ? 'border-emerald-400/40 bg-emerald-500/12 text-emerald-300'
+                  : 'border-[var(--poly-border,#222229)] bg-[var(--poly-surface,#131318)] text-[#838592] hover:border-[var(--poly-border-strong,#353542)] hover:text-white'
+              )}
+            >
+              {feedbackKey === uidKey ? (
+                <Check size={10} strokeWidth={2.4} className="shrink-0 text-emerald-400" />
+              ) : (
+                <Hash size={10} strokeWidth={2} className="shrink-0 opacity-60" />
+              )}
+              <span className="truncate">{feedbackKey === uidKey ? 'Copied ID' : entry.uid}</span>
+            </button>
+          </div>
         )}
       </div>
-      <div className="translation-source-text whitespace-pre-wrap rounded border border-[#1f2329] bg-[#0c0d0f] px-3 py-2 text-xs leading-5 text-neutral-200">
-        {renderSource(source, { termGlossary, whitespaceHighlight: true })}
-      </div>
-    </div>
-  )
+    )
+  }
   const sourceAssociationControl = sourceAssociationLabel && onSourceAssociation ? (
-    <button type="button" onClick={onSourceAssociation} className="ml-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] normal-case tracking-normal text-neutral-400 transition-colors hover:bg-[#1c1f24] hover:text-neutral-100">
-      {sourceAssociationLabel === 'Edit' ? <Pencil size={10} /> : <BookText size={10} />}
+    <button
+      type="button"
+      onClick={onSourceAssociation}
+      className="translate-batch-pill inline-flex h-5.5 cursor-pointer items-center gap-1 rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-surface,#131318)] px-2 text-[10px] font-medium normal-case tracking-normal text-[#9a9ca8] transition-colors hover:border-[var(--poly-border-strong,#343440)] hover:bg-[var(--poly-surface-elevated,#1d1d24)] hover:text-white"
+    >
+      {sourceAssociationLabel === 'Edit' ? <Pencil size={9.5} /> : <BookText size={9.5} />}
       {sourceAssociationLabel}
     </button>
   ) : null
 
-  const translationCard = (entry: TranslationSessionEntry) => (
-    <div className="min-w-0">
-      <div className="mb-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-400">
-        Translation · {targetLang}
-        <button
-          type="button"
-          onClick={() => paste(entry.rowId)}
-          title="Paste translation"
-          aria-label="Paste translation"
-          className="ml-1 rounded px-1 text-neutral-400 hover:bg-[#1c1f24]"
-        >
-          <ClipboardPaste size={11} />
-        </button>
-        {entries[0]?.rowId === entry.rowId && sourceAssociationControl}
+  const translationCard = (entry: TranslationSessionEntry) => {
+    const pasteKey = `paste:${entry.rowId}`
+    return (
+      <div className="flex min-w-0 flex-col">
+        <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7c7e8a]">
+          <span>Translation · {targetLang}</span>
+          {entries[0]?.rowId === entry.rowId && sourceAssociationControl}
+          <button
+            type="button"
+            onClick={() => {
+              paste(entry.rowId)
+              flashFeedback(pasteKey)
+            }}
+            title={feedbackKey === pasteKey ? 'Pasted!' : 'Paste translation'}
+            aria-label="Paste translation"
+            className={cn(
+              'translate-row-ghost-btn ml-auto inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg transition-colors',
+              feedbackKey === pasteKey
+                ? 'bg-emerald-500/15 text-emerald-400'
+                : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
+            )}
+          >
+            {feedbackKey === pasteKey ? (
+              <Check size={12} strokeWidth={2.4} />
+            ) : (
+              <ClipboardPaste size={12} strokeWidth={1.75} />
+            )}
+          </button>
+        </div>
+        <LocalTranslationInput
+          value={entry.target}
+          inputRef={(element) => inputRefFor(entry.rowId, element)}
+          onSelectionChange={(selection) => onSelectionChange(entry.rowId, selection)}
+          onCommit={(value) => update(entry.rowId, value)}
+        />
+        <div className="mt-2 flex min-h-6 flex-wrap items-center gap-2">
+          {(() => {
+            const statusButton = (value: ReviewStatus) => {
+              const option = reviewStatusOptions.find(item => item.value === value)!
+              const Icon = option.icon
+              const isActive = entryReviewStatus(entry) === value
+              return (
+                <GameDataTooltipButton
+                  tooltip={option.title}
+                  onClick={() => setReviewStatus(entry.rowId, value)}
+                  className={cn(
+                    'translate-status-btn inline-flex h-[22px] w-[22px] cursor-pointer items-center justify-center rounded-full border-0 transition-colors',
+                    isActive ? option.active : option.idle
+                  )}
+                >
+                  <Icon size={13} strokeWidth={isActive ? 2.1 : 1.75} />
+                </GameDataTooltipButton>
+              )
+            }
+            const renderers: Record<RowToolbarItemId, React.ReactNode> = {
+              'reveal-in-translate': <GameDataTooltipButton tooltip="Reveal in Translate" onClick={() => reveal(entry.uid)} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><Eye size={13.5} strokeWidth={1.75} /></GameDataTooltipButton>,
+              'gender-default': null,
+              'gender-female': null,
+              'gender-neutral': null,
+              ai: <GameDataTooltipButton tooltip="Translate with Gemini" onClick={() => onGemini(entry)} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><Sparkles size={13.5} strokeWidth={1.75} /></GameDataTooltipButton>,
+              similarity: <GameDataTooltipButton tooltip="Show similarity examples" onClick={() => onSimilarity(entry)} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><BookOpen size={13.5} strokeWidth={1.75} /></GameDataTooltipButton>,
+              history: <GameDataTooltipButton tooltip="History of changes" onClick={() => onHistory(entry)} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><History size={13} strokeWidth={1.75} /></GameDataTooltipButton>,
+              'apply-tag': extractLarianTags(entry.source).length > 0 ? <GameDataTooltipButton tooltip="Apply next source tag" onClick={() => onTag(entry)} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><Code2 size={13.5} strokeWidth={1.75} /></GameDataTooltipButton> : null,
+              'review-note': <GameDataTooltipButton tooltip="Flag for review" onClick={() => toggleNeedsReview(entry.rowId)} className={cn('translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg transition-colors', entry.needsReview ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/22' : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-rose-300')}><Flag size={13} strokeWidth={1.75} /></GameDataTooltipButton>,
+              notes: <NotesButton scope="game-data" entryKey={entry.uid || entry.rowId} entryLabel={entry.source} />,
+              'status-untranslated': statusButton('untranslated'),
+              'status-not-verified': statusButton('not-verified'),
+              'status-needs-review': statusButton('needs-review'),
+              'status-verified': statusButton('verified')
+            }
+            const section = (id: RowToolbarItemId): 'gender' | 'statuses' | 'actions' =>
+              id.startsWith('gender-') ? 'gender' : id.startsWith('status-') ? 'statuses' : 'actions'
+            const rows = toolbarCustomization.row.order
+              .filter(id => !toolbarCustomization.row.hidden.includes(id))
+              .map(id => ({ id, section: section(id), content: renderers[id] }))
+              .filter(item => item.content !== null)
+            const groups: Array<{
+              key: string
+              section: 'gender' | 'statuses' | 'actions'
+              items: typeof rows
+            }> = []
+            for (const item of rows) {
+              const prev = groups[groups.length - 1]
+              if (prev && prev.section === item.section) prev.items.push(item)
+              else groups.push({ key: `${entry.rowId}-${item.section}-${item.id}`, section: item.section, items: [item] })
+            }
+            return groups.map((group, groupIndex) => {
+              if (group.section === 'statuses') {
+                return (
+                  <div
+                    key={group.key}
+                    className={cn(
+                      'inline-flex h-[26px] items-center gap-0.5 rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-bg,#0b0b0f)] p-0.5',
+                      groupIndex === groups.length - 1 && 'ml-auto'
+                    )}
+                  >
+                    {group.items.map((item) => (
+                      <span key={`${entry.rowId}-${item.id}`} className="contents">
+                        {item.content}
+                      </span>
+                    ))}
+                  </div>
+                )
+              }
+              return (
+                <div key={group.key} className="inline-flex items-center gap-0.5">
+                  {group.items.map((item) => (
+                    <span key={`${entry.rowId}-${item.id}`} className="contents">
+                      {item.content}
+                    </span>
+                  ))}
+                </div>
+              )
+            })
+          })()}
+        </div>
       </div>
-      <LocalTranslationInput
-        value={entry.target}
-        inputRef={(element) => inputRefFor(entry.rowId, element)}
-        onSelectionChange={(selection) => onSelectionChange(entry.rowId, selection)}
-        onCommit={(value) => update(entry.rowId, value)}
-      />
-      <div className="mt-1 flex min-h-6 flex-wrap items-center gap-1">
-        {(() => {
-          const statusButton = (value: ReviewStatus) => {
-            const option = reviewStatusOptions.find(item => item.value === value)!
-            const Icon = option.icon
-            return <GameDataTooltipButton tooltip={option.title} onClick={() => setReviewStatus(entry.rowId, value)} className={cn('inline-flex h-6 w-6 items-center justify-center rounded border transition-colors', entryReviewStatus(entry) === value ? option.active : option.idle)}><Icon size={13} /></GameDataTooltipButton>
-          }
-          const renderers: Record<RowToolbarItemId, React.ReactNode> = {
-            'reveal-in-translate': <GameDataTooltipButton tooltip="Reveal in Translate" onClick={() => reveal(entry.uid)} className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-amber-300 transition-colors hover:border-amber-400/60 hover:text-amber-200"><Eye size={11} /></GameDataTooltipButton>,
-            'gender-default': null,
-            'gender-female': null,
-            'gender-neutral': null,
-            ai: <GameDataTooltipButton tooltip="Translate with Gemini" onClick={() => onGemini(entry)} className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-200 transition-colors hover:border-[#2a2f37] hover:text-white"><Sparkles size={13} /></GameDataTooltipButton>,
-            similarity: <GameDataTooltipButton tooltip="Show similarity examples" onClick={() => onSimilarity(entry)} className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 transition-colors hover:border-[#2a2f37] hover:text-neutral-200"><BookOpen size={13} /></GameDataTooltipButton>,
-            history: <GameDataTooltipButton tooltip="History of changes" onClick={() => onHistory(entry)} className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 transition-colors hover:border-[#2a2f37] hover:text-neutral-200"><History size={11} /></GameDataTooltipButton>,
-            'apply-tag': extractLarianTags(entry.source).length > 0 ? <GameDataTooltipButton tooltip="Apply next source tag" onClick={() => onTag(entry)} className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#1f2329] bg-[#131518] text-neutral-500 transition-colors hover:border-amber-400/60 hover:text-amber-400"><Code2 size={13} /></GameDataTooltipButton> : null,
-            'review-note': <GameDataTooltipButton tooltip="Flag for review" onClick={() => toggleNeedsReview(entry.rowId)} className={cn('inline-flex h-6 w-6 items-center justify-center rounded border transition-colors', entry.needsReview ? 'border-rose-400/40 bg-rose-500/15 text-rose-300' : 'border-[#1f2329] bg-[#131518] text-neutral-500 hover:border-rose-400/40 hover:text-rose-300')}><Flag size={12} /></GameDataTooltipButton>,
-            notes: <NotesButton scope="game-data" entryKey={entry.uid || entry.rowId} entryLabel={entry.source} />,
-            'status-untranslated': statusButton('untranslated'),
-            'status-not-verified': statusButton('not-verified'),
-            'status-needs-review': statusButton('needs-review'),
-            'status-verified': statusButton('verified')
-          }
-          const section = (id: RowToolbarItemId) => id.startsWith('gender-') ? 'gender' : id.startsWith('status-') ? 'statuses' : 'actions'
-          const rows = toolbarCustomization.row.order
-            .filter(id => !toolbarCustomization.row.hidden.includes(id))
-            .map(id => ({ id, content: renderers[id] }))
-            .filter(item => item.content !== null)
-          return rows.map((item, index) => (
-            <span key={`${entry.rowId}-${item.id}`} className="contents">
-              {index > 0 && section(rows[index - 1].id) !== section(item.id) && <span className="mx-1 h-4 border-l border-[#2a2f37]" aria-hidden="true" />}
-              {item.content}
-            </span>
-          ))
-        })()}
-      </div>
-    </div>
-  )
+    )
+  }
 
   return (
-    <div className="mt-3 space-y-2">
+    <div className="mt-3 space-y-2.5">
       {entries.length === 0 ? (
-        <div className="rounded border border-[#1f2329] bg-[#0c0d0f] p-2">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="rounded-2xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface-deep,#0b0b0e)] p-3.5">
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
             {sourceCard(sourceText)}
-            <div className="min-w-0">
-              <div className="mb-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-400">
-                Translation · {targetLang}
+            <div className="flex min-w-0 flex-col">
+              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7c7e8a]">
+                <span>Translation · {targetLang}</span>
                 {sourceAssociationControl}
               </div>
-              <div className="flex min-h-10 items-center rounded border border-[#2a2f37] bg-[#0c0d0f] px-2 text-[11px] italic text-neutral-600">
+              <div className="flex min-h-[42px] flex-1 items-center rounded-xl border border-dashed border-[var(--poly-border,#22222a)] bg-[var(--poly-bg,#0b0b0f)] px-3.5 text-[12px] italic text-[#6d6f7b]">
                 This text is not present in the loaded XML.
               </div>
             </div>
@@ -1859,8 +1989,8 @@ function TranslationField({
         </div>
       ) : (
         entries.map((entry) => (
-          <div key={entry.rowId} className="rounded border border-[#1f2329] bg-[#0c0d0f] p-2">
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div key={entry.rowId} className="rounded-2xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface-deep,#0b0b0e)] p-3.5">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               {sourceCard(entry.source, entry)}
               {translationCard(entry)}
             </div>
@@ -2096,13 +2226,14 @@ export function ReferencePage(): React.JSX.Element {
   const session = useTranslationSession()
   const [searchParams] = useSearchParams()
   const [userOverrides, setUserOverrides] = useState(loadGameDataOverrides)
+  const sourceEntries = useSessionStructure(session.entries)
   const sourceNameByUid = useMemo(
-    () => new Map(session.entries.map((entry) => [normalize(entry.uid), entry.source] as const)),
-    [session.entries]
+    () => new Map(sourceEntries.map((entry) => [normalize(entry.uid), entry.source] as const)),
+    [sourceEntries]
   )
   const sourceRowByUid = useMemo(
-    () => new Map(session.entries.map((entry) => [normalize(entry.uid), entry] as const)),
-    [session.entries]
+    () => new Map(sourceEntries.map((entry) => [normalize(entry.uid), entry] as const)),
+    [sourceEntries]
   )
   const [folderModal, setFolderModal] = useState<{ path: string; category: 'NPC' | 'Item' | 'Character Creation' } | null>(null)
   const [sourceModal, setSourceModal] = useState<{ mode: 'add' | 'edit'; path: string; entry?: ReferenceCatalogEntry; category: 'NPC' | 'Quest' | 'Location' | 'Book' | 'Item' | 'Alchemy' | 'Character Creation'; field: 'title' | 'description' | 'content' | 'questObjective'; contentIndex?: number; objectiveFieldKey?: string; objectiveSource?: string } | null>(null)
@@ -2182,7 +2313,6 @@ export function ReferencePage(): React.JSX.Element {
   const translationInputRefs = useRef<Map<string, HTMLTextAreaElement>>(new Map())
   const tagSelections = useRef<Map<string, TextSelection>>(new Map())
   const tagProgress = useRef<Map<string, number>>(new Map())
-  const [termGlossaryOpen, setTermGlossaryOpen] = useState(false)
   const termGlossaryProjectKey =
     session.storedPath ?? session.inputPath ?? session.modName ?? 'current'
   const termGlossaryKey = getTermGlossaryStorageKey(
@@ -2226,12 +2356,15 @@ export function ReferencePage(): React.JSX.Element {
     }
   }, [showCharacterCreationUncompletedOnly])
   useEffect(() => {
-    try {
-      saveTermGlossary(termGlossaryKey, termGlossary)
-    } catch {
-      // The glossary remains available for the current session if storage is unavailable.
+    setTermGlossary(loadTermGlossary(termGlossaryKey))
+    const handleSync = () => setTermGlossary(loadTermGlossary(termGlossaryKey))
+    window.addEventListener(TERM_GLOSSARY_CHANGED_EVENT, handleSync)
+    window.addEventListener('storage', handleSync)
+    return () => {
+      window.removeEventListener(TERM_GLOSSARY_CHANGED_EVENT, handleSync)
+      window.removeEventListener('storage', handleSync)
     }
-  }, [termGlossary, termGlossaryKey])
+  }, [termGlossaryKey])
   useEffect(() => {
     saveGameDataOverrides(userOverrides)
   }, [userOverrides])
@@ -2266,7 +2399,6 @@ export function ReferencePage(): React.JSX.Element {
         ),
     [category, catalogEntries]
   )
-  const sourceEntries = useSessionStructure(session.entries)
   const uidBySource = useRetainedMemo('game-data:uids', () => {
     if (!showContentUid) return new Map<string, string>()
     const map = new Map<string, string[]>()
@@ -2351,7 +2483,8 @@ export function ReferencePage(): React.JSX.Element {
         rows: rowsForReferenceText(text, rowsBySource, sourceKeysByPrefix)
       })).filter(({ rows }) => rows.length > 0)
     : []
-  const linkedBookContent = current?.category === 'Book'
+  const supportsReadableContent = current ? entrySupportsReadableContent(current) : false
+  const linkedBookContent = current && supportsReadableContent
     ? linkedBookContentSourceTexts(current, rowsBySource, sourceKeysByPrefix).map((text) => ({
         text,
         rows: current.contentSourceNames?.length
@@ -2362,10 +2495,11 @@ export function ReferencePage(): React.JSX.Element {
   const activeQuestObjective = current?.category === 'Quest' && selectedQuestObjective?.questName === current.name
     ? selectedQuestObjective.objective
     : null
-  const contextBookTextSources = entryContextMenu?.entry.category === 'Book'
+  const contextSupportsContent = entryContextMenu ? entrySupportsReadableContent(entryContextMenu.entry) : false
+  const contextBookTextSources = entryContextMenu && contextSupportsContent
     ? linkedBookContentSourceTexts(entryContextMenu.entry, rowsBySource, sourceKeysByPrefix)
     : []
-  const contextBookTextIndex = entryContextMenu?.entry.category === 'Book'
+  const contextBookTextIndex = entryContextMenu && contextSupportsContent
     ? (contextBookTextSources.length > 0 ? 0 : -1)
     : -1
   const contextHasBookText = contextBookTextIndex >= 0
@@ -2711,13 +2845,15 @@ export function ReferencePage(): React.JSX.Element {
   }
   if (session.phase !== 'loaded') return (
     <div className="flex h-full items-center justify-center p-8 text-center">
-      <div className="rounded-xl border border-[#1f2329] bg-[#131518] p-8">
-        <Swords className="mx-auto mb-3" style={{ color: 'var(--poly-accent)' }} size={28} />
-        <h1 className="mb-2 text-lg font-semibold text-neutral-100">Game Data</h1>
-        <p className="text-sm text-neutral-500">Load a localization XML in Translate first.</p>
+      <div className="rounded-2xl border border-[var(--poly-border,#1e1e26)] bg-[var(--poly-surface,#111115)] px-8 py-7">
+        <Swords className="mx-auto mb-3 text-[var(--poly-muted,#83858f)]" size={24} />
+        <h1 className="mb-1.5 text-[15px] font-semibold text-[var(--poly-fg,#f1f1f1)]">Game Data</h1>
+        <p className="text-[13px] text-[var(--poly-muted,#83858f)]">Load a localization XML in Translate first.</p>
       </div>
     </div>
   )
+  const saving = session.autoSaveStatus === 'saving'
+  const pendingSave = !saving && session.autoSaveStatus === 'pending'
   return (
     <>
       {needsReviewEntry && (
@@ -2754,14 +2890,6 @@ export function ReferencePage(): React.JSX.Element {
           onClose={() => setHistoryEntry(null)}
         />
       )}
-      <TermGlossaryModal
-        open={termGlossaryOpen}
-        sourceLang={session.sourceLang}
-        targetLang={session.targetLang}
-        entries={termGlossary}
-        onChange={setTermGlossary}
-        onClose={() => setTermGlossaryOpen(false)}
-      />
       <GameDataFolderModal
         open={folderModal !== null}
         parentPath={folderModal?.path ?? ''}
@@ -2791,73 +2919,33 @@ export function ReferencePage(): React.JSX.Element {
         open={pendingEntryDelete !== null}
         title="Delete Game Data entry?"
         sizeClassName="max-w-md"
-        icon={<CircleAlert size={18} />}
+        icon={<CircleAlert size={17} />}
         onClose={() => setPendingEntryDelete(null)}
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={deleteGameDataEntry}
+              className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-red-400/35 bg-red-500/12 px-4 text-[12.5px] font-medium text-red-300 transition-colors hover:border-red-400/55 hover:bg-red-500/20 hover:text-red-200"
+            >
+              <Trash2 size={13} aria-hidden="true" />
+              Delete
+            </button>
+          </div>
+        }
       >
-        <p className="text-sm leading-6 text-neutral-300">
+        <p className="text-[13px] leading-relaxed text-[var(--poly-fg-soft)]">
           Remove “{pendingEntryDelete?.entry.name ?? ''}” from {pendingEntryDelete?.entry.category === 'NPC'
             ? `“${pendingEntryDelete?.path ?? ''}”`
             : `${pendingEntryDelete?.entry.category === 'Quest' ? 'Quests' : pendingEntryDelete?.entry.category === 'Location' ? 'Locations' : pendingEntryDelete?.entry.category === 'Book' ? 'Books' : 'Items'}`}?
         </p>
-        <div className="mt-4 flex justify-end">
-          <button
-            type="button"
-            onClick={deleteGameDataEntry}
-            className="accent-solid-control inline-flex items-center gap-1.5 rounded-md border border-[var(--poly-accent)] bg-[var(--poly-accent)] px-3 py-2 text-xs font-semibold"
-          >
-            <Trash2 size={13} aria-hidden="true" />
-            Delete
-          </button>
-        </div>
       </ModalShell>
       <div
-        className="flex h-full min-h-0 flex-col bg-[#0c0d0f] text-neutral-200"
+        className="flex h-full min-h-0 flex-col bg-[var(--poly-bg,#070709)] text-[var(--poly-fg,#e8e9ef)]"
         onContextMenu={handleGameDataContextMenu}
       >
-        <header className="app-page-header flex shrink-0 flex-wrap items-center gap-3 border-b border-[#1f2329] bg-[#0f1114] px-6 py-5">
-          <Icon size={20} className="text-amber-400" />
-          <div>
-            <h1 className="text-base font-semibold text-neutral-100">Game Data</h1>
-              <p className="text-xs text-neutral-500">
-                {filtered.length.toLocaleString()} entries · names, descriptions{category === 'Book' ? ' and book text' : ''}
-              </p>
-          </div>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <a
-              href={wikiUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded border border-[#2a2f37] px-2 py-1 text-xs text-neutral-400 hover:text-neutral-100"
-            >
-              Open online <ExternalLink size={12} />
-            </a>
-            <button
-              type="button"
-              onClick={() => setShowContentUid((visible) => !visible)}
-              aria-pressed={showContentUid}
-              title={showContentUid ? 'Hide contentuid' : 'Show contentuid'}
-              className={cn(
-                btnGhostIcon,
-                showContentUid ? 'text-[color:var(--poly-accent)]' : 'text-neutral-400'
-              )}
-            >
-              <Hash size={20} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setTermGlossaryOpen(true)}
-              title="Term Glossary"
-              aria-label="Term Glossary"
-              className={btnGhostIcon}
-            >
-              <BookText />
-            </button>
-            <div className="mx-1 h-4.5 w-px shrink-0 bg-[#1f2329]" />
-            <SessionSaveButton session={session} />
-          </div>
-        </header>
-        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(360px,0.78fr)_minmax(0,1.22fr)] lg:overflow-hidden">
-          <aside className="flex min-h-[250px] max-h-[46vh] min-w-0 flex-col border-b border-[#1f2329] p-3 md:min-h-0 md:max-h-none md:border-b-0 md:border-r">
+        <header className="app-page-header shrink-0 border-b border-[var(--poly-border,#1b1b22)] bg-[var(--poly-surface-deep,#0a0a0d)] px-5 py-2.5 select-none">
+          <div className="flex flex-wrap items-center gap-2.5">
             <GameDataSearch
               query={query}
               onSearch={setQuery}
@@ -2876,7 +2964,79 @@ export function ReferencePage(): React.JSX.Element {
               onWholeWordChange={setWholeWord}
               showTranslatedTitles={showTranslatedTitles}
               onShowTranslatedTitlesChange={setShowTranslatedTitles}
+              className="w-[clamp(300px,38vw,520px)] min-w-[240px] max-w-full flex-none"
             />
+            <span className="hidden items-center gap-1.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-3 py-1 font-mono text-[11px] tabular-nums text-[#838592] sm:inline-flex">
+              {filtered.length.toLocaleString()} {filtered.length === 1 ? 'entry' : 'entries'}
+            </span>
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              <div className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-1">
+                <AppTooltip label={showContentUid ? 'Hide content IDs' : 'Show content IDs'} placement="bottom" focusable={false}>
+                  <button
+                    type="button"
+                    onClick={() => setShowContentUid((visible) => !visible)}
+                    aria-pressed={showContentUid}
+                    className={cn(
+                      'translate-row-ghost-btn inline-flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full transition-colors',
+                      showContentUid
+                        ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
+                        : 'text-[#838592] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
+                    )}
+                  >
+                    <Hash size={13.5} strokeWidth={1.85} />
+                  </button>
+                </AppTooltip>
+                <AppTooltip label="Open on BG3 Wiki" placement="bottom" focusable={false}>
+                  <a
+                    href={wikiUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-6.5 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
+                  >
+                    <ExternalLink size={12} strokeWidth={1.85} />
+                    <span className="hidden sm:inline">Open online</span>
+                  </a>
+                </AppTooltip>
+              </div>
+              <AppTooltip
+                label={saving ? 'Saving…' : pendingSave ? 'Unsaved · Save' : 'Save now'}
+                placement="bottom"
+                focusable={false}
+              >
+                <button
+                  type="button"
+                  onClick={() => void session.saveNow()}
+                  disabled={saving}
+                  className="translate-row-ghost-btn flex h-7.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium text-[#83858f] transition-colors hover:bg-[var(--poly-surface,#17171c)] hover:text-white disabled:cursor-wait"
+                >
+                  {saving ? (
+                    <>
+                      <Loader2 size={12} className="animate-spin text-[#bcbdc5]" />
+                      <span>Saving…</span>
+                    </>
+                  ) : pendingSave ? (
+                    <>
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ backgroundColor: 'var(--poly-accent, #2F71E3)' }}
+                      />
+                      <span>Saving…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check size={12} strokeWidth={2.2} className="text-emerald-400/85" />
+                      <span>Saved</span>
+                    </>
+                  )}
+                </button>
+              </AppTooltip>
+              <span className="h-4 w-px bg-[var(--poly-border,#22222a)]" aria-hidden="true" />
+              <SessionProgressPill />
+            </div>
+          </div>
+        </header>
+        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(350px,0.76fr)_minmax(0,1.24fr)] lg:overflow-hidden">
+          <aside className="flex min-h-[250px] max-h-[46vh] min-w-0 flex-col border-b border-[var(--poly-border,#1b1b22)] p-3 md:min-h-0 md:max-h-none md:border-b-0 md:border-r">
             <GameDataList
               stateKey={category}
               key={category ?? 'all'}
@@ -2909,28 +3069,36 @@ export function ReferencePage(): React.JSX.Element {
             />
           </aside>
           <main className={cn(
-            'grid min-h-[680px] min-w-0 grid-rows-[minmax(260px,auto)_minmax(320px,1fr)] p-3 sm:min-h-[720px] sm:p-4 md:min-h-0 md:grid-rows-[minmax(300px,0.5fr)_minmax(0,0.5fr)]'
+            'grid min-h-[680px] min-w-0 grid-rows-[minmax(260px,auto)_minmax(320px,1fr)] gap-3 p-3.5 sm:min-h-[720px] sm:p-4 md:min-h-0 md:grid-rows-[minmax(300px,0.5fr)_minmax(0,0.5fr)]'
           )}>
             <section className={cn(
-              'mb-3 overflow-y-auto rounded-lg border border-[#1f2329] bg-[#131518] p-4'
+              'polyhedron-scroll overflow-y-auto rounded-2xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface,#101014)] p-4.5'
             )}>
               {current ? (
                 <>
-                  <div className="mb-2 flex items-center gap-2">
-                    <Icon size={18} className="text-amber-400" />
-                    <h2 className="text-lg font-semibold">{activeQuestObjective?.title ?? (current.category === 'Tutorial' || current.category === 'Inspiration' ? referenceTitleSource(current) : current.name)}</h2>
-                    <span className="rounded border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-300">
+                  <div className="mb-2 flex flex-wrap items-center gap-2.5">
+                    <Icon size={17} className="shrink-0 text-[#8b8d98]" />
+                    <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[var(--poly-fg,#f1f1f1)]">
+                      {activeQuestObjective?.title ?? (current.category === 'Tutorial' || current.category === 'Inspiration' ? referenceTitleSource(current) : current.name)}
+                    </h2>
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface-deep,#0c0c10)] px-2.5 py-0.5 text-[10.5px] font-medium text-[var(--poly-fg-soft,#d2d3dc)]">
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: 'var(--poly-accent, #60a5fa)' }}
+                      />
                       {activeQuestObjective ? 'Objective' : current.category}
                     </span>
-                    {current.category === 'Character Creation' && <label className="ml-auto inline-flex cursor-pointer items-center gap-2 text-xs text-neutral-300">
-                      <input
-                        type="checkbox"
-                        checked={showCharacterCreationUncompletedOnly}
-                        onChange={(event) => setShowCharacterCreationUncompletedOnly(event.target.checked)}
-                        className="h-3.5 w-3.5 accent-[var(--poly-accent)]"
-                      />
-                      <span>Uncompleted ({uncompletedTitleCount})</span>
-                    </label>}
+                    {current.category === 'Character Creation' && (
+                      <label className="ml-auto inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-surface-deep,#0c0c10)] px-3 py-1 text-[11.5px] font-medium text-[var(--poly-fg-soft)] transition-colors hover:border-[var(--poly-border-strong)]">
+                        <input
+                          type="checkbox"
+                          checked={showCharacterCreationUncompletedOnly}
+                          onChange={(event) => setShowCharacterCreationUncompletedOnly(event.target.checked)}
+                          className="h-3.5 w-3.5 accent-[var(--poly-accent)]"
+                        />
+                        <span>Uncompleted ({uncompletedTitleCount})</span>
+                      </label>
+                    )}
                   </div>
                   {!activeQuestObjective && (current.category === 'Character Creation' && showCharacterCreationUncompletedOnly && linkedTitle.length === 0
                     ? <div className="rounded border border-[#252a31] bg-[#0c0d0f] px-3 py-4 text-xs text-neutral-500">No uncompleted title translations found for this entry.</div>
@@ -3027,7 +3195,7 @@ export function ReferencePage(): React.JSX.Element {
                   {linkedBookContent.map(({ text, rows }, index) => (
                     <TranslationField
                       key={`${current.name}:book-content:${index}`}
-                      label="Book text"
+                      label={readableContentLabel(current)}
                       source={text}
                       entries={rows}
                       targetLang={session.targetLang.toUpperCase()}
@@ -3049,14 +3217,44 @@ export function ReferencePage(): React.JSX.Element {
                       toggleNeedsReview={openNeedsReviewModal}
                       setReviewStatus={session.setReviewStatus}
                       termGlossary={termGlossary}
+                      sourceAssociationLabel="Edit"
+                      onSourceAssociation={() => openEditEntry(current, 'content', index)}
                     />
                   ))}
+                  {supportsReadableContent && linkedBookContent.length === 0 && (
+                    <TranslationField
+                      label={readableContentLabel(current)}
+                      source=""
+                      entries={[]}
+                      targetLang={session.targetLang.toUpperCase()}
+                      update={update}
+                      copy={copy('')}
+                      paste={paste}
+                      showContentUid={showContentUid}
+                      onGemini={setAiEntry}
+                      onSimilarity={setSimilarityEntry}
+                      onHistory={setHistoryEntry}
+                      onTag={applyNextSourceTag}
+                      inputRefFor={(rowId, element) => {
+                        if (element) translationInputRefs.current.set(rowId, element)
+                        else translationInputRefs.current.delete(rowId)
+                      }}
+                      onSelectionChange={(rowId, selection) =>
+                        tagSelections.current.set(rowId, selection)
+                      }
+                      toggleNeedsReview={openNeedsReviewModal}
+                      setReviewStatus={session.setReviewStatus}
+                      termGlossary={termGlossary}
+                      sourceAssociationLabel="Add"
+                      onSourceAssociation={() => openEditEntry(current, 'content')}
+                    />
+                  )}
                 </>
               ) : (
                 <p className="text-sm text-neutral-500">Select an entry from the list.</p>
               )}
             </section>
-            <div className="min-h-0 overflow-hidden rounded-lg border border-[#1f2329] bg-[#0c0d0f]">
+            <div className="min-h-0 overflow-hidden rounded-2xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface-deep,#0a0a0d)]">
               <StyledWebview
                 key={wikiUrl}
                 title={current ? `BG3 Wiki: ${current.name}` : 'BG3 Wiki reference'}
@@ -3072,7 +3270,7 @@ export function ReferencePage(): React.JSX.Element {
           <div className="fixed inset-0 z-[4000]" onMouseDown={() => setObjectiveContextMenu(null)}>
             <div
               role="menu"
-              className="fixed z-[4001] w-64 max-w-[calc(100vw-16px)] overflow-hidden rounded-lg border border-neutral-600 bg-[#131518] p-1 shadow-2xl"
+              className="poly-dropdown-in fixed z-[4001] w-64 max-w-[calc(100vw-16px)] overflow-hidden rounded-[14px] border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface,#141418)] p-1.5 shadow-[0_4px_12px_rgba(0,0,0,0.22)]"
               style={{
                 left: Math.max(8, Math.min(objectiveContextMenu.x, window.innerWidth - 272)),
                 top: Math.max(8, Math.min(
@@ -3094,9 +3292,9 @@ export function ReferencePage(): React.JSX.Element {
                       setObjectiveContextMenu(null)
                       openQuestObjectiveAssociation(entry, titleFieldKey, objective.title)
                     }}
-                    className="game-data-entry-context-menu-option group flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs text-neutral-300 transition-colors hover:bg-neutral-800"
+                    className="game-data-entry-context-menu-option group flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232b)] hover:text-white"
                   >
-                    {titleExists ? <Pencil size={14} className="text-neutral-400 group-hover:text-[var(--color-amber-300)]" /> : <ScrollText size={14} className="text-neutral-400 group-hover:text-[var(--color-amber-300)]" />}
+                    {titleExists ? <Pencil size={13.5} className="text-[#8b8d98] group-hover:text-white" /> : <ScrollText size={13.5} className="text-[#8b8d98] group-hover:text-white" />}
                     {titleExists ? 'Edit title' : 'Add title'}
                   </button>
                   {objective.journalEntries.map((source, index) => {
@@ -3114,9 +3312,9 @@ export function ReferencePage(): React.JSX.Element {
                         setObjectiveContextMenu(null)
                         openQuestObjectiveAssociation(entry, fieldKey, source)
                       }}
-                      className="game-data-entry-context-menu-option group flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs text-neutral-300 transition-colors hover:bg-neutral-800"
+                      className="game-data-entry-context-menu-option group flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232b)] hover:text-white"
                     >
-                      {descriptionExists ? <Pencil size={14} className="shrink-0 text-neutral-400 group-hover:text-[var(--color-amber-300)]" /> : <ScrollText size={14} className="shrink-0 text-neutral-400 group-hover:text-[var(--color-amber-300)]" />}
+                      {descriptionExists ? <Pencil size={13.5} className="shrink-0 text-[#8b8d98] group-hover:text-white" /> : <ScrollText size={13.5} className="shrink-0 text-[#8b8d98] group-hover:text-white" />}
                       <span className="truncate">{label}</span>
                     </button>
                   })}
@@ -3127,9 +3325,9 @@ export function ReferencePage(): React.JSX.Element {
                       setObjectiveContextMenu(null)
                       openAddQuestObjectiveDescription(entry, objective)
                     }}
-                    className="game-data-entry-context-menu-option group flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs text-neutral-300 transition-colors hover:bg-neutral-800"
+                    className="game-data-entry-context-menu-option group flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232b)] hover:text-white"
                   >
-                    <ScrollText size={14} className="text-neutral-400 group-hover:text-[var(--color-amber-300)]" />
+                    <ScrollText size={13.5} className="text-[#8b8d98] group-hover:text-white" />
                     Add description
                   </button>
                 </>
@@ -3144,10 +3342,10 @@ export function ReferencePage(): React.JSX.Element {
           >
             <div
               role="menu"
-              className={cn('fixed z-[4001] max-w-[calc(100vw-16px)] overflow-hidden rounded-lg border border-neutral-600 bg-[#131518] p-1 shadow-2xl', entryContextMenu.entry.category !== 'NPC' ? 'w-48' : 'w-32')}
+              className={cn('poly-dropdown-in fixed z-[4001] max-w-[calc(100vw-16px)] overflow-hidden rounded-[14px] border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface,#141418)] p-1.5 shadow-[0_4px_12px_rgba(0,0,0,0.22)]', entryContextMenu.entry.category !== 'NPC' ? 'w-48' : 'w-36')}
               style={{
-                left: Math.max(8, Math.min(entryContextMenu.x, window.innerWidth - (entryContextMenu.entry.category !== 'NPC' ? 208 : 144))),
-                top: Math.max(8, Math.min(entryContextMenu.y, window.innerHeight - (entryContextMenu.entry.category === 'Book' ? 152 : entryContextMenu.entry.category !== 'NPC' ? 120 : 80)))
+                left: Math.max(8, Math.min(entryContextMenu.x, window.innerWidth - (entryContextMenu.entry.category !== 'NPC' ? 208 : 156))),
+                top: Math.max(8, Math.min(entryContextMenu.y, window.innerHeight - (contextSupportsContent ? 160 : entryContextMenu.entry.category !== 'NPC' ? 128 : 88)))
               }}
               onMouseDown={(event) => event.stopPropagation()}
             >
@@ -3155,51 +3353,52 @@ export function ReferencePage(): React.JSX.Element {
                 type="button"
                 role="menuitem"
                 onClick={() => openEditEntry(entryContextMenu.entry)}
-                className="game-data-entry-context-menu-option group flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs text-neutral-300 transition-colors hover:bg-neutral-800"
+                className="game-data-entry-context-menu-option group flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232b)] hover:text-white"
               >
                 {contextHasTitle || entryContextMenu.entry.category === 'NPC'
-                  ? <Pencil size={14} className="transition-colors group-hover:text-[var(--color-amber-300)]" />
+                  ? <Pencil size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
                   : entryContextMenu.entry.category === 'Quest'
-                    ? <ScrollText size={14} className="transition-colors group-hover:text-[var(--color-amber-300)]" />
+                    ? <ScrollText size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
                     : entryContextMenu.entry.category === 'Location'
-                      ? <MapPin size={14} className="transition-colors group-hover:text-[var(--color-amber-300)]" />
+                      ? <MapPin size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
                     : category === 'Item'
-                      ? <Package size={14} className="transition-colors group-hover:text-[var(--color-amber-300)]" />
+                      ? <Package size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
                       : entryContextMenu.entry.category === 'Alchemy'
-                        ? <FlaskConical size={14} className="transition-colors group-hover:text-[var(--color-amber-300)]" />
-                    : <BookText size={14} className="transition-colors group-hover:text-[var(--color-amber-300)]" />}
+                        ? <FlaskConical size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
+                    : <BookText size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />}
                 {entryContextMenu.entry.category === 'NPC' ? 'Edit' : `${contextHasTitle ? 'Edit' : 'Add'} title`}
               </button>
               {entryContextMenu.entry.category !== 'NPC' && entryContextMenu.entry.category !== 'Character Creation' && <button
                 type="button"
                 role="menuitem"
                 onClick={() => openEditEntry(entryContextMenu.entry, 'description')}
-                className="game-data-entry-context-menu-option group flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs text-neutral-300 transition-colors hover:bg-neutral-800"
+                className="game-data-entry-context-menu-option group flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232b)] hover:text-white"
               >
                 {contextHasDescription
-                  ? <Pencil size={14} className="transition-colors group-hover:text-[var(--color-amber-300)]" />
+                  ? <Pencil size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
                   : entryContextMenu.entry.category === 'Quest'
-                    ? <ScrollText size={14} className="transition-colors group-hover:text-[var(--color-amber-300)]" />
+                    ? <ScrollText size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
                     : entryContextMenu.entry.category === 'Location'
-                      ? <MapPin size={14} className="transition-colors group-hover:text-[var(--color-amber-300)]" />
+                      ? <MapPin size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
                     : category === 'Item'
-                      ? <Package size={14} className="transition-colors group-hover:text-[var(--color-amber-300)]" />
+                      ? <Package size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
                       : entryContextMenu.entry.category === 'Alchemy'
-                        ? <FlaskConical size={14} className="transition-colors group-hover:text-[var(--color-amber-300)]" />
-                    : <BookText size={14} className="transition-colors group-hover:text-[var(--color-amber-300)]" />}
+                        ? <FlaskConical size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
+                    : <BookText size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />}
                 {contextHasDescription ? 'Edit description' : 'Add description'}
               </button>}
-              {entryContextMenu.entry.category === 'Book' && <button
+              {contextSupportsContent && <button
                 type="button"
                 role="menuitem"
                 onClick={() => openEditEntry(entryContextMenu.entry, 'content', contextHasBookText ? contextBookTextIndex : undefined)}
-                className="game-data-entry-context-menu-option group flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs text-neutral-300 transition-colors hover:bg-neutral-800"
+                className="game-data-entry-context-menu-option group flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232b)] hover:text-white"
               >
                 {contextHasBookText
-                  ? <Pencil size={14} className="transition-colors group-hover:text-[var(--color-amber-300)]" />
-                  : <BookText size={14} className="transition-colors group-hover:text-[var(--color-amber-300)]" />}
+                  ? <Pencil size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
+                  : <BookText size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />}
                 {contextHasBookText ? 'Edit text' : 'Add text'}
               </button>}
+              <div className="my-1 h-px bg-[var(--poly-border,#22222a)]" />
               <button
                 type="button"
                 role="menuitem"
@@ -3207,9 +3406,9 @@ export function ReferencePage(): React.JSX.Element {
                     setPendingEntryDelete({ entry: entryContextMenu.entry, path: entryContextMenu.path })
                   setEntryContextMenu(null)
                 }}
-                className="game-data-entry-context-menu-option group flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs text-neutral-300 transition-colors hover:bg-neutral-800"
+                className="game-data-entry-context-menu-option group flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-red-400 transition-colors hover:bg-red-500/12 hover:text-red-300"
               >
-                <Trash2 size={14} className="transition-colors group-hover:text-[var(--color-amber-300)]" /> Delete
+                <Trash2 size={13.5} /> Delete
               </button>
             </div>
           </div>

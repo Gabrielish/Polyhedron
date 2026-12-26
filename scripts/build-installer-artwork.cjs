@@ -57,31 +57,31 @@ async function run() {
     await fs.writeFile(path.join(root, `resources/installer/dmg-background${scale === 2 ? '@2x' : ''}.png`), image.toPNG())
   }
   const icon = 'data:image/png;base64,' + (await fs.readFile(path.join(root, 'resources/installer/icon.png'))).toString('base64')
-  const dragonSvg = await fs.readFile(path.join(root, 'src/renderer/src/assets/dungeons-dragons.svg'), 'utf8')
-  const dragonPath = dragonSvg.match(/<path\b[^>]*\bd="([^"]+)"/)?.[1]
-  assert.ok(dragonPath, 'Dragon silhouette must be available')
+  const logoSvg = await fs.readFile(path.join(root, 'src/renderer/src/assets/polyhedron-logo.svg'), 'utf8')
+  const logoPath = logoSvg.match(/<path\b[^>]*\bd="([^"]+)"/)?.[1]
+  assert.ok(logoPath, 'Polyhedron P logo silhouette must be available')
   const sidebar = `<svg xmlns="http://www.w3.org/2000/svg" width="164" height="314">
     <defs>
-      <linearGradient id="b" x2="0" y2="1"><stop stop-color="#1B2118"/><stop offset="1" stop-color="#101010"/></linearGradient>
-      <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="82" cy="157" r="110">
-        <stop stop-color="#A7F175" stop-opacity="0.13"/><stop offset="1" stop-color="#A7F175" stop-opacity="0"/>
+      <linearGradient id="b" x2="0" y2="1"><stop stop-color="#15161B"/><stop offset="1" stop-color="#0B0C0F"/></linearGradient>
+      <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="82" cy="157" r="108">
+        <stop stop-color="#FFFFFF" stop-opacity="0.06"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
       </radialGradient>
     </defs>
     <rect width="164" height="314" fill="url(#b)"/>
     <rect width="164" height="314" fill="url(#glow)"/>
-    <svg x="9" y="95.66" width="146" height="122.68" viewBox="0 0 12.21 10.26" preserveAspectRatio="xMidYMid meet">
-      <path d="${dragonPath}" fill="#A7F175"/>
+    <svg x="32" y="98.5" width="100" height="117" viewBox="0 0 1551 1814" preserveAspectRatio="xMidYMid meet">
+      <path d="${logoPath}" fill="#A7F175"/>
     </svg>
   </svg>`
   const header = `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="57">
-    <rect width="150" height="57" fill="#101010"/>
-    <rect x="0" y="0" width="3" height="57" fill="#A7F175"/>
-    <image href="${icon}" x="12" y="3" width="51" height="51"/>
-    <text x="68" y="27" font-family="Arial, sans-serif" font-weight="bold" font-size="11" fill="#E5E5E5">Polyhedron</text>
-    <text x="68" y="41" font-family="Arial, sans-serif" font-size="8" fill="#737373">WINDOWS</text>
+    <rect width="150" height="57" fill="#0E0F12"/>
+    <rect x="0" y="0" width="2" height="57" fill="#A7F175" fill-opacity="0.85"/>
+    <image href="${icon}" x="12" y="5" width="47" height="47"/>
+    <text x="67" y="27" font-family="Segoe UI, Arial, sans-serif" font-weight="600" font-size="11.5" fill="#F3F4F6">Polyhedron</text>
+    <text x="67" y="41" font-family="Segoe UI, Arial, sans-serif" font-size="8" letter-spacing="0.8" fill="#8B8F9A">WINDOWS</text>
   </svg>`
   assert.ok(!/\bmods?\b|Translate\. Organize\./i.test(sidebar + header), 'Installer artwork contains no mod branding or slogan')
-  assert.ok(!/<text\b|<image\b/.test(sidebar), 'Sidebar contains only the unframed dragon, no text or app icon tile')
+  assert.ok(!/<text\b|<image\b/.test(sidebar), 'Sidebar contains only the unframed Polyhedron mark, no text or app icon tile')
   const welcome = await fs.readFile(path.join(root, 'resources/installer/installer.nsh'), 'utf8')
   assert.ok(!/\bmods?\b/i.test(welcome), 'Installer welcome describes translation, not mods')
   for (const [name, svg, width, height] of [['installerSidebar', sidebar, 164, 314], ['installerHeader', header, 150, 57]]) {

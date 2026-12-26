@@ -48,7 +48,8 @@ body {
   color: var(--color-text);
   background: var(--color-background);
   line-height: 1.6;
-  font-family:
+  font-family: var(
+    --poly-font-sans,
     Inter,
     -apple-system,
     BlinkMacSystemFont,
@@ -60,7 +61,8 @@ body {
     'Fira Sans',
     'Droid Sans',
     'Helvetica Neue',
-    sans-serif;
+    sans-serif
+  );
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

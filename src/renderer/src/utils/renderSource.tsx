@@ -1,4 +1,5 @@
 import React from 'react'
+import { BookText, Check, Copy } from 'lucide-react'
 import { GlossaryMark } from '@/components/shared/GlossaryMark'
 import type { TermGlossaryEntry } from './termGlossary'
 import { normalizeSearchText } from './search'
@@ -16,35 +17,196 @@ interface RenderSourceOptions {
 
 function GlossaryCopyButton({
   label,
-  copyText
+  copyText,
+  single = false
 }: {
   label: string
   copyText: string
+  single?: boolean
 }): React.JSX.Element {
   const [copied, setCopied] = React.useState(false)
 
   const copy = () => {
     void navigator.clipboard?.writeText(copyText)
     setCopied(true)
-    window.setTimeout(() => setCopied(false), 900)
+    window.setTimeout(() => setCopied(false), 1100)
   }
 
   return (
     <button
       type="button"
-      className={`block w-full cursor-copy rounded px-1 text-left transition-colors ${
+      className={`term-glossary-copy-btn group/copy flex w-full cursor-pointer items-center justify-between gap-2.5 text-left text-[12.5px] font-medium leading-snug transition-colors ${
+        single ? 'rounded-full px-3 py-1.5' : 'rounded-lg px-2.5 py-1.5'
+      } ${
         copied
           ? 'bg-emerald-500/15 text-emerald-300'
-          : 'text-neutral-100 hover:bg-white/5 hover:text-white'
+          : 'text-[var(--poly-fg,#f1f1f1)] hover:bg-[var(--poly-surface-elevated,#23232a)] hover:text-white'
       }`}
       onClick={(event) => {
         event.stopPropagation()
         copy()
       }}
     >
-      {label}
+      <span className="flex min-w-0 items-center gap-2">
+        <BookText
+          size={12}
+          strokeWidth={1.9}
+          className={`shrink-0 ${copied ? 'text-emerald-400' : 'text-[var(--poly-accent)]'}`}
+        />
+        <span className="min-w-0 break-words">{label}</span>
+      </span>
+      {copied ? (
+        <Check size={12.5} strokeWidth={2.4} className="shrink-0 text-emerald-400" />
+      ) : (
+        <Copy
+          size={11.5}
+          strokeWidth={1.85}
+          className="shrink-0 text-[#6e707a] opacity-55 transition-opacity group-hover/copy:text-[#d4d5dc] group-hover/copy:opacity-100"
+        />
+      )}
     </button>
   )
+}
+
+const WORD_CHAR_RE = /[\p{L}\p{N}_]/u
+const FIRST_WORD_RE = /^[\p{L}\p{N}_]+/u
+const TEXT_WORDS_RE = /[\p{L}\p{N}_]+/gu
+
+interface PreparedGlossaryTerm {
+  source: string
+  translation: string
+  lowerNeedle: string
+  length: number
+}
+
+interface GlossaryIndex {
+  byFirstWord: Map<string, PreparedGlossaryTerm[]>
+  fallback: PreparedGlossaryTerm[]
+  matchCache: Map<
+    string,
+    {
+      matches: Array<{ start: number; end: number; source: string; translation: string }>
+      termRanges: Array<{ start: number; end: number; source: string; translation: string }>
+    }
+  >
+}
+
+const glossaryIndexCache = new WeakMap<TermGlossaryEntry[], GlossaryIndex>()
+
+function getGlossaryIndex(termGlossary: TermGlossaryEntry[]): GlossaryIndex {
+  const existing = glossaryIndexCache.get(termGlossary)
+  if (existing) return existing
+
+  const sorted = [...termGlossary].sort((a, b) => b.source.length - a.source.length)
+  const byFirstWord = new Map<string, PreparedGlossaryTerm[]>()
+  const fallback: PreparedGlossaryTerm[] = []
+
+  for (const term of sorted) {
+    const needle = term.source.trim()
+    if (!needle) continue
+    const lowerNeedle = needle.toLowerCase()
+    const prepared: PreparedGlossaryTerm = {
+      source: term.source,
+      translation: term.translation,
+      lowerNeedle,
+      length: needle.length
+    }
+    const firstWordMatch = FIRST_WORD_RE.exec(lowerNeedle)
+    if (firstWordMatch) {
+      const bucketKey = firstWordMatch[0]
+      const list = byFirstWord.get(bucketKey)
+      if (list) list.push(prepared)
+      else byFirstWord.set(bucketKey, [prepared])
+    } else {
+      fallback.push(prepared)
+    }
+  }
+
+  const built: GlossaryIndex = {
+    byFirstWord,
+    fallback,
+    matchCache: new Map()
+  }
+  glossaryIndexCache.set(termGlossary, built)
+  return built
+}
+
+function findGlossaryMatchesForText(
+  text: string,
+  termGlossary: TermGlossaryEntry[]
+): {
+  matches: Array<{ start: number; end: number; source: string; translation: string }>
+  termRanges: Array<{ start: number; end: number; source: string; translation: string }>
+} {
+  if (termGlossary.length === 0 || !text) {
+    return { matches: [], termRanges: [] }
+  }
+  const index = getGlossaryIndex(termGlossary)
+  const cached = index.matchCache.get(text)
+  if (cached) return cached
+
+  const haystack = text.toLowerCase()
+  const candidateTerms: PreparedGlossaryTerm[] = index.fallback.length > 0 ? [...index.fallback] : []
+  const seenWords = new Set<string>()
+  TEXT_WORDS_RE.lastIndex = 0
+  let wordMatch: RegExpExecArray | null
+  while ((wordMatch = TEXT_WORDS_RE.exec(haystack)) !== null) {
+    const word = wordMatch[0]
+    if (seenWords.has(word)) continue
+    seenWords.add(word)
+    const bucket = index.byFirstWord.get(word)
+    if (bucket) {
+      for (const item of bucket) candidateTerms.push(item)
+    }
+  }
+
+  if (candidateTerms.length > 1) {
+    candidateTerms.sort((a, b) => b.length - a.length)
+  }
+
+  const matches: Array<{ start: number; end: number; source: string; translation: string }> = []
+  for (const term of candidateTerms) {
+    let from = 0
+    while (from < haystack.length) {
+      const pos = haystack.indexOf(term.lowerNeedle, from)
+      if (pos < 0) break
+      const end = pos + term.length
+      const before = pos > 0 ? text[pos - 1] : undefined
+      const after = end < text.length ? text[end] : undefined
+      if (
+        (before !== undefined && WORD_CHAR_RE.test(before)) ||
+        (after !== undefined && WORD_CHAR_RE.test(after))
+      ) {
+        from = pos + 1
+        continue
+      }
+      matches.push({
+        start: pos,
+        end,
+        source: term.source,
+        translation: term.translation
+      })
+      from = end
+    }
+  }
+
+  const termRanges = matches.filter((range) => {
+    const previous = matches.find(
+      (candidate) =>
+        candidate !== range &&
+        candidate.start <= range.start &&
+        candidate.end >= range.end &&
+        candidate.source.length > range.source.length
+    )
+    return !previous
+  })
+
+  if (index.matchCache.size > 4000) {
+    index.matchCache.clear()
+  }
+  const result = { matches, termRanges }
+  index.matchCache.set(text, result)
+  return result
 }
 
 export function renderSource(
@@ -104,52 +266,7 @@ export function renderSource(
       }
     }
   }
-  const glossaryMatches: Array<{
-    start: number
-    end: number
-    source: string
-    translation: string
-  }> = []
-  for (const term of [...termGlossary].sort((a, b) => b.source.length - a.source.length)) {
-    const needle = term.source.trim()
-    if (!needle) continue
-    const haystack = text.toLocaleLowerCase()
-    const lowerNeedle = needle.toLocaleLowerCase()
-    let from = 0
-    while (from < haystack.length) {
-      const index = haystack.indexOf(lowerNeedle, from)
-      if (index < 0) break
-      const end = index + needle.length
-      const isWordCharacter = (character: string | undefined): boolean =>
-        Boolean(character && /[\p{L}\p{N}_]/u.test(character))
-      // Do not match a glossary term inside another word (e.g. "gain" in
-      // "against"). Multi-word terms still work because the boundaries are
-      // checked only at the beginning and end of the full expression.
-      if (isWordCharacter(text[index - 1]) || isWordCharacter(text[end])) {
-        from = index + 1
-        continue
-      }
-      glossaryMatches.push({
-        start: index,
-        end,
-        source: term.source,
-        translation: term.translation
-      })
-      from = end
-    }
-  }
-  // Use only the longest non-overlapping ranges for the underline itself, but
-  // keep every match available for the tooltip (e.g. "Gain" + "You gain").
-  const termRanges = glossaryMatches.filter((range) => {
-    const previous = glossaryMatches.find(
-      (candidate) =>
-        candidate !== range &&
-        candidate.start <= range.start &&
-        candidate.end >= range.end &&
-        candidate.source.length > range.source.length
-    )
-    return !previous
-  })
+  const { matches: glossaryMatches, termRanges } = findGlossaryMatchesForText(text, termGlossary)
   const whitespaceRanges: Array<[number, number]> = []
   if (whitespaceHighlight) {
     const leading = text.match(/^[ \t]+/)
@@ -236,16 +353,19 @@ export function renderSource(
         )
       }
       if (term && tooltipTerms.length > 0) {
+        const isSingle = tooltipTranslations.length === 1
         node = (
           <GlossaryMark floating={floatingGlossary}>
             {node}
-            <span className="bulk-status-menu term-glossary-tooltip absolute z-[5000] max-w-64 text-left text-xs leading-relaxed text-neutral-300 opacity-0 shadow-2xl transition-opacity duration-500 group-hover/term:opacity-100 group-hover/term:duration-150">
-              <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-300/80">
-                Glossary
-              </span>
-              <span className="block whitespace-normal break-words text-neutral-100">
-                {tooltipTranslations.length === 1 ? (
+            <span
+              className={`term-glossary-tooltip absolute z-[5000] max-w-68 text-left opacity-0 transition-opacity duration-200 group-hover/term:opacity-100 group-hover/term:duration-120 ${
+                isSingle ? 'term-glossary-tooltip-pill' : ''
+              }`}
+            >
+              <span className="flex flex-col gap-0.5 whitespace-normal break-words">
+                {isSingle ? (
                   <GlossaryCopyButton
+                    single
                     copyText={tooltipTranslations[0].translation}
                     label={
                       tooltipTerms.length === 2
@@ -298,10 +418,10 @@ export function renderSource(
     const highlightClass =
       variant === 'editor'
         ? isTag
-          ? 'bg-purple-500/14 text-purple-300 rounded-sm'
+          ? 'poly-larian-tag rounded-sm'
           : 'bg-amber-500/14 text-amber-400 rounded-sm'
         : isTag
-          ? 'bg-purple-500/14 text-purple-300 px-1 py-px rounded-sm text-[0.92em]'
+          ? 'poly-larian-tag px-1 py-px rounded-sm text-[0.92em]'
           : 'bg-amber-500/14 text-amber-400 px-1 py-px rounded-sm text-[0.92em]'
     parts.push(
       <span

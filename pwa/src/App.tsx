@@ -6,11 +6,11 @@ import { WorkspaceErrorBoundary } from './components/WorkspaceErrorBoundary'
 import { downloadWorkspaceSync, uploadWorkspaceSync } from './sync/googleDrive'
 import { beginDriveConnection, pendingDriveConnection, prepareDriveConnection } from './sync/driveConnection'
 import { emptyDocument, type WorkspaceSyncDocument } from './sync/workspaceSync'
-import dragonSvg from '../../src/renderer/src/assets/dungeons-dragons.svg?raw'
+import logoSvg from '../../src/renderer/src/assets/polyhedron-logo.svg?raw'
 
 const tabs = [{ name: 'Translate', icon: Languages }, { name: 'Dialogue Nodes', icon: GitBranch }, { name: 'Game Data', icon: Swords }, { name: 'Spells', icon: WandSparkles }] as const
 type Tab = (typeof tabs)[number]['name']
-const dragonPath = dragonSvg.match(/<path\b[^>]*\bd="([^"]+)"/)?.[1]
+const logoPath = logoSvg.match(/<path\b[^>]*\bd="([^"]+)"/)?.[1]
 const DialogueNodesTab = lazy(() => import('./components/DialogueNodesTab').then(module => ({ default: module.DialogueNodesTab })))
 const GameDataTab = lazy(() => import('./components/GameDataTab').then(module => ({ default: module.GameDataTab })))
 const SpellsTab = lazy(() => import('./components/SpellsTab').then(module => ({ default: module.SpellsTab })))
@@ -69,7 +69,7 @@ export function App(): React.JSX.Element {
 
   return <div className="companion-page">
     <header className="lp-header companion-header"><a className="lp-brand" href="#app" aria-label="Polyhedron companion" onClick={event => { event.preventDefault(); window.scrollTo({ top: 0, behavior: 'auto' }) }}>
-      <svg aria-hidden="true" viewBox="0 0 12.21 10.26"><path fill="currentColor" d={dragonPath} /></svg>
+      <svg aria-hidden="true" viewBox="0 0 1551 1814"><path fill="currentColor" d={logoPath} /></svg>
       <span>Polyhedron</span>
     </a><span className="brand-platform">Web companion</span><a className="lp-nav-connect companion-back" href="#top"><span className="companion-back-desktop">Back to website</span><span className="companion-back-mobile">Website</span><ArrowRight size={15} aria-hidden="true" /></a></header>
     <main className="app-shell companion-shell">

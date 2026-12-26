@@ -17,6 +17,11 @@ import {
 import { cleanupTempDir, createTempDir } from '../utils/tempDir'
 import { parseLocalizationXml } from './xml-parser.service'
 import { projectPath, WORKSPACE_FILE_NAME } from '../utils/app-paths'
+import {
+  compactAllSessionDeltasSync,
+  readSessionEntriesSync,
+  removeSessionDeltaSync
+} from '../utils/session-files'
 
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file'
 const CLOUD_FILE_NAME = WORKSPACE_FILE_NAME
@@ -104,17 +109,9 @@ function buildPwaSyncDocument() {
       `${crypto.createHash('sha256').update(sessionKey).digest('hex')}.json`
     )
     let savedEntries: SavedSessionEntry[] | null = null
-    if (fs.existsSync(savedPath)) {
-      try {
-        const parsed = JSON.parse(fs.readFileSync(savedPath, 'utf8')) as {
-          entries?: SavedSessionEntry[]
-        }
-        if (Array.isArray(parsed.entries) && parsed.entries.length > 0) {
-          savedEntries = parsed.entries
-        }
-      } catch {
-        /* Ignore an incomplete session cache. */
-      }
+    const mergedSaved = readSessionEntriesSync<SavedSessionEntry>(savedPath)
+    if (mergedSaved && mergedSaved.length > 0) {
+      savedEntries = mergedSaved
     }
 
     // Reuse cached source text where available. Older sessions only saved UID
@@ -708,17 +705,9 @@ async function applyPwaSyncFromDrive(
         `${crypto.createHash('sha256').update(localSessionKey).digest('hex')}.json`
       )
       let existingEntries: typeof persistedEntries = []
-      if (fs.existsSync(sessionPath)) {
-        try {
-          existingEntries =
-            (
-              JSON.parse(fs.readFileSync(sessionPath, 'utf8')) as {
-                entries?: typeof persistedEntries
-              }
-            ).entries ?? []
-        } catch {
-          /* Rebuild an incomplete cache. */
-        }
+      const mergedExisting = readSessionEntriesSync<(typeof persistedEntries)[number]>(sessionPath)
+      if (mergedExisting) {
+        existingEntries = mergedExisting
       }
       const byUid = new Map(existingEntries.map((entry) => [entry.uid, entry]))
       for (const entry of persistedEntries) byUid.set(entry.uid, entry)
@@ -727,6 +716,7 @@ async function applyPwaSyncFromDrive(
         JSON.stringify({ version: 1, entries: [...byUid.values()] }),
         'utf8'
       )
+      removeSessionDeltaSync(sessionPath)
     }
   }
 
@@ -750,6 +740,7 @@ export async function uploadWorkspaceToDrive(
   const auth = await getAuth()
   const drive = google.drive({ version: 'v3', auth })
   const existing = await findWorkspaceFile(drive)
+  compactAllSessionDeltasSync(projectPath('sessions'))
   const stats = getWorkspaceTranslationStats(projectPath('sessions'), sessionKey)
   const tempDir = createTempDir('polyhedron_cloud_upload')
   const workspacePath = path.join(tempDir, CLOUD_FILE_NAME)

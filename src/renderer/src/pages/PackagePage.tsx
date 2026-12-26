@@ -1,4 +1,4 @@
-import { PackagePlus, Loader2 } from 'lucide-react'
+import { FolderOpen, Loader2, PackagePlus, Save } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { btnBase, btnPrimary } from '@/features/translate/components/styles'
@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { getLocalizedErrorMessage } from '@/i18n/errors'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
 
-export function PackagePage(): React.JSX.Element {
+export function PackagePage({ embedded = false }: { embedded?: boolean } = {}): React.JSX.Element {
   const { t } = useAppTranslation(['package', 'common', 'toasts'])
   const [inputFolder, setInputFolder] = useState('')
   const [outputPath, setOutputPath] = useState('')
@@ -41,6 +41,88 @@ export function PackagePage(): React.JSX.Element {
     } finally {
       setRunning(false)
     }
+  }
+
+  if (embedded) {
+    const ready = Boolean(inputFolder && outputPath)
+
+    return (
+      <div className="space-y-6">
+        <div>
+          <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+            {t('title')}
+          </h3>
+          <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+            <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                  {t('inputFolder')}
+                </div>
+                <p
+                  className={`mt-0.5 truncate text-[12px] ${inputFolder ? 'font-mono text-[#b4b5be]' : 'text-[#83858f]'}`}
+                  title={inputFolder || undefined}
+                >
+                  {inputFolder || t('selectInputFolder')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void pickInput()}
+                className="inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
+              >
+                <FolderOpen size={12} />
+                <span>{t('actions.browse', { ns: 'common' })}</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                  {t('outputFile')}
+                </div>
+                <p
+                  className={`mt-0.5 truncate text-[12px] ${outputPath ? 'font-mono text-[#b4b5be]' : 'text-[#83858f]'}`}
+                  title={outputPath || undefined}
+                >
+                  {outputPath || t('saveAsPak')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void pickOutput()}
+                className="inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
+              >
+                <Save size={12} />
+                <span>Choose path</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+              <span className="text-[12px] text-[#83858f]">
+                {ready ? 'Ready to build .pak package.' : 'Select input folder and output file.'}
+              </span>
+              <button
+                type="button"
+                onClick={() => void handlePack()}
+                disabled={running || !ready}
+                className="inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {running ? <Loader2 size={12} className="animate-spin" /> : <PackagePlus size={12} />}
+                <span>{running ? t('creating') : t('create')}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {log.length > 0 && (
+          <div className="rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)] px-4 py-3.5 font-mono text-[11.5px] leading-relaxed text-[#b4b5be]">
+            {log.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        )}
+      </div>
+    )
   }
 
   return (

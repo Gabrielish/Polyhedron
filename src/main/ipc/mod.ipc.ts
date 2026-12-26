@@ -23,6 +23,8 @@ import { extract } from '../services/zip.service'
 import { projectPath } from '../utils/app-paths'
 import { findPakFiles } from '../utils/findPakFiles'
 import { normalizeLangs, toBg3LanguageFolder } from '../utils/languages'
+import { compactSessionFileSync, sessionDeltaPath } from '../utils/session-files'
+import { runFileTask } from '../services/file-task.service'
 
 interface ExtractPayload {
   inputPath: string
@@ -77,6 +79,7 @@ function copyRenamedSessionCache(
   const oldSession = sessionFileForKey(`${oldPath}|${sourceLang}|${targetLang}`)
   const nextSession = sessionFileForKey(`${nextPath}|${sourceLang}|${targetLang}`)
   if (!fs.existsSync(oldSession) || fs.existsSync(nextSession)) return
+  compactSessionFileSync(oldSession)
   fs.mkdirSync(path.dirname(nextSession), { recursive: true })
   fs.copyFileSync(oldSession, nextSession)
 }
@@ -91,30 +94,40 @@ function isDeveloperNote(source: string): boolean {
   return value.startsWith('%%%') || (value.startsWith('|') && value.indexOf('|', 1) > 0)
 }
 
-function getSavedSessionProgress(
+const savedProgressCache = new Map<
+  string,
+  { stamp: string; progress: { total: number; translated: number } | null }
+>()
+
+async function getSavedSessionProgress(
   storedPath: string | null,
   sourceLang: string,
   targetLang: string
-): { total: number; translated: number } | null {
+): Promise<{ total: number; translated: number } | null> {
   if (!storedPath) return null
   const key = `${storedPath}|${sourceLang}|${targetLang}`
   const id = crypto.createHash('sha256').update(key).digest('hex')
   const filePath = projectPath('sessions', `${id}.json`)
   if (!fs.existsSync(filePath)) return null
   try {
-    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as {
-      entries?: Array<{ source?: string; target?: string }>
-    }
-    if (
-      !Array.isArray(parsed.entries) ||
-      parsed.entries.some((entry) => typeof entry.source !== 'string')
-    )
-      return null
-    const visible = parsed.entries.filter((entry) => !isDeveloperNote(entry.source ?? ''))
-    return {
-      total: visible.length,
-      translated: visible.filter((entry) => (entry.target ?? '').trim() !== '').length
-    }
+    const baseStat = fs.statSync(filePath)
+    const deltaPath = sessionDeltaPath(filePath)
+    const deltaStamp = fs.existsSync(deltaPath)
+      ? (() => {
+          const s = fs.statSync(deltaPath)
+          return `${s.mtimeMs}:${s.size}`
+        })()
+      : '0'
+    const stamp = `${baseStat.mtimeMs}:${baseStat.size}|${deltaStamp}`
+    const cached = savedProgressCache.get(filePath)
+    if (cached && cached.stamp === stamp) return cached.progress
+
+    const progress = await runFileTask<{ total: number; translated: number } | null>({
+      kind: 'session-progress',
+      filePath
+    })
+    savedProgressCache.set(filePath, { stamp, progress })
+    return progress
   } catch {
     return null
   }
@@ -252,27 +265,31 @@ export function registerModHandlers(repos: RepositoryRegistry): void {
     ) => injectLocalizationPak(params.entries, params.platform)
   )
 
-  ipcMain.handle('mod:getAll', (_event, params?: { lang1?: string; lang2?: string }) => {
+  ipcMain.handle('mod:getAll', async (_event, params?: { lang1?: string; lang2?: string }) => {
     const mods = repos.mod.getAll()
     const { lang1, lang2 } = params ?? {}
-    return mods.map((m): ModInfo => {
-      const saved =
-        lang1 && lang2 ? getSavedSessionProgress(m.lastFilePath ?? null, lang1, lang2) : null
-      const visible =
-        !saved && lang1 && lang2
-          ? getVisibleProgressFromStoredFile(m.name, m.lastFilePath ?? null, lang1, lang2, repos)
-          : null
-      return {
-        name: m.name,
-        totalStrings: saved?.total ?? visible?.total ?? m.totalStrings ?? 0,
-        translatedStrings:
-          saved?.translated ??
-          visible?.translated ??
-          (lang1 && lang2 ? repos.dictionary.countByMod(m.name, lang1, lang2) : 0),
-        lastFilePath: m.lastFilePath ?? null,
-        updatedAt: m.updatedAt ?? null
-      }
-    })
+    return Promise.all(
+      mods.map(async (m): Promise<ModInfo> => {
+        const saved =
+          lang1 && lang2
+            ? await getSavedSessionProgress(m.lastFilePath ?? null, lang1, lang2)
+            : null
+        const visible =
+          !saved && lang1 && lang2
+            ? getVisibleProgressFromStoredFile(m.name, m.lastFilePath ?? null, lang1, lang2, repos)
+            : null
+        return {
+          name: m.name,
+          totalStrings: saved?.total ?? visible?.total ?? m.totalStrings ?? 0,
+          translatedStrings:
+            saved?.translated ??
+            visible?.translated ??
+            (lang1 && lang2 ? repos.dictionary.countByMod(m.name, lang1, lang2) : 0),
+          lastFilePath: m.lastFilePath ?? null,
+          updatedAt: m.updatedAt ?? null
+        }
+      })
+    )
   })
 
   ipcMain.handle(

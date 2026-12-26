@@ -25,7 +25,7 @@ async function run() {
         window.samples=[];
         window.api={config:{getAll:()=>new Promise((resolve,reject)=>setTimeout(()=>fail?reject(Error('offline')):resolve({theme_accent:'#A7F175',theme_accent_foreground:'black'}),120)),set:async()=>{}},app:{getVersion:async()=>'test'},window:{isMaximized:async()=>false,onMaximizeChange:()=>()=>{}}};
         const sample=()=>{
-          const icon=document.querySelector('.titlebar-dragon');
+          const icon=document.querySelector('.titlebar-brand-logo');
           if(icon)window.samples.push(getComputedStyle(icon).color);
           window.frame=requestAnimationFrame(sample);
         };
@@ -55,7 +55,7 @@ async function run() {
     await win.webContents.executeJavaScript(bundle.outputFiles[0].text)
     await win.webContents.executeJavaScript(`window.startThemeTest(${JSON.stringify(scenario)})`)
     await new Promise(resolve => setTimeout(resolve, 250))
-    const result = await win.webContents.executeJavaScript(`({first:window.firstRenderAccent,before:window.beforeMount,samples:window.samples,icon:getComputedStyle(document.querySelector('.titlebar-dragon')).color})`)
+    const result = await win.webContents.executeJavaScript(`({first:window.firstRenderAccent,before:window.beforeMount,samples:window.samples,icon:getComputedStyle(document.querySelector('.titlebar-brand-logo')).color})`)
     if (result.first !== '#A7F175' || result.before.accent !== '#A7F175' || result.before.rgb !== '167 241 117' || result.icon !== 'rgb(167, 241, 117)' || result.samples.some(color => color !== 'rgb(167, 241, 117)')) {
       throw new Error(JSON.stringify({ scenario, result }))
     }

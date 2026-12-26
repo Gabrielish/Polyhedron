@@ -1,5 +1,11 @@
-import { useId, useState, type ReactNode, type SyntheticEvent } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
 import { createPortal } from 'react-dom'
+
+export const TOOLTIP_SURFACE_CLASS =
+  'rounded-full border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface-elevated,#1a1a22)] px-2.5 py-1 text-[11px] font-medium leading-tight text-[var(--poly-fg,#f1f1f1)] shadow-[0_4px_12px_rgba(0,0,0,0.28)]'
+
+export const TOOLTIP_MULTILINE_SURFACE_CLASS =
+  'rounded-xl border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface-elevated,#1a1a22)] px-3 py-1.5 text-[11px] font-medium leading-snug text-[var(--poly-fg,#f1f1f1)] shadow-[0_4px_12px_rgba(0,0,0,0.28)]'
 
 export function AppTooltip({
   label,
@@ -19,31 +25,58 @@ export function AppTooltip({
   className?: string
 }): React.JSX.Element {
   const id = useId()
-  const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
+  const [anchor, setAnchor] = useState<{ top: number; left: number } | null>(null)
+  const [clampedLeft, setClampedLeft] = useState<number | null>(null)
+  const tooltipRef = useRef<HTMLSpanElement>(null)
+
   const show = (event: SyntheticEvent<HTMLSpanElement>): void => {
     const rect = event.currentTarget.getBoundingClientRect()
-    setPosition({
+    const center = rect.left + rect.width / 2
+    setAnchor({
       top: placement === 'bottom' ? rect.bottom + 8 : rect.top - 8,
-      left: rect.left + rect.width / 2
+      left: center
     })
+    setClampedLeft(center)
   }
+
+  const hide = (): void => {
+    setAnchor(null)
+    setClampedLeft(null)
+  }
+
+  useLayoutEffect(() => {
+    if (!anchor || !tooltipRef.current) return
+    const width = tooltipRef.current.offsetWidth
+    const half = width / 2
+    const margin = 10
+    const nextLeft = Math.max(margin + half, Math.min(anchor.left, window.innerWidth - margin - half))
+    if (nextLeft !== clampedLeft) setClampedLeft(nextLeft)
+  }, [anchor, clampedLeft, label, content])
+
   return (
     <span
       className={className ?? 'inline-flex shrink-0 items-center'}
       tabIndex={focusable ? 0 : undefined}
       aria-label={label}
-      aria-describedby={position ? id : undefined}
+      aria-describedby={anchor ? id : undefined}
       onMouseEnter={show}
-      onMouseLeave={() => setPosition(null)}
+      onMouseLeave={hide}
       onFocus={show}
-      onBlur={() => setPosition(null)}
-      onKeyDown={event => { if (event.key === 'Escape') setPosition(null) }}
+      onBlur={hide}
+      onKeyDown={event => { if (event.key === 'Escape') hide() }}
     >
       {children}
-      {position && createPortal(
-        <span id={id} role="tooltip" className={`pointer-events-none fixed z-[5000] -translate-x-1/2 ${placement === 'top' ? '-translate-y-full' : ''} ${multiline ? 'max-w-80 whitespace-pre-line break-words text-left' : 'whitespace-nowrap'} rounded-md border border-neutral-700 bg-[#131518] px-2 py-1.5 text-[10px] font-medium leading-tight text-neutral-200 shadow-2xl`} style={position}>
+      {anchor && createPortal(
+        <span
+          ref={tooltipRef}
+          id={id}
+          role="tooltip"
+          className={`pointer-events-none fixed z-[10000] -translate-x-1/2 ${placement === 'top' ? '-translate-y-full' : ''} ${multiline ? `max-w-80 whitespace-pre-line break-words text-left ${TOOLTIP_MULTILINE_SURFACE_CLASS}` : `whitespace-nowrap ${TOOLTIP_SURFACE_CLASS}`}`}
+          style={{ top: anchor.top, left: clampedLeft ?? anchor.left }}
+        >
           {content ?? label}
-        </span>, document.body
+        </span>,
+        document.body
       )}
     </span>
   )

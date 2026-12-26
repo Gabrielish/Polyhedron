@@ -1,4 +1,4 @@
-import { CheckCircle2, Cloud, CloudCog, CloudOff, Download, LoaderCircle, LogIn, RotateCw, Upload, X } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Cloud, CloudCheck, CloudDownload, CloudOff, CloudUpload, Download, LoaderCircle, RotateCw, Upload, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslationSession } from '@/context/TranslationSession'
@@ -25,8 +25,7 @@ const NOTES_DIRTY_KEY = 'polyhedron.cloud-notes-dirty'
 
 function formatElapsed(seconds: number): string {
   const minutes = Math.floor(seconds / 60)
-  const remainder = seconds % 60
-  return minutes > 0 ? `${minutes}m ${String(remainder).padStart(2, '0')}s` : `${remainder}s`
+  return minutes > 0 ? `${minutes}m` : `${seconds % 60}s`
 }
 
 function formatRemaining(milliseconds: number): string {
@@ -63,8 +62,32 @@ export function CloudSyncMenu(): React.JSX.Element {
   const [busyAction, setBusyAction] = useState<'upload' | 'download' | null>(null)
   const [busyStartedAt, setBusyStartedAt] = useState<number | null>(null)
   const [busyElapsed, setBusyElapsed] = useState(0)
+  const [syncProgress, setSyncProgress] = useState(0)
+  const [pillNotice, setPillNotice] = useState<'upload-completed' | 'restart-ready' | null>(null)
+  const noticeTimerRef = useRef<number | null>(null)
   const [confirmAction, setConfirmAction] = useState<'upload' | 'download' | null>(null)
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current)
+    }
+  }, [])
+
+  // Smooth asymptotic progress fill during real upload/download operations.
+  useEffect(() => {
+    if (!busy || busyStartedAt === null) return
+    let rafId = 0
+    const tick = () => {
+      const elapsedMs = Date.now() - busyStartedAt
+      const pct = Math.min(92, 92 * (1 - Math.exp(-elapsedMs / 4200)))
+      setSyncProgress(pct)
+      rafId = requestAnimationFrame(tick)
+    }
+    setSyncProgress(4)
+    rafId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafId)
+  }, [busy, busyStartedAt])
   useEffect(() => {
     if (!syncResult && !confirmAction) return
     const handleEscape = (event: KeyboardEvent) => {
@@ -444,8 +467,14 @@ export function CloudSyncMenu(): React.JSX.Element {
       if (stamp) localStorage.setItem(remoteStampKey, stamp)
       setRemoteChanged(false)
       if (showResult) {
-        setSyncResult({ direction: 'upload', ...result.stats })
         setOpen(false)
+        setSyncProgress(100)
+        if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current)
+        setPillNotice('upload-completed')
+        noticeTimerRef.current = window.setTimeout(() => {
+          setPillNotice((current) => (current === 'upload-completed' ? null : current))
+          noticeTimerRef.current = null
+        }, 2800)
       }
       void window.api.window.notifySyncComplete({ direction: 'upload', ...result.stats })
       if (automatic) {
@@ -501,8 +530,10 @@ export function CloudSyncMenu(): React.JSX.Element {
       const stamp = await window.api.cloud.syncStamp()
       if (stamp) localStorage.setItem(remoteStampKey, stamp)
       setRemoteChanged(false)
-      setSyncResult({ direction: 'download', ...result.stats })
       setOpen(false)
+      setSyncProgress(100)
+      if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current)
+      setPillNotice('restart-ready')
       void window.api.window.notifySyncComplete({ direction: 'download', ...result.stats })
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Google Drive download failed.')
@@ -514,116 +545,236 @@ export function CloudSyncMenu(): React.JSX.Element {
     }
   }
 
+  const activeProgress: { direction: 'upload' | 'download'; percent: number } | null = busy
+    ? { direction: busyAction === 'download' ? 'download' : 'upload', percent: syncProgress }
+    : null
+
+  const activeUploadCompleted = !busy && pillNotice === 'upload-completed'
+  const activeRestartReady = !busy && pillNotice === 'restart-ready'
+  const effectiveSynced = isSynced
+
   return (
     <div
-      className="pointer-events-auto relative z-[110] mr-2 flex items-center gap-1"
+      className="pointer-events-auto relative z-[110] mr-1 flex items-center gap-1"
       style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
       onClick={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
     >
-      <button
-        type="button"
-        title="Google Drive cloud sync"
-        onClick={() => setOpen((value) => !value)}
-        disabled={busy}
-        className={`cloud-sync-button pointer-events-auto relative flex h-7 items-center gap-1.5 overflow-hidden rounded-md border px-2.5 text-[11px] font-semibold transition disabled:opacity-60 ${
-          isSynced
-            ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15'
-            : 'border-amber-500/50 bg-amber-500/10 text-amber-300 hover:bg-amber-500/15'
-        }`}
-      >
-        {busy ? (
-          <LoaderCircle size={13} className="animate-spin" />
-        ) : !connected ? (
-          <Cloud size={13} />
-        ) : isSynced ? (
-          <CheckCircle2 size={13} />
-        ) : (
-          <CloudOff size={13} />
-        )}
-        {busy
-          ? busyAction === 'upload'
-            ? 'Uploading…'
-            : busyAction === 'download'
-              ? 'Downloading…'
-              : 'Syncing…'
-          : !connected ? 'Google Drive' : isSynced
-            ? 'Synced'
-            : 'Not synced'}
-        {busy && <span className="ml-auto text-[10px] tabular-nums opacity-75">{formatElapsed(busyElapsed)}</span>}
-        {busy && (
-          <span className="cloud-sync-loading-track pointer-events-none absolute inset-x-0 bottom-0 h-0.5">
-            <span className="cloud-sync-loading-bar block h-full w-1/3 rounded-full bg-current" />
+      {activeProgress ? (
+        (() => {
+          const percent = Math.max(0, Math.min(100, activeProgress.percent))
+          const rounded = Math.round(percent)
+          const label = activeProgress.direction === 'download' ? 'Downloading…' : 'Uploading…'
+          const Icon = activeProgress.direction === 'download' ? CloudDownload : CloudUpload
+          return (
+            <div
+              role="progressbar"
+              aria-label={label}
+              aria-valuenow={rounded}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="relative isolate flex h-[30px] min-w-[164px] items-center justify-center overflow-hidden rounded-full border text-[12px] leading-none font-medium select-none transition-all duration-200"
+              style={{
+                borderColor: 'color-mix(in srgb, var(--poly-accent, #2F71E3) 55%, var(--poly-border-strong, #2c2c35))',
+                background: `linear-gradient(to right, var(--poly-accent, #2F71E3) ${percent}%, var(--poly-surface, #17171c) ${percent}%)`
+              }}
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between px-3.5 text-[var(--poly-fg,#f1f1f1)]"
+                style={{ clipPath: `inset(0 0 0 ${percent}%)` }}
+              >
+                <span className="flex items-center gap-1.5">
+                  <Icon size={13} strokeWidth={2} />
+                  <span>{label}</span>
+                </span>
+                <span className="shrink-0 whitespace-nowrap tabular-nums">{busy ? formatElapsed(busyElapsed) : `${rounded}%`}</span>
+              </span>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between px-3.5 font-semibold"
+                style={{
+                  clipPath: `inset(0 ${100 - percent}% 0 0)`,
+                  color: 'var(--poly-accent-foreground, #ffffff)'
+                }}
+              >
+                <span className="flex items-center gap-1.5">
+                  <Icon size={13} strokeWidth={2.2} />
+                  <span>{label}</span>
+                </span>
+                <span className="shrink-0 whitespace-nowrap tabular-nums">{busy ? formatElapsed(busyElapsed) : `${rounded}%`}</span>
+              </span>
+            </div>
+          )
+        })()
+      ) : activeRestartReady ? (
+        <button
+          type="button"
+          onClick={() => void window.api.window.relaunch()}
+          style={{
+            backgroundColor: 'var(--poly-accent, #2F71E3)',
+            color: 'var(--poly-accent-foreground, #ffffff)',
+            boxShadow: '0 2px 10px color-mix(in srgb, var(--poly-accent, #2F71E3) 34%, transparent)'
+          }}
+          className="poly-dropdown-in group flex h-[30px] cursor-pointer items-center gap-1.5 rounded-full border border-transparent px-3.5 text-[12.5px] leading-none font-medium transition-all duration-150 hover:brightness-110"
+        >
+          <span>Restart to Apply</span>
+          <ArrowRight
+            size={13.5}
+            strokeWidth={2.1}
+            className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+          />
+        </button>
+      ) : activeUploadCompleted ? (
+        <div
+          role="status"
+          className="poly-dropdown-in flex h-[30px] items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/14 px-3.5 text-[12px] leading-none font-medium text-emerald-300 select-none"
+        >
+          <Check size={13.5} strokeWidth={2.3} className="shrink-0" />
+          <span>Upload completed</span>
+        </div>
+      ) : (
+        <button
+          type="button"
+          aria-label="Google Drive cloud sync"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          disabled={busy}
+          className={`cloud-sync-button pointer-events-auto relative flex h-[30px] cursor-pointer items-center gap-2 overflow-hidden rounded-full border px-3 text-[12px] leading-none font-medium transition-colors disabled:cursor-wait disabled:opacity-70 ${
+            open
+              ? 'border-[var(--poly-border-strong,#34343e)] bg-[var(--poly-surface-elevated,#23232a)] text-white'
+              : 'border-[var(--poly-border-strong,#26262e)] bg-[var(--poly-surface,#15151a)] text-[#d4d5dc] hover:bg-[var(--poly-surface-elevated,#212128)] hover:text-white'
+          }`}
+        >
+          {!connected ? (
+            <Cloud size={14} strokeWidth={1.75} className="shrink-0 text-[#8b8d98]" />
+          ) : effectiveSynced ? (
+            <CloudCheck size={14} strokeWidth={1.8} className="shrink-0 text-emerald-400" />
+          ) : (
+            <CloudOff size={14} strokeWidth={1.8} className="shrink-0 text-red-400" />
+          )}
+          <span>
+            {!connected
+              ? 'Google Drive'
+              : effectiveSynced
+                ? 'Synced'
+                : 'Not synced'}
           </span>
-        )}
-      </button>
+          <ChevronDown
+            size={11}
+            strokeWidth={2}
+            className={`shrink-0 text-[#8b8d98] transition-transform duration-150 ${open ? 'rotate-180 text-white' : ''}`}
+          />
+        </button>
+      )}
 
       {open && !busy && (
-        <div className="pointer-events-auto absolute top-8 right-0 z-[200] inline-flex w-max max-w-[calc(100vw-2rem)] flex-col rounded-lg border border-neutral-700 bg-[#131518] p-1.5 shadow-2xl">
-          {!connected ? <button type="button" disabled={connecting} onClick={() => void connect()}
-            className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-neutral-300 transition-colors hover:bg-neutral-800 disabled:opacity-60">
-            {connecting ? <LoaderCircle size={14} className="animate-spin text-amber-300"/> : <LogIn size={14} className="text-amber-300"/>}
-            {connecting ? 'Connecting…' : 'Connect Google Drive'}
-          </button> : <>
-          {autoSyncEnabled && (
-            <div className="mb-1 flex items-start gap-2 rounded-md border-b border-[#2a2f37] px-2.5 py-2.5">
-              <CloudCog size={15} className="mt-0.5 shrink-0 text-amber-300" />
-              <span className="min-w-0">
-                <span className="block text-xs font-medium text-neutral-200">Auto-sync active</span>
-                <span className="mt-0.5 block text-[10px] text-neutral-500">
-                  Next sync in{' '}
-                  <span className="tabular-nums text-neutral-400">
-                    {autoSyncNextAt === null ? '—' : formatRemaining(autoSyncNextAt - clock)}
-                  </span>
+        <div
+          role="menu"
+          style={{ transformOrigin: 'top right' }}
+          className="poly-dropdown-in pointer-events-auto absolute top-[36px] right-0 z-[200] flex min-w-[224px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[14px] border border-[var(--poly-border-strong,#27272e)] bg-[var(--poly-surface,#141418)] shadow-[0_4px_12px_rgba(0,0,0,0.22)] select-none"
+        >
+          {!connected ? (
+            <div className="p-1.5">
+              <button
+                type="button"
+                disabled={connecting}
+                onClick={() => void connect()}
+                className="flex h-8.5 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 text-left text-[13px] font-normal text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:opacity-60"
+              >
+                <span>{connecting ? 'Connecting…' : 'Connect Google Drive'}</span>
+                {connecting && <LoaderCircle size={13} className="animate-spin text-[#9a9ba6]" />}
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-3 border-b border-[var(--poly-border,#1f1f26)] px-3.5 py-2.5">
+                <span className="text-[12px] font-medium text-[#8b8d98]">Google Drive</span>
+                <span
+                  className={`inline-flex items-center gap-1.5 text-[11.5px] font-medium ${
+                    effectiveSynced ? 'text-emerald-400' : 'text-red-300'
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${effectiveSynced ? 'bg-emerald-400' : 'bg-red-400'}`} />
+                  {effectiveSynced ? 'Up to date' : 'Pending'}
                 </span>
-                {autoSyncStatus && (
-                  <span className="mt-0.5 block max-w-56 truncate text-[10px] text-amber-300/70">
-                    {autoSyncStatus}
+              </div>
+
+              {autoSyncEnabled && (
+                <div className="border-b border-[var(--poly-border,#1f1f26)] px-3.5 py-2 text-[11.5px] text-[#83858f]">
+                  <div className="flex items-center justify-between gap-3">
+                    <span>Auto-sync</span>
+                    <span className="tabular-nums text-[#bcbdc5]">
+                      {autoSyncNextAt === null ? '—' : `in ${formatRemaining(autoSyncNextAt - clock)}`}
+                    </span>
+                  </div>
+                  {autoSyncStatus && (
+                    <div className="mt-0.5 max-w-48 truncate text-[10.5px] text-[#7c7d85]">
+                      {autoSyncStatus}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="space-y-0.5 p-1.5">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setOpen(false); setConfirmAction('upload') }}
+                  className="group flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2 text-left whitespace-nowrap transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
+                >
+                  <CloudUpload
+                    size={15}
+                    strokeWidth={1.75}
+                    className="mt-0.5 shrink-0 text-[#9a9ba6] transition-colors group-hover:text-white"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-normal text-[var(--poly-fg,#f1f1f1)]">
+                      Upload workspace
+                    </span>
+                    <span className="mt-0.5 block text-[11px] text-[#7c7d85]">
+                      {formatSyncDate(lastUploadedAt)}
+                    </span>
                   </span>
-                )}
-              </span>
-            </div>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setOpen(false); setConfirmAction('download') }}
+                  className="group flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2 text-left whitespace-nowrap transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
+                >
+                  <CloudDownload
+                    size={15}
+                    strokeWidth={1.75}
+                    className="mt-0.5 shrink-0 text-[#9a9ba6] transition-colors group-hover:text-white"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-normal text-[var(--poly-fg,#f1f1f1)]">
+                      Download workspace
+                    </span>
+                    <span className="mt-0.5 block text-[11px] text-[#7c7d85]">
+                      {formatSyncDate(lastDownloadedAt)}
+                    </span>
+                  </span>
+                </button>
+              </div>
+
+              {autoSyncBlocked && (
+                <div className="mx-2 mb-2 rounded-xl border border-amber-500/25 bg-amber-500/8 px-3 py-2 text-[11px] leading-4 text-amber-200/90" role="status">
+                  Automatic upload paused because this workspace has fewer translated entries than
+                  the last uploaded version.
+                </div>
+              )}
+            </>
           )}
-          <button
-            type="button"
-            onClick={() => { setOpen(false); setConfirmAction('upload') }}
-            className="flex w-full cursor-pointer items-start gap-2 rounded-md px-2.5 py-2 text-left text-xs whitespace-nowrap text-neutral-300 transition-colors hover:bg-neutral-800"
-          >
-            <Upload size={14} className="text-amber-300" />
-            <span className="min-w-0">
-              <span className="block">Upload workspace</span>
-              <span className="mt-0.5 block text-[10px] text-neutral-500">
-                {formatSyncDate(lastUploadedAt)}
-              </span>
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => { setOpen(false); setConfirmAction('download') }}
-            className="flex w-full cursor-pointer items-start gap-2 rounded-md px-2.5 py-2 text-left text-xs whitespace-nowrap text-neutral-300 transition-colors hover:bg-neutral-800"
-          >
-            <Download size={14} className="text-amber-300" />
-            <span className="min-w-0">
-              <span className="block">Download workspace</span>
-              <span className="mt-0.5 block text-[10px] text-neutral-500">
-                {formatSyncDate(lastDownloadedAt)}
-              </span>
-            </span>
-          </button>
-          {autoSyncBlocked && (
-            <div className="app-message mx-2 mt-1 rounded-xl border px-2.5 py-2 text-[10px] leading-4" data-message-tone="warning" role="status">
-              Automatic upload paused because this workspace has fewer translated entries than
-              the last uploaded version.
-            </div>
-          )}
-          </>}
         </div>
       )}
 
       {confirmAction && (
         <div
-          className="app-modal-overlay fixed inset-0 z-100 flex items-center justify-center bg-black/55"
+          className="app-modal-overlay fixed inset-0 z-100 flex items-center justify-center bg-black/65 backdrop-blur-[2px]"
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setConfirmAction(null)
@@ -634,14 +785,14 @@ export function CloudSyncMenu(): React.JSX.Element {
             aria-modal="true"
             aria-labelledby="cloud-sync-confirm-title"
             aria-describedby="cloud-sync-confirm-description"
-            className="app-modal-panel w-[360px] overflow-hidden rounded-xl border border-neutral-800/80 bg-[#141416]"
+            className="app-modal-panel w-[380px] overflow-hidden rounded-[18px] border border-[var(--poly-border-strong,#27272e)] bg-[var(--poly-bg,#0c0c0f)] shadow-[0_24px_64px_rgba(0,0,0,0.75)]"
           >
-            <div className="flex items-start justify-between border-b border-[#2b2e36] px-4 py-3.5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-neutral-100">
+            <div className="flex items-center justify-between border-b border-[var(--poly-border,#1b1b22)] px-5 py-4">
+              <div className="flex items-center gap-2.5 text-[14px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
                 {confirmAction === 'download' ? (
-                  <Download size={17} className="text-amber-300" />
+                  <Download size={16} className="text-[#bcbdc5]" />
                 ) : (
-                  <Upload size={17} className="text-amber-300" />
+                  <Upload size={16} className="text-[#bcbdc5]" />
                 )}
                 <span id="cloud-sync-confirm-title">
                   {confirmAction === 'download' ? 'Download workspace?' : 'Upload workspace?'}
@@ -651,18 +802,18 @@ export function CloudSyncMenu(): React.JSX.Element {
                 type="button"
                 onClick={() => setConfirmAction(null)}
                 aria-label="Close"
-                className="rounded-lg border border-[#34343e] p-1.5 text-neutral-400 transition-colors hover:border-neutral-500 hover:bg-white/5 hover:text-neutral-100"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#8b8d98] transition-colors hover:bg-[#232326] hover:text-white"
               >
-                <X size={18} />
+                <X size={16} />
               </button>
             </div>
-            <div className="p-4">
-              <p id="cloud-sync-confirm-description" className="m-0 whitespace-nowrap text-[13px] text-neutral-400">
+            <div className="p-5">
+              <p id="cloud-sync-confirm-description" className="m-0 text-[13px] leading-5 text-[#8b8d98]">
                 {confirmAction === 'download'
                   ? 'Replace this workspace with the cloud copy?'
                   : 'Overwrite the cloud workspace with this one?'}
               </p>
-              <div className="mt-4 flex justify-end">
+              <div className="mt-5 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -671,7 +822,7 @@ export function CloudSyncMenu(): React.JSX.Element {
                     if (action === 'upload') void upload()
                     else void download()
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-amber-500 px-3 py-2 text-xs font-semibold text-black hover:bg-amber-400"
+                  className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
                 >
                   {confirmAction === 'download' ? <Download size={13} /> : <Upload size={13} />}
                   {confirmAction === 'download' ? 'Download now' : 'Upload now'}
@@ -684,16 +835,21 @@ export function CloudSyncMenu(): React.JSX.Element {
 
       {syncResult && (
         <div
-          className="app-modal-overlay fixed inset-0 z-100 flex items-center justify-center bg-black/55"
+          className="app-modal-overlay fixed inset-0 z-100 flex items-center justify-center bg-black/65 backdrop-blur-[2px]"
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         >
-          <div role="dialog" aria-modal="true" aria-label="Cloud sync result" className="app-modal-panel w-[360px] overflow-hidden rounded-xl border border-neutral-800/80 bg-[#141416]">
-            <div className="flex items-start justify-between border-b border-[#2b2e36] px-4 py-3.5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-neutral-100">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Cloud sync result"
+            className="app-modal-panel w-[380px] overflow-hidden rounded-[18px] border border-[var(--poly-border-strong,#27272e)] bg-[var(--poly-bg,#0c0c0f)] shadow-[0_24px_64px_rgba(0,0,0,0.75)]"
+          >
+            <div className="flex items-center justify-between border-b border-[var(--poly-border,#1b1b22)] px-5 py-4">
+              <div className="flex items-center gap-2.5 text-[14px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
                 {syncResult.direction === 'download' ? (
-                  <Download size={17} className="text-amber-300" />
+                  <Download size={16} className="text-[#bcbdc5]" />
                 ) : (
-                  <Upload size={17} className="text-amber-300" />
+                  <Upload size={16} className="text-[#bcbdc5]" />
                 )}
                 {syncResult.direction === 'download'
                   ? 'Workspace downloaded'
@@ -703,32 +859,39 @@ export function CloudSyncMenu(): React.JSX.Element {
                 type="button"
                 onClick={() => setSyncResult(null)}
                 aria-label="Close"
-                className="rounded-lg border border-[#34343e] p-1.5 text-neutral-400 transition-colors hover:border-neutral-500 hover:bg-white/5 hover:text-neutral-100"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#8b8d98] transition-colors hover:bg-[#232326] hover:text-white"
               >
-                <X size={18} />
+                <X size={16} />
               </button>
             </div>
-            <div className="p-4">
-              <p className="m-0 text-sm leading-5 text-neutral-400">
+            <div className="p-5">
+              <p className="m-0 text-[13px] leading-5 text-[#8b8d98]">
                 {syncResult.direction === 'download'
                   ? 'The cloud workspace was imported successfully.'
                   : 'The current workspace was saved to Google Drive successfully.'}
               </p>
-              <div className="mt-3 rounded-lg border border-amber-500/25 bg-amber-500/8 px-3 py-2.5 text-sm">
-                <span className="font-semibold text-amber-300">
+              <div className="mt-4 rounded-xl border border-[var(--poly-border,#1f1f26)] bg-[var(--poly-surface-deep,#09090b)] px-3.5 py-2.5 text-[13px]">
+                <span className="font-semibold text-[var(--poly-fg,#f1f1f1)] tabular-nums">
                   {syncResult.translated.toLocaleString()}
                 </span>
-                <span className="text-neutral-400">
+                <span className="text-[#83858f] tabular-nums">
                   {' '}
                   / {syncResult.total.toLocaleString()} entries translated
                 </span>
               </div>
               {syncResult.direction === 'download' && (
-                <div className="mt-3 flex justify-end gap-2">
+                <div className="mt-5 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSyncResult(null)}
+                    className="inline-flex h-8.5 cursor-pointer items-center rounded-full border border-[var(--poly-border,#24242b)] bg-transparent px-4 text-xs font-medium text-[#9a9ba6] transition-colors hover:bg-[var(--poly-surface,#17171c)] hover:text-white"
+                  >
+                    Later
+                  </button>
                   <button
                     type="button"
                     onClick={() => void window.api.window.relaunch()}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-amber-500 px-3 py-2 text-xs font-semibold text-black hover:bg-amber-400"
+                    className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
                   >
                     <RotateCw size={13} aria-hidden="true" />
                     Restart now

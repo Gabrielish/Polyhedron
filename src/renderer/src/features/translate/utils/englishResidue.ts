@@ -98,6 +98,15 @@ export function isFilterWarningApproved(
   return readApprovedFilterWarnings()[category][approvalKey(entry)] === entry.target
 }
 
+export function hasAnyApprovedWarnings(): boolean {
+  const residue = readApprovedResidue()
+  for (const _ in residue) return true
+  const warnings = readApprovedFilterWarnings()
+  for (const _ in warnings.danger) return true
+  for (const _ in warnings['quote-mismatch']) return true
+  return false
+}
+
 export function approveFilterWarnings(
   entries: readonly TranslationSessionEntry[],
   category: 'danger' | 'quote-mismatch'

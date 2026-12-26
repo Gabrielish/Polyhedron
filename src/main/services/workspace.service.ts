@@ -10,6 +10,7 @@ import { runFileTask } from './file-task.service'
 import { databasePath, projectPath } from '../utils/app-paths'
 import { sanitizeWorkspaceDatabase, restoreLocalSecrets } from './workspace-security.service'
 import { isSensitiveConfigKey } from '../../shared/secret-config'
+import { compactAllSessionDeltasSync, readSessionEntriesSync } from '../utils/session-files'
 
 const WORKSPACE_VERSION = 1
 
@@ -32,14 +33,20 @@ export function getWorkspaceTranslationStats(
   for (const fileName of fs.readdirSync(sessionsDir)) {
     if (!fileName.endsWith('.json') || (requestedFile && fileName !== requestedFile)) continue
     try {
-      const parsed = JSON.parse(fs.readFileSync(path.join(sessionsDir, fileName), 'utf8')) as {
-        entries?: Array<{ target?: string }>
-      }
-      if (!Array.isArray(parsed.entries)) continue
-      stats.total += parsed.entries.length
-      stats.translated += parsed.entries.filter((entry) => Boolean(entry.target?.trim())).length
-      for (const entry of parsed.entries) {
-        const value = `${(entry as { uid?: string }).uid ?? ''}\u0000${entry.target ?? ''}\u0000${(entry as { matchType?: string }).matchType ?? ''}\u0000${(entry as { needsReview?: boolean }).needsReview ?? false}\u0000${(entry as { needsReviewReason?: string }).needsReviewReason ?? ''}\u0000${(entry as { reviewStatus?: string }).reviewStatus ?? ''}\u0000${JSON.stringify((entry as { history?: unknown }).history ?? [])}`
+      const entries = readSessionEntriesSync<{
+        uid?: string
+        target?: string
+        matchType?: string
+        needsReview?: boolean
+        needsReviewReason?: string
+        reviewStatus?: string
+        history?: unknown
+      }>(path.join(sessionsDir, fileName))
+      if (!Array.isArray(entries)) continue
+      stats.total += entries.length
+      stats.translated += entries.filter((entry) => Boolean(entry.target?.trim())).length
+      for (const entry of entries) {
+        const value = `${entry.uid ?? ''}\u0000${entry.target ?? ''}\u0000${entry.matchType ?? ''}\u0000${entry.needsReview ?? false}\u0000${entry.needsReviewReason ?? ''}\u0000${entry.reviewStatus ?? ''}\u0000${JSON.stringify(entry.history ?? [])}`
         for (let index = 0; index < value.length; index += 1) {
           hash ^= value.charCodeAt(index)
           hash = Math.imul(hash, 16777619)
@@ -65,6 +72,7 @@ function portableFileName(value: string | null): string {
 async function copyCurrentSessions(destinationDir: string): Promise<void> {
   const sourceDir = projectPath('sessions')
   if (!fs.existsSync(sourceDir)) return
+  compactAllSessionDeltasSync(sourceDir)
 
   const settings = new Map(
     getDb()

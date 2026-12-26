@@ -8,7 +8,6 @@ import { WorkspacePage } from './pages/WorkspacePage'
 import { ConsistencyPage } from './pages/ConsistencyPage'
 import { EntryEditPage } from './pages/EntryEditPage'
 import { ReferencePage } from './pages/ReferencePage'
-import { SettingsPage } from './pages/SettingsPage'
 import { TranslatePage } from './pages/TranslatePage'
 import { UpdateNotifier } from './components/layout/UpdateNotifier'
 import { SpellsPage } from './pages/SpellsPage'
@@ -46,8 +45,8 @@ function App(): React.JSX.Element {
           <Route path="/extract" element={<Navigate to="/mods" replace />} />
           <Route path="/package" element={<Navigate to="/mods" replace />} />
           <Route path="/merge" element={<Navigate to="/mods" replace />} />
-          <Route path="/metrics" element={<Navigate to="/settings" replace />} />
-          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/metrics" element={<Navigate to="/translate" replace />} />
+          <Route path="/settings" element={<Navigate to="/translate" replace />} />
         </Route>
       </Routes>
     </HashRouter>

@@ -1,4 +1,5 @@
 import { CaseSensitive, Search, WholeWord, X } from 'lucide-react'
+import { SeasonalSearchFrost } from '@/components/shared/SeasonalSearchFrost'
 import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/ThemedSelect'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
 import { cn } from '@/lib/utils'
@@ -40,16 +41,16 @@ function ToggleButton({
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       className={cn(
-        'translation-toolbar-toggle group/search-toggle relative z-30 inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded transition-colors hover:z-50 hover:!bg-transparent hover:!text-amber-400 focus:z-50 focus:outline-none',
+        'translation-toolbar-toggle group/search-toggle relative z-30 inline-flex h-5.5 w-6 shrink-0 cursor-pointer items-center justify-center rounded transition-colors hover:z-50 focus:z-50 focus:outline-none',
         active
-          ? 'text-amber-400'
-          : 'text-neutral-600 hover:bg-transparent hover:text-amber-400'
+          ? 'bg-amber-400/15 text-amber-400 hover:bg-amber-400/20'
+          : 'text-[#b4b6c4] hover:bg-white/10 hover:text-white'
       )}
     >
       {children}
       <span
         role="tooltip"
-        className="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] z-[100] w-max max-w-52 -translate-x-1/2 translate-y-[-2px] whitespace-nowrap rounded-md border border-neutral-700 bg-[#131518] px-2 py-1.5 text-[10px] font-medium leading-tight text-neutral-200 opacity-0 shadow-2xl transition-all duration-150 group-hover/search-toggle:translate-y-0 group-hover/search-toggle:opacity-100 group-focus-visible/search-toggle:translate-y-0 group-focus-visible/search-toggle:opacity-100"
+        className="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] z-[100] w-max max-w-52 -translate-x-1/2 translate-y-[-2px] whitespace-nowrap rounded-full border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface-elevated,#1a1a22)] px-2.5 py-1 text-[11px] font-medium leading-tight text-[var(--poly-fg,#f1f1f1)] opacity-0 shadow-[0_4px_12px_rgba(0,0,0,0.28)] transition-all duration-150 group-hover/search-toggle:translate-y-0 group-hover/search-toggle:opacity-100 group-focus-visible/search-toggle:translate-y-0 group-focus-visible/search-toggle:opacity-100"
       >
         {label}
       </span>
@@ -116,10 +117,11 @@ export function TextSearchInput({
   return (
     <div
       className={cn(
-        'text-search-input-shell relative z-20 flex h-8 items-center gap-2 overflow-visible rounded-md border border-[#1f2329] bg-[#131518] px-3 transition-colors focus-within:border-neutral-600',
+        'text-search-input-shell relative z-20 flex h-8 items-center gap-2 overflow-visible rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-3 transition-colors focus-within:border-[var(--poly-border-strong,#3c3c48)]',
         className
       )}
     >
+      <SeasonalSearchFrost />
       {searchToggle ? (
         <button
           type="button"
@@ -202,10 +204,10 @@ export function SearchMatchToggles({
         </ToggleButton>
       )}
       <ToggleButton active={matchCase} label="Match case" onClick={() => onMatchCaseChange(!matchCase)}>
-        <CaseSensitive size={14} />
+        <CaseSensitive size={15} strokeWidth={2} />
       </ToggleButton>
       <ToggleButton active={matchWholeWord} label="Whole word" onClick={() => onMatchWholeWordChange(!matchWholeWord)}>
-        <WholeWord size={13} />
+        <WholeWord size={14} strokeWidth={2} />
       </ToggleButton>
     </div>
   )

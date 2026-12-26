@@ -450,6 +450,20 @@ const api: AppApi = {
         history?: import('./api-types').TranslationHistoryEntry[]
       }>
     }) => ipcRenderer.invoke('session:save', params),
+    patch: (params: {
+      key: string
+      entries: Array<{
+        uid: string
+        source?: string
+        target: string
+        genderTargets?: Partial<Record<'default' | 'female' | 'neutral', string>>
+        matchType: import('./api-types').XmlMatchType
+        needsReview: boolean
+        needsReviewReason?: string
+        reviewStatus?: import('./api-types').ReviewStatus
+        history?: import('./api-types').TranslationHistoryEntry[]
+      }>
+    }) => ipcRenderer.invoke('session:patch', params),
     load: (params: { key: string }) => ipcRenderer.invoke('session:load', params)
   },
 

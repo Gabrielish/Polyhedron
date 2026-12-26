@@ -16,6 +16,7 @@ import {
   type DialogueScope
 } from '@/data/dialogReference'
 import { i18n } from '@/i18n'
+import { saveTranslations } from '@/features/translate/utils/saveTranslations'
 import type { TranslationHistoryEntry, XmlEntry, XmlLoadProgress } from '@/types'
 import { normalizeSearchText, stripSearchDiacritics } from '@/utils/search'
 import { hasLarianTagMismatch } from '@/utils/larianTags'
@@ -64,6 +65,7 @@ export interface FilterSpec {
   searchField?: 'all' | 'source' | 'target'
   translationSearch?: string
   dualSearch?: boolean
+  dualSearchExclude?: boolean
   linkNameDescription: boolean
 }
 export type SelectionState =
@@ -84,29 +86,74 @@ function hasXmlTags(entry: TranslationSessionEntry): boolean {
 
 type CachedSearchText = {
   source: string
-  sourceCaseSensitive: string
+  sourceCaseSensitive?: string
   target: string
-  targetCaseSensitive: string
+  targetCaseSensitive?: string
   targetRaw: string
 }
 
-// Search is run against the complete localization list for every deferred
-// keystroke. Keep the expensive Unicode/diacritic folding per entry instead of
-// repeating it for every search mode and every subsequent query.
+// Search is run against the complete localization list for every query.
+// Compute case-insensitive fields first and lazily populate case-sensitive
+// fields only if Match Case is toggled on, cutting work in half.
 const searchTextCache = new WeakMap<TranslationSessionEntry, CachedSearchText>()
+const sourceNormalizedCache = new Map<string, string>()
 
-function getCachedSearchText(entry: TranslationSessionEntry): CachedSearchText {
-  const cached = searchTextCache.get(entry)
-  if (cached && cached.targetRaw === entry.target) return cached
-  const next: CachedSearchText = {
-    source: normalizeSearchText(entry.source),
-    sourceCaseSensitive: stripSearchDiacritics(entry.source),
-    target: normalizeSearchText(entry.target),
-    targetCaseSensitive: stripSearchDiacritics(entry.target),
-    targetRaw: entry.target
+function getNormalizedSource(source: string): string {
+  const cached = sourceNormalizedCache.get(source)
+  if (cached !== undefined) return cached
+  const normalized = normalizeSearchText(source)
+  if (sourceNormalizedCache.size > 300_000) sourceNormalizedCache.clear()
+  sourceNormalizedCache.set(source, normalized)
+  return normalized
+}
+
+function getCachedSearchText(entry: TranslationSessionEntry, needCaseSensitive = false): CachedSearchText {
+  let cached = searchTextCache.get(entry)
+  if (!cached || cached.targetRaw !== entry.target) {
+    cached = {
+      source: getNormalizedSource(entry.source),
+      target: normalizeSearchText(entry.target),
+      targetRaw: entry.target
+    }
+    searchTextCache.set(entry, cached)
   }
-  searchTextCache.set(entry, next)
-  return next
+  if (needCaseSensitive && cached.sourceCaseSensitive === undefined) {
+    cached.sourceCaseSensitive = stripSearchDiacritics(entry.source)
+    cached.targetCaseSensitive = stripSearchDiacritics(entry.target)
+  }
+  return cached
+}
+
+/** Pre-warm the search cache in small idle slices right after session load so first search is instant. */
+function scheduleSearchCacheWarmup(entries: readonly TranslationSessionEntry[]): () => void {
+  let cancelled = false
+  let index = 0
+  let handle = 0
+  const CHUNK_SIZE = 10_000
+
+  const runChunk = () => {
+    if (cancelled) return
+    const end = Math.min(entries.length, index + CHUNK_SIZE)
+    for (; index < end; index += 1) {
+      getCachedSearchText(entries[index]!, false)
+    }
+    if (index < entries.length && !cancelled) {
+      if (typeof window.requestIdleCallback === 'function') {
+        handle = window.requestIdleCallback(runChunk, { timeout: 250 })
+      } else {
+        handle = window.setTimeout(runChunk, 16)
+      }
+    }
+  }
+
+  handle = window.setTimeout(runChunk, 120)
+  return () => {
+    cancelled = true
+    window.clearTimeout(handle)
+    if (typeof window.cancelIdleCallback === 'function') {
+      window.cancelIdleCallback(handle)
+    }
+  }
 }
 
 export function isDeveloperNote(source: string): boolean {
@@ -170,9 +217,9 @@ export function createEntrySearchMatcher(
   }
 
   return (entry: TranslationSessionEntry): boolean => {
-    const cached = getCachedSearchText(entry)
-    const source = matchCase ? cached.sourceCaseSensitive : cached.source
-    const target = matchCase ? cached.targetCaseSensitive : cached.target
+    const cached = getCachedSearchText(entry, matchCase)
+    const source = matchCase ? cached.sourceCaseSensitive! : cached.source
+    const target = matchCase ? cached.targetCaseSensitive! : cached.target
     if (searchField === 'source') return matches(source)
     if (searchField === 'target') return matches(target)
     return matches(source) || matches(target) || (includeId && matches(matchId(entry.uid, matchCase)))
@@ -240,6 +287,17 @@ export function entryMatchesFilter(entry: TranslationSessionEntry, filter: Filte
       filter.startsWith,
       { matchCase: filter.matchCase, wholeWord: filter.wholeWord, allWords: filter.allWords, endsWith: filter.endsWith, searchField: 'source' }
     )) return false
+    if (filter.dualSearchExclude) {
+      const excludedQuery = filter.translationSearch || filter.search
+      if (excludedQuery && entryMatchesSearch(
+        entry,
+        excludedQuery,
+        filter.exactMatch,
+        filter.startsWith,
+        { matchCase: filter.matchCase, wholeWord: filter.wholeWord, allWords: filter.allWords, endsWith: filter.endsWith, searchField: 'target' }
+      )) return false
+      return true
+    }
     if (filter.translationSearch && !entryMatchesSearch(
       entry,
       filter.translationSearch,
@@ -290,6 +348,7 @@ export interface TranslationSessionState {
   loadingLabel: string
   loadingProgress: XmlLoadProgress | null
   entries: TranslationSessionEntry[]
+  rowIndexById: Map<string, number>
   sourceFrequencies: Map<string, number>
   targetFrequencies: Map<string, number>
   selection: SelectionState
@@ -350,6 +409,22 @@ type Action =
   | { type: 'SET_STORED_PATH'; path: string }
   | { type: 'RESET' }
 
+function updateSingleEntry(
+  state: TranslationSessionState,
+  rowId: string,
+  updater: (entry: TranslationSessionEntry) => TranslationSessionEntry | null
+): TranslationSessionState {
+  const index = state.rowIndexById.get(rowId)
+  if (index === undefined) return state
+  const current = state.entries[index]
+  if (!current) return state
+  const updated = updater(current)
+  if (!updated || updated === current) return state
+  const nextEntries = state.entries.slice()
+  nextEntries[index] = updated
+  return { ...state, entries: nextEntries }
+}
+
 function reducer(state: TranslationSessionState, action: Action): TranslationSessionState {
   switch (action.type) {
     case 'SET_PHASE':
@@ -361,211 +436,134 @@ function reducer(state: TranslationSessionState, action: Action): TranslationSes
     case 'SET_LOADING_PROGRESS':
       return { ...state, loadingProgress: action.progress }
     case 'SET_ENTRIES': {
+      const rowIndexById = new Map<string, number>()
       const sourceFrequencies = new Map<string, number>()
-      const targetFrequencies = new Map<string, number>()
-      for (const entry of action.entries) {
+      for (let i = 0; i < action.entries.length; i += 1) {
+        const entry = action.entries[i]
+        rowIndexById.set(entry.rowId, i)
         sourceFrequencies.set(entry.source, (sourceFrequencies.get(entry.source) ?? 0) + 1)
-        if (entry.target) {
-          targetFrequencies.set(entry.target, (targetFrequencies.get(entry.target) ?? 0) + 1)
-        }
       }
       return {
         ...state,
         entries: action.entries,
+        rowIndexById,
         sourceFrequencies,
-        targetFrequencies,
         selection: EMPTY_EXPLICIT,
         phase: 'loaded',
         loadingLabel: '',
         loadingProgress: null
       }
     }
-    case 'UPDATE_ENTRY': {
-      const currentEntry = state.entries.find((entry) => entry.rowId === action.rowId)
-      if (!currentEntry || currentEntry.target === action.target) return state
-
-      const targetFrequencies = new Map(state.targetFrequencies)
-      if (currentEntry.target) {
-        const previousCount = targetFrequencies.get(currentEntry.target) ?? 0
-        if (previousCount <= 1) targetFrequencies.delete(currentEntry.target)
-        else targetFrequencies.set(currentEntry.target, previousCount - 1)
-      }
-      if (action.target) {
-        targetFrequencies.set(action.target, (targetFrequencies.get(action.target) ?? 0) + 1)
-      }
-
-      return {
-        ...state,
-        targetFrequencies,
-        entries: state.entries.map((e) =>
-          e.rowId === action.rowId
-            ? {
-                ...e,
-                target: action.target,
-                history: action.target.trim()
-                  ? appendHistory(e, {
-                      kind: 'translation',
-                      variant: 'default',
-                      value: action.target,
-                      previousValue: e.target
-                    })
-                  : e.history
-              }
-            : e
-        )
-      }
-    }
-    case 'UPDATE_GENDER_VARIANT': {
-      const currentEntry = state.entries.find((entry) => entry.rowId === action.rowId)
-      if (!currentEntry || currentEntry.genderTargets?.[action.variant] === action.target) return state
-      const genderTargets = {
-        ...(currentEntry.genderTargets ?? {}),
-        [action.variant]: action.target
-      }
-      return {
-        ...state,
-        entries: state.entries.map((entry) =>
-          entry.rowId === action.rowId
-            ? {
-                ...entry,
-                genderTargets,
-                history: action.target.trim()
-                  ? appendHistory(entry, {
-                      kind: 'gender',
-                      variant: action.variant,
-                      value: action.target,
-                      previousValue: entry.genderTargets?.[action.variant] ?? ''
-                    })
-                  : entry.history
-              }
-            : entry
-        )
-      }
-    }
-    case 'RESTORE_EDIT': {
-      const currentEntry = state.entries.find((entry) => entry.rowId === action.rowId)
-      if (!currentEntry) return state
-      if (action.field === 'target') {
-        if (currentEntry.target === action.value) return state
-        const targetFrequencies = new Map(state.targetFrequencies)
-        if (currentEntry.target) {
-          const count = targetFrequencies.get(currentEntry.target) ?? 0
-          if (count <= 1) targetFrequencies.delete(currentEntry.target)
-          else targetFrequencies.set(currentEntry.target, count - 1)
-        }
-        if (action.value) {
-          targetFrequencies.set(action.value, (targetFrequencies.get(action.value) ?? 0) + 1)
-        }
+    case 'UPDATE_ENTRY':
+      return updateSingleEntry(state, action.rowId, (e) => {
+        if (e.target === action.target) return null
         return {
-          ...state,
-          targetFrequencies,
-          entries: state.entries.map((entry) =>
-            entry.rowId === action.rowId
-              ? {
-                  ...entry,
-                  target: action.value,
-                  history: action.value.trim()
-                    ? appendHistory(entry, {
-                        kind: 'translation',
-                        variant: 'default',
-                        value: action.value,
-                        previousValue: entry.target
-                      })
-                    : entry.history
-                }
-              : entry
-          )
+          ...e,
+          target: action.target,
+          history: action.target.trim()
+            ? appendHistory(e, {
+                kind: 'translation',
+                variant: 'default',
+                value: action.target,
+                previousValue: e.target
+              })
+            : e.history
         }
-      }
-      const variant = action.field as GenderVariant
-      const previousValue = currentEntry.genderTargets?.[variant] ?? ''
-      if (previousValue === action.value) return state
-      return {
-        ...state,
-        entries: state.entries.map((entry) =>
-          entry.rowId === action.rowId
-            ? {
-                ...entry,
-                genderTargets: { ...(entry.genderTargets ?? {}), [variant]: action.value },
-                history: action.value.trim()
-                  ? appendHistory(entry, {
-                      kind: 'gender',
-                      variant,
-                      value: action.value,
-                      previousValue
-                    })
-                  : entry.history
-              }
-            : entry
-        )
-      }
-    }
-    case 'MARK_MANUAL':
-      return {
-        ...state,
-        entries: state.entries.map((e) =>
-          e.rowId === action.rowId ? { ...e, matchType: 'manual', reviewStatus: 'needs-review' } : e
-        )
-      }
-    case 'SET_REVIEW_STATUS':
-      return {
-        ...state,
-        entries: state.entries.map((e) =>
-          e.rowId === action.rowId
-            ? {
-                ...e,
-                reviewStatus: action.status,
-                history: appendHistory(e, {
-                  kind: 'review',
-                  value: action.status,
-                  reviewStatus: action.status
+      })
+    case 'UPDATE_GENDER_VARIANT':
+      return updateSingleEntry(state, action.rowId, (entry) => {
+        if (entry.genderTargets?.[action.variant] === action.target) return null
+        return {
+          ...entry,
+          genderTargets: {
+            ...(entry.genderTargets ?? {}),
+            [action.variant]: action.target
+          },
+          history: action.target.trim()
+            ? appendHistory(entry, {
+                kind: 'gender',
+                variant: action.variant,
+                value: action.target,
+                previousValue: entry.genderTargets?.[action.variant] ?? ''
+              })
+            : entry.history
+        }
+      })
+    case 'RESTORE_EDIT':
+      return updateSingleEntry(state, action.rowId, (entry) => {
+        if (action.field === 'target') {
+          if (entry.target === action.value) return null
+          return {
+            ...entry,
+            target: action.value,
+            history: action.value.trim()
+              ? appendHistory(entry, {
+                  kind: 'translation',
+                  variant: 'default',
+                  value: action.value,
+                  previousValue: entry.target
                 })
-              }
-            : e
-        )
-      }
+              : entry.history
+          }
+        }
+        const variant = action.field as GenderVariant
+        const previousValue = entry.genderTargets?.[variant] ?? ''
+        if (previousValue === action.value) return null
+        return {
+          ...entry,
+          genderTargets: { ...(entry.genderTargets ?? {}), [variant]: action.value },
+          history: action.value.trim()
+            ? appendHistory(entry, {
+                kind: 'gender',
+                variant,
+                value: action.value,
+                previousValue
+              })
+            : entry.history
+        }
+      })
+    case 'MARK_MANUAL':
+      return updateSingleEntry(state, action.rowId, (e) =>
+        e.matchType === 'manual' && e.reviewStatus === 'needs-review'
+          ? null
+          : { ...e, matchType: 'manual', reviewStatus: 'needs-review' }
+      )
+    case 'SET_REVIEW_STATUS':
+      return updateSingleEntry(state, action.rowId, (e) =>
+        e.reviewStatus === action.status
+          ? null
+          : {
+              ...e,
+              reviewStatus: action.status,
+              history: appendHistory(e, {
+                kind: 'review',
+                value: action.status,
+                reviewStatus: action.status
+              })
+            }
+      )
     case 'TOGGLE_NEEDS_REVIEW':
-      return {
-        ...state,
-        entries: state.entries.map((e) =>
-          e.rowId === action.rowId
-            ? {
-                ...e,
-                needsReview: !e.needsReview,
-                needsReviewReason: e.needsReview ? '' : e.needsReviewReason,
-                history: appendHistory(e, { kind: 'needs-review', value: String(!e.needsReview) })
-              }
-            : e
-        )
-      }
+      return updateSingleEntry(state, action.rowId, (e) => ({
+        ...e,
+        needsReview: !e.needsReview,
+        needsReviewReason: e.needsReview ? '' : e.needsReviewReason,
+        history: appendHistory(e, { kind: 'needs-review', value: String(!e.needsReview) })
+      }))
     case 'SET_NEEDS_REVIEW':
-      return {
-        ...state,
-        entries: state.entries.map((e) =>
-          e.rowId === action.rowId
-            ? {
-                ...e,
-                needsReview: action.enabled,
-                needsReviewReason: action.enabled ? action.reason : '',
-                history: e.needsReview === action.enabled && e.needsReviewReason === action.reason
-                  ? e.history
-                  : appendHistory(e, { kind: 'needs-review', value: String(action.enabled) })
-              }
-            : e
-        )
-      }
+      return updateSingleEntry(state, action.rowId, (e) => ({
+        ...e,
+        needsReview: action.enabled,
+        needsReviewReason: action.enabled ? action.reason : '',
+        history:
+          e.needsReview === action.enabled && e.needsReviewReason === action.reason
+            ? e.history
+            : appendHistory(e, { kind: 'needs-review', value: String(action.enabled) })
+      }))
     case 'DELETE_HISTORY_ENTRY':
-      return {
-        ...state,
-        entries: state.entries.map((e) =>
-          e.rowId === action.rowId
-            ? {
-                ...e,
-                history: (e.history ?? []).filter((change) => change.id !== action.historyId)
-              }
-            : e
-        )
-      }
+      return updateSingleEntry(state, action.rowId, (e) => ({
+        ...e,
+        history: (e.history ?? []).filter((change) => change.id !== action.historyId)
+      }))
     case 'SELECT_ALL_MATCHING':
       return {
         ...state,
@@ -608,6 +606,7 @@ function reducer(state: TranslationSessionState, action: Action): TranslationSes
         loadingLabel: '',
         loadingProgress: null,
         entries: [],
+        rowIndexById: new Map<string, number>(),
         sourceFrequencies: new Map<string, number>(),
         targetFrequencies: new Map<string, number>(),
         selection: EMPTY_EXPLICIT,
@@ -619,8 +618,13 @@ function reducer(state: TranslationSessionState, action: Action): TranslationSes
   }
 }
 
+export type AutoSaveStatus = 'idle' | 'pending' | 'saving' | 'saved' | 'error'
+
 interface TranslationSessionContext extends TranslationSessionState {
+  autoOpening: boolean
   todayProgress: number
+  autoSaveStatus: AutoSaveStatus
+  saveNow: () => Promise<number>
   canUndo: boolean
   canRedo: boolean
   undo: () => void
@@ -645,7 +649,7 @@ interface TranslationSessionContext extends TranslationSessionState {
     sourceLang: string,
     targetLang: string,
     modName: string,
-    options?: { storedPath?: string }
+    options?: { storedPath?: string; gameProfile?: GameProfileId }
   ) => Promise<void>
   updateEntry: (rowId: string, target: string) => void
   updateGenderVariant: (rowId: string, variant: GenderVariant, target: string) => void
@@ -710,6 +714,7 @@ export function TranslationSessionProvider({
     loadingLabel: '',
     loadingProgress: null,
     entries: [],
+    rowIndexById: new Map<string, number>(),
     sourceFrequencies: new Map<string, number>(),
     targetFrequencies: new Map<string, number>(),
     selection: EMPTY_EXPLICIT,
@@ -720,10 +725,38 @@ export function TranslationSessionProvider({
     inputPath: null,
     storedPath: null
   })
+  const targetFrequenciesRef = useRef<Map<string, number>>(new Map())
+  const updateTargetFrequency = useCallback((previousTarget: string, nextTarget: string) => {
+    if (previousTarget === nextTarget) return
+    const map = targetFrequenciesRef.current
+    if (previousTarget) {
+      const count = map.get(previousTarget) ?? 0
+      if (count <= 1) map.delete(previousTarget)
+      else map.set(previousTarget, count - 1)
+    }
+    if (nextTarget) {
+      map.set(nextTarget, (map.get(nextTarget) ?? 0) + 1)
+    }
+  }, [])
   const [dailyProgress, setDailyProgress] = useState<DailyProgress>(readDailyProgress)
+  const [autoOpening, setAutoOpening] = useState(true)
   const undoStack = useRef<TranslationEdit[]>([])
   const redoStack = useRef<TranslationEdit[]>([])
   const [editHistoryVersion, setEditHistoryVersion] = useState(0)
+  const [editVersion, setEditVersion] = useState(0)
+  const [autoSaveStatus, setAutoSaveStatus] = useState<AutoSaveStatus>('idle')
+  const autoSaveTimerRef = useRef<number | null>(null)
+  const autoSaveIdleRef = useRef<number | null>(null)
+  const autoSaveInFlightRef = useRef(false)
+  const savedEditVersionRef = useRef(0)
+  const latestEditVersionRef = useRef(0)
+  const dirtyRowVersionsRef = useRef<Map<string, number>>(new Map())
+  const markDirty = useCallback((rowId: string) => {
+    latestEditVersionRef.current += 1
+    dirtyRowVersionsRef.current.set(rowId, latestEditVersionRef.current)
+    setEditVersion(latestEditVersionRef.current)
+    setAutoSaveStatus('pending')
+  }, [])
   const activeEditScope = useRef(location.pathname)
   activeEditScope.current = location.pathname
   const updateEditHistoryState = useCallback(() => {
@@ -752,48 +785,127 @@ export function TranslationSessionProvider({
   const sessionRef = useRef(state)
   sessionRef.current = state
 
-  // The Translate screen is not always mounted (Game Data, Dialogue Nodes and
-  // Spells can be the active tab), so keep the local session cache safe at the
-  // provider level. This is the single close handler for every editor tab.
+  const clearAutoSaveTimers = useCallback(() => {
+    if (autoSaveTimerRef.current !== null) {
+      window.clearTimeout(autoSaveTimerRef.current)
+      autoSaveTimerRef.current = null
+    }
+    if (autoSaveIdleRef.current !== null) {
+      if (typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(autoSaveIdleRef.current)
+      } else {
+        window.clearTimeout(autoSaveIdleRef.current)
+      }
+      autoSaveIdleRef.current = null
+    }
+  }, [])
+
+  const runPersist = useCallback(async (fromManual = false): Promise<number> => {
+    const latest = sessionRef.current
+    if (latest.phase !== 'loaded' || latest.entries.length === 0) return 0
+    if (autoSaveInFlightRef.current) return 0
+    const dirtySnapshot = Array.from(dirtyRowVersionsRef.current.entries())
+    if (dirtySnapshot.length === 0 && !fromManual) {
+      setAutoSaveStatus('saved')
+      return 0
+    }
+    clearAutoSaveTimers()
+    autoSaveInFlightRef.current = true
+    setAutoSaveStatus('saving')
+    const versionAtStart = latestEditVersionRef.current
+    try {
+      if (fromManual) {
+        await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()))
+      }
+      const snapshot = sessionRef.current
+      if (snapshot.phase !== 'loaded' || snapshot.entries.length === 0) return 0
+      const dirtyRowIds = dirtySnapshot.map(([rowId]) => rowId)
+      const count = await saveTranslations(
+        snapshot as unknown as Parameters<typeof saveTranslations>[0],
+        dirtyRowIds
+      )
+      for (const [rowId, ver] of dirtySnapshot) {
+        if ((dirtyRowVersionsRef.current.get(rowId) ?? 0) <= ver) {
+          dirtyRowVersionsRef.current.delete(rowId)
+        }
+      }
+      savedEditVersionRef.current = Math.max(savedEditVersionRef.current, versionAtStart)
+      if (dirtyRowVersionsRef.current.size > 0 || latestEditVersionRef.current > savedEditVersionRef.current) {
+        setAutoSaveStatus('pending')
+        setEditVersion((v) => v + 1)
+      } else {
+        setAutoSaveStatus('saved')
+      }
+      return count
+    } catch (error) {
+      setAutoSaveStatus('error')
+      if (fromManual) throw error
+      return 0
+    } finally {
+      autoSaveInFlightRef.current = false
+    }
+  }, [clearAutoSaveTimers])
+
+  const saveNow = useCallback(() => runPersist(true), [runPersist])
+
+  // Fast debounced background auto-save: delta patch + targeted SQLite upsert
+  // takes ~1.5ms, so a 150ms debounce coalesces batch edits while feeling instant on blur.
+  useEffect(() => {
+    if (state.phase !== 'loaded' || editVersion === 0) return
+    if (dirtyRowVersionsRef.current.size === 0 && latestEditVersionRef.current <= savedEditVersionRef.current) return
+    clearAutoSaveTimers()
+    autoSaveTimerRef.current = window.setTimeout(() => {
+      autoSaveTimerRef.current = null
+      if (
+        (dirtyRowVersionsRef.current.size > 0 || latestEditVersionRef.current > savedEditVersionRef.current) &&
+        !autoSaveInFlightRef.current
+      ) {
+        void runPersist(false)
+      }
+    }, 150)
+    return clearAutoSaveTimers
+  }, [clearAutoSaveTimers, editVersion, runPersist, state.phase])
+
+  // Flush only unsaved dirty rows on window close so exit stays instantaneous.
   useEffect(() => {
     const saveOnClose = () => {
       const latest = sessionRef.current
       if (latest.phase !== 'loaded' || latest.entries.length === 0) return
+      if (dirtyRowVersionsRef.current.size === 0) return
       const key = `${latest.storedPath ?? latest.inputPath ?? latest.modName}|${latest.sourceLang}|${latest.targetLang}`
-      void window.api.session.save({
-        key,
-        entries: latest.entries.map(
-          ({ uid, source, target, genderTargets, matchType, needsReview, needsReviewReason, reviewStatus, history }) => ({
-            uid,
-            source,
-            target,
-            genderTargets,
-            matchType,
-            needsReview,
-            needsReviewReason,
-            reviewStatus,
-            history
-          })
-        )
-      })
+      const dirtyEntries: Array<{
+        uid: string
+        source?: string
+        target: string
+        genderTargets?: Partial<Record<'default' | 'female' | 'neutral', string>>
+        matchType: TranslationSessionEntry['matchType']
+        needsReview: boolean
+        needsReviewReason?: string
+        reviewStatus?: TranslationSessionEntry['reviewStatus']
+        history?: TranslationSessionEntry['history']
+      }> = []
+      for (const rowId of dirtyRowVersionsRef.current.keys()) {
+        const idx = latest.rowIndexById.get(rowId)
+        const entry = idx !== undefined ? latest.entries[idx] : undefined
+        if (!entry) continue
+        dirtyEntries.push({
+          uid: entry.uid,
+          source: entry.source,
+          target: entry.target,
+          genderTargets: entry.genderTargets,
+          matchType: entry.matchType,
+          needsReview: entry.needsReview,
+          needsReviewReason: entry.needsReviewReason,
+          reviewStatus: entry.reviewStatus,
+          history: entry.history
+        })
+      }
+      if (dirtyEntries.length > 0) {
+        void window.api.session.patch({ key, entries: dirtyEntries })
+      }
     }
     window.addEventListener('beforeunload', saveOnClose)
     return () => window.removeEventListener('beforeunload', saveOnClose)
-  }, [])
-
-  useEffect(() => {
-    window.api.config.getAll().then((cfg) => {
-      if (cfg.last_source_lang) dispatch({ type: 'SET_SOURCE_LANG', lang: cfg.last_source_lang })
-      if (cfg.last_target_lang === 'pt-BR') {
-        dispatch({ type: 'SET_TARGET_LANG', lang: DEFAULT_TARGET })
-        void window.api.config.set({ key: 'last_target_lang', value: DEFAULT_TARGET })
-      } else if (cfg.last_target_lang) {
-        dispatch({ type: 'SET_TARGET_LANG', lang: cfg.last_target_lang })
-      }
-      if (cfg.last_game_profile === 'bg3' || cfg.last_game_profile === 'dos1' || cfg.last_game_profile === 'dos2') {
-        dispatch({ type: 'SET_GAME_PROFILE', profile: cfg.last_game_profile })
-      }
-    })
   }, [])
 
   const loadSession = useCallback(
@@ -802,7 +914,7 @@ export function TranslationSessionProvider({
       sourceLang: string,
       targetLang: string,
       modName: string,
-      options?: { storedPath?: string }
+      options?: { storedPath?: string; gameProfile?: GameProfileId }
     ) => {
       clearEditHistory()
       dispatch({
@@ -845,18 +957,103 @@ export function TranslationSessionProvider({
           totalStrings: entries.length > 0 ? entries.length : undefined,
           lastFilePath: storedPath
         })
+        const activeProfile = options?.gameProfile ?? sessionRef.current.gameProfile ?? 'bg3'
+        void window.api.config.set({
+          key: `last_project_${activeProfile}` as
+            | 'last_project_bg3'
+            | 'last_project_dos1'
+            | 'last_project_dos2',
+          value: modName
+        })
+        window.dispatchEvent(new Event('polyhedron:projects-changed'))
       }
+      const nextTargetFreq = new Map<string, number>()
+      for (const entry of entries) {
+        if (entry.target) {
+          nextTargetFreq.set(entry.target, (nextTargetFreq.get(entry.target) ?? 0) + 1)
+        }
+      }
+      targetFrequenciesRef.current = nextTargetFreq
+      dirtyRowVersionsRef.current.clear()
       dispatch({
         type: 'SET_ENTRIES',
         entries
       })
+      scheduleSearchCacheWarmup(entries)
+      clearAutoSaveTimers()
+      latestEditVersionRef.current = 0
+      savedEditVersionRef.current = 0
+      setEditVersion(0)
+      setAutoSaveStatus('saved')
     },
-    [clearEditHistory]
+    [clearAutoSaveTimers, clearEditHistory]
   )
+
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      try {
+        if (sessionRef.current.phase !== 'idle') return
+        const cfg = await window.api.config.getAll()
+        if (!active) return
+        const sourceLang = cfg.last_source_lang || DEFAULT_SOURCE
+        let targetLang = cfg.last_target_lang || DEFAULT_TARGET
+        if (targetLang === 'pt-BR') {
+          targetLang = DEFAULT_TARGET
+          void window.api.config.set({ key: 'last_target_lang', value: DEFAULT_TARGET })
+        }
+        const gameProfile: GameProfileId =
+          cfg.last_game_profile === 'bg3' ||
+          cfg.last_game_profile === 'dos1' ||
+          cfg.last_game_profile === 'dos2'
+            ? cfg.last_game_profile
+            : 'bg3'
+
+        dispatch({ type: 'SET_SOURCE_LANG', lang: sourceLang })
+        dispatch({ type: 'SET_TARGET_LANG', lang: targetLang })
+        dispatch({ type: 'SET_GAME_PROFILE', profile: gameProfile })
+
+        // Fast SQLite-only lookup (no lang params = skips counting session files)
+        const mods = await window.api.mod.getAll()
+        if (!active || mods.length === 0) return
+
+        const rememberedName =
+          gameProfile === 'bg3'
+            ? cfg.last_project_bg3
+            : gameProfile === 'dos1'
+              ? cfg.last_project_dos1
+              : cfg.last_project_dos2
+        const rememberedMod = rememberedName
+          ? mods.find((m) => m.name === rememberedName && Boolean(m.lastFilePath))
+          : undefined
+        const targetMod = rememberedMod ?? mods.find((m) => Boolean(m.lastFilePath))
+        if (!targetMod?.lastFilePath) return
+
+        try {
+          await loadSession(targetMod.lastFilePath, sourceLang, targetLang, targetMod.name, {
+            storedPath: targetMod.lastFilePath,
+            gameProfile
+          })
+        } catch {
+          if (active) dispatch({ type: 'RESET' })
+        }
+      } catch {
+        // Ignore boot config errors and leave session idle.
+      } finally {
+        if (active) setAutoOpening(false)
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [loadSession])
 
   const updateEntry = useCallback(
     (rowId: string, target: string) => {
-      const currentEntry = state.entries.find((entry) => entry.rowId === rowId)
+      const current = sessionRef.current
+      const idx = current.rowIndexById.get(rowId)
+      const currentEntry = idx !== undefined ? current.entries[idx] : undefined
+      if (currentEntry && currentEntry.target === target) return
       if (currentEntry && !currentEntry.target.trim() && target.trim()) {
         const currentDaily = readDailyProgress()
         const id = currentEntry.uid || rowId
@@ -870,56 +1067,84 @@ export function TranslationSessionProvider({
           setDailyProgress(nextDaily)
         }
       }
-      if (currentEntry) recordEdit(rowId, 'target', currentEntry.target, target)
+      if (currentEntry) {
+        updateTargetFrequency(currentEntry.target, target)
+        recordEdit(rowId, 'target', currentEntry.target, target)
+      }
       dispatch({ type: 'UPDATE_ENTRY', rowId, target })
+      markDirty(rowId)
     },
-    [recordEdit, state.entries]
+    [markDirty, recordEdit, updateTargetFrequency]
   )
 
   const updateGenderVariant = useCallback(
     (rowId: string, variant: GenderVariant, target: string) => {
-      const currentEntry = state.entries.find((entry) => entry.rowId === rowId)
-      recordEdit(rowId, variant, currentEntry?.genderTargets?.[variant] ?? '', target)
+      const current = sessionRef.current
+      const idx = current.rowIndexById.get(rowId)
+      const currentEntry = idx !== undefined ? current.entries[idx] : undefined
+      const prevTarget = currentEntry?.genderTargets?.[variant] ?? ''
+      if (prevTarget === target) return
+      recordEdit(rowId, variant, prevTarget, target)
       dispatch({ type: 'UPDATE_GENDER_VARIANT', rowId, variant, target })
+      markDirty(rowId)
     },
-    [recordEdit, state.entries]
+    [markDirty, recordEdit]
   )
 
   const undo = useCallback(() => {
     const edit = popLatestEditForScope(undoStack.current, activeEditScope.current)
     if (!edit) return
     redoStack.current.push(edit)
+    if (edit.field === 'target') {
+      const current = sessionRef.current
+      const idx = current.rowIndexById.get(edit.rowId)
+      const currentEntry = idx !== undefined ? current.entries[idx] : undefined
+      if (currentEntry) updateTargetFrequency(currentEntry.target, edit.before)
+    }
     dispatch({ type: 'RESTORE_EDIT', rowId: edit.rowId, field: edit.field, value: edit.before })
     updateEditHistoryState()
-  }, [updateEditHistoryState])
+    markDirty(edit.rowId)
+  }, [markDirty, updateEditHistoryState, updateTargetFrequency])
 
   const redo = useCallback(() => {
     const edit = popLatestEditForScope(redoStack.current, activeEditScope.current)
     if (!edit) return
     undoStack.current.push(edit)
+    if (edit.field === 'target') {
+      const current = sessionRef.current
+      const idx = current.rowIndexById.get(edit.rowId)
+      const currentEntry = idx !== undefined ? current.entries[idx] : undefined
+      if (currentEntry) updateTargetFrequency(currentEntry.target, edit.after)
+    }
     dispatch({ type: 'RESTORE_EDIT', rowId: edit.rowId, field: edit.field, value: edit.after })
     updateEditHistoryState()
-  }, [updateEditHistoryState])
+    markDirty(edit.rowId)
+  }, [markDirty, updateEditHistoryState, updateTargetFrequency])
 
   const markManual = useCallback((rowId: string) => {
     dispatch({ type: 'MARK_MANUAL', rowId })
-  }, [])
+    markDirty(rowId)
+  }, [markDirty])
 
   const toggleNeedsReview = useCallback((rowId: string) => {
     dispatch({ type: 'TOGGLE_NEEDS_REVIEW', rowId })
-  }, [])
+    markDirty(rowId)
+  }, [markDirty])
 
   const setNeedsReview = useCallback((rowId: string, enabled: boolean, reason: string) => {
     dispatch({ type: 'SET_NEEDS_REVIEW', rowId, enabled, reason })
-  }, [])
+    markDirty(rowId)
+  }, [markDirty])
 
   const setReviewStatus = useCallback((rowId: string, status: ReviewStatus) => {
     dispatch({ type: 'SET_REVIEW_STATUS', rowId, status })
-  }, [])
+    markDirty(rowId)
+  }, [markDirty])
 
   const deleteHistoryEntry = useCallback((rowId: string, historyId: string) => {
     dispatch({ type: 'DELETE_HISTORY_ENTRY', rowId, historyId })
-  }, [])
+    markDirty(rowId)
+  }, [markDirty])
 
   const selectAllMatching = useCallback((filter: FilterSpec) => {
     dispatch({ type: 'SELECT_ALL_MATCHING', filter })
@@ -1008,9 +1233,16 @@ export function TranslationSessionProvider({
   }, [])
 
   const resetSession = useCallback(() => {
+    clearAutoSaveTimers()
     clearEditHistory()
+    targetFrequenciesRef.current = new Map()
+    dirtyRowVersionsRef.current.clear()
+    latestEditVersionRef.current = 0
+    savedEditVersionRef.current = 0
+    setEditVersion(0)
+    setAutoSaveStatus('idle')
     dispatch({ type: 'RESET' })
-  }, [clearEditHistory])
+  }, [clearAutoSaveTimers, clearEditHistory])
 
   const canUndo = useMemo(
     () => undoStack.current.some((edit) => edit.scope === location.pathname),
@@ -1025,7 +1257,11 @@ export function TranslationSessionProvider({
     <Context.Provider
       value={{
         ...state,
+        autoOpening,
+        targetFrequencies: targetFrequenciesRef.current,
         todayProgress: dailyProgress.count,
+        autoSaveStatus,
+        saveNow,
         canUndo,
         canRedo,
         undo,
