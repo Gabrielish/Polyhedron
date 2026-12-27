@@ -1,6 +1,6 @@
 import catalog from './gameReference.generated.json'
 
-export type ReferenceCategory = 'Weapon' | 'Armour' | 'Object' | 'Passive' | 'Spell' | 'Status' | 'Interrupt' | 'Quest' | 'Book' | 'Item' | 'Alchemy' | 'NPC' | 'Location' | 'Character Creation' | 'Tutorial' | 'Inspiration'
+export type ReferenceCategory = 'Weapon' | 'Armour' | 'Object' | 'Passive' | 'Spell' | 'Status' | 'Interrupt' | 'Quest' | 'Book' | 'Item' | 'Alchemy' | 'NPC' | 'Location' | 'Character Creation' | 'Tutorial' | 'Inspiration' | 'Mechanics' | 'Interface' | 'Photo Mode'
 export type ReferenceQuestObjective = {
   title: string
   journalEntries: string[]
@@ -47,7 +47,7 @@ export type ReferenceCatalogEntry = {
   alchemyWhereToFind?: string
   alchemyCategoryLabel?: boolean
 }
-export type ReferenceTag = 'Name' | 'Description' | 'Weapon' | 'Armour' | 'Object' | 'Spell' | 'Passive' | 'Status' | 'Interrupt' | 'Quest' | 'Book' | 'Item' | 'Alchemy' | 'NPC' | 'Location' | 'Character Creation' | 'Tutorial' | 'Inspiration'
+export type ReferenceTag = 'Name' | 'Description' | 'Weapon' | 'Armour' | 'Object' | 'Spell' | 'Passive' | 'Status' | 'Interrupt' | 'Quest' | 'Book' | 'Item' | 'Alchemy' | 'NPC' | 'Location' | 'Character Creation' | 'Tutorial' | 'Inspiration' | 'Mechanics' | 'Interface' | 'Photo Mode'
 export type ReferenceLink = { kind: 'Name' | 'Description'; text: string }
 
 const entries = catalog as ReferenceCatalogEntry[]

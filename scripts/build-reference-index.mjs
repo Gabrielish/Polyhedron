@@ -200,6 +200,153 @@ const inspirationReference = JSON.parse(
   fs.readFileSync(path.join(root, 'resources/reference/BG3 Inspiration.json'), 'utf8')
 )
 entries.push(...inspirationReference.entries)
+
+// Include unused BG3 reference HTMLs (World Objects, Containers, and additional Armour/Weapons)
+const extraHtmlSources = [
+  ['Containers.html', 'Object', { section: 'Miscellaneous', type: 'Containers' }],
+  ['Object.html', 'Object', { section: 'World', type: 'World Objects' }],
+  ['Armor_nofilter.html', 'Armour', { section: 'Equipment types', type: 'Armour', subtype: 'Additional (Game Files)' }],
+  ['Weapon_nofilter.html', 'Weapon', { section: 'Equipment types', type: 'Melee weapons', subtype: 'Additional (Game Files)' }],
+]
+const existingItemOrObjKeys = new Set(
+  entries
+    .filter((entry) => ['Object', 'Weapon', 'Armour', 'Item', 'Book'].includes(entry.category))
+    .map((entry) => `${normalizeItemName(entry.name)}\0${normalizeItemName(entry.description)}`)
+)
+const existingNamedItems = new Map(
+  entries
+    .filter((entry) => ['Object', 'Weapon', 'Armour', 'Item'].includes(entry.category))
+    .map((entry) => [normalizeItemName(entry.name), entry])
+)
+for (const [file, category, itemGroup] of extraHtmlSources) {
+  const fullPath = path.join(referenceDir, file)
+  if (!fs.existsSync(fullPath)) continue
+  const html = fs.readFileSync(fullPath, 'utf8')
+  for (const block of html.split(/<hr\s*\/?>(?=<b>)/i).slice(1)) {
+    const rawId = decode(block.match(/^\s*<b>([^<]+)<\/b>/i)?.[1] ?? '')
+    const display = cleanField(
+      block.match(/(?:<b>)?DisplayName:\s*([\s\S]*?)(?=<br\s*\/?>(?:\s*)|<b>|$)/i)?.[1] ?? ''
+    )
+    const description = cleanField(
+      block.match(/(?:<b>)?Description:\s*([\s\S]*?)(?=<br\s*\/?>(?:\s*)|<b>|$)/i)?.[1] ?? ''
+    )
+    if (!display || /^%%%/.test(display) || /\|[^|\n]{1,120}\|/.test(display)) continue
+    if (/^%%%/.test(description) || /\|[^|\n]{1,120}\|/.test(description)) continue
+    const pairKey = `${normalizeItemName(display)}\0${normalizeItemName(description)}`
+    if (existingItemOrObjKeys.has(pairKey)) {
+      const existing = existingNamedItems.get(normalizeItemName(display))
+      if (existing && (!existing.itemGroups || existing.itemGroups.length === 0)) {
+        existing.itemGroups = [itemGroup]
+      }
+      continue
+    }
+    existingItemOrObjKeys.add(pairKey)
+    const created = {
+      name: display,
+      description,
+      category,
+      id: rawId || display,
+      itemGroups: [itemGroup]
+    }
+    entries.push(created)
+    if (!existingNamedItems.has(normalizeItemName(display))) {
+      existingNamedItems.set(normalizeItemName(display), created)
+    }
+  }
+}
+
+// Merge direct BG3 game-file enrichments (Quests, Locations, Books/Gazette/Epilogue, Char. Creation, Tutorials/Hints, Honour/Patch 8 Stats)
+const enrichmentsPath = path.join(referenceDir, 'BG3 GameFiles Enrichments.json')
+if (fs.existsSync(enrichmentsPath)) {
+  const enrichments = JSON.parse(fs.readFileSync(enrichmentsPath, 'utf8'))
+
+  // 1. Quests: merge missing objectives/journal steps into existing Wiki quests, and add missing Game Journal quests + timers + markers
+  const questsByName = new Map(
+    entries.filter((entry) => entry.category === 'Quest').map((entry) => [normalizeItemName(entry.name), entry])
+  )
+  const collectObjectiveTexts = (objectives, out = new Set()) => {
+    for (const obj of objectives ?? []) {
+      if (obj.title) out.add(normalizeItemName(obj.title))
+      for (const je of obj.journalEntries ?? []) out.add(normalizeItemName(je))
+      collectObjectiveTexts(obj.children, out)
+    }
+    return out
+  }
+  for (const gq of enrichments.quests ?? []) {
+    const existing = questsByName.get(normalizeItemName(gq.name))
+    if (existing) {
+      const knownTexts = collectObjectiveTexts(existing.objectives)
+      const extraObjectives = []
+      for (const obj of gq.objectives ?? []) {
+        const missingJournal = (obj.journalEntries ?? []).filter((t) => !knownTexts.has(normalizeItemName(t)))
+        const titleMissing = obj.title && !knownTexts.has(normalizeItemName(obj.title))
+        if (missingJournal.length > 0 || titleMissing) {
+          extraObjectives.push({
+            title: obj.title,
+            journalEntries: missingJournal,
+            children: []
+          })
+          if (obj.title) knownTexts.add(normalizeItemName(obj.title))
+          missingJournal.forEach((t) => knownTexts.add(normalizeItemName(t)))
+        }
+      }
+      if (extraObjectives.length > 0) {
+        existing.objectives = [...(existing.objectives ?? []), ...extraObjectives]
+      }
+      if (!existing.sourceUid && gq.sourceUid) existing.sourceUid = gq.sourceUid
+    } else {
+      entries.push(gq)
+      questsByName.set(normalizeItemName(gq.name), gq)
+    }
+  }
+  entries.push(...(enrichments.questTimers ?? []))
+  entries.push(...(enrichments.questMarkers ?? []))
+
+  // 2. Locations, Books, Tutorials
+  entries.push(...(enrichments.locations ?? []))
+  entries.push(...(enrichments.books ?? []))
+  entries.push(...(enrichments.tutorials ?? []))
+
+  // 3. Character Creation: enrich existing Wiki entries with real in-game descriptions, plus add missing Subclasses, Progressions, Races, Deities, Origins
+  const ccByName = new Map(
+    entries.filter((entry) => entry.category === 'Character Creation').map((entry) => [normalizeItemName(entry.name), entry])
+  )
+  for (const cc of enrichments.characterCreation ?? []) {
+    const existing = ccByName.get(normalizeItemName(cc.name))
+    if (existing && cc.descriptionSourceName && !existing.descriptionSourceName) {
+      existing.description = cc.description
+      existing.descriptionSourceName = cc.descriptionSourceName
+      if (!existing.sourceUid && cc.sourceUid) existing.sourceUid = cc.sourceUid
+      if (!existing.sourceName && cc.sourceName) existing.sourceName = cc.sourceName
+    } else if (!existing) {
+      entries.push(cc)
+      ccByName.set(normalizeItemName(cc.name), cc)
+    }
+  }
+
+  // 4. Patch 8 & Honour Mode Stats (Spell, Passive, Status, Interrupt)
+  const existingStatKeys = new Set(
+    entries
+      .filter((entry) => ['Spell', 'Passive', 'Status', 'Interrupt'].includes(entry.category))
+      .map((entry) => `${entry.category}\0${normalizeItemName(entry.name)}\0${normalizeItemName(entry.description)}`)
+  )
+  for (const st of enrichments.statsPatch8AndHonour ?? []) {
+    const k = `${st.category}\0${normalizeItemName(st.name)}\0${normalizeItemName(st.description)}`
+    if (!existingStatKeys.has(k)) {
+      existingStatKeys.add(k)
+      entries.push(st)
+    }
+  }
+}
+
+// Merge NEW Game Data categories directly from BG3 game files (Mechanics, Interface, Photo Mode)
+for (const filename of ['BG3 Mechanics.json', 'BG3 Interface.json', 'BG3 Photo Mode.json']) {
+  const fullPath = path.join(referenceDir, filename)
+  if (!fs.existsSync(fullPath)) continue
+  const payload = JSON.parse(fs.readFileSync(fullPath, 'utf8'))
+  entries.push(...(payload.entries ?? []))
+}
+
 const unique = [
   ...new Map(
     entries.map((entry) => [

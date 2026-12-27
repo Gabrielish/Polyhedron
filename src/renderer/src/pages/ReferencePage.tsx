@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookOpen,
   BookText,
+  Camera,
   Check,
   ChevronDown,
   ChevronRight,
@@ -19,18 +20,24 @@ import {
   Eye,
   Flag,
   FlaskConical,
+  GraduationCap,
   Hash,
   History,
   Languages,
+  LayoutGrid,
   Loader2,
   MapPin,
   Package,
+  PanelBottomClose,
+  PanelBottomOpen,
   Pencil,
   ScrollText,
   Shield,
+  SlidersHorizontal,
   Sparkles,
   Swords,
   Trash2,
+  UserCog,
   UsersRound,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -81,19 +88,23 @@ import {
 } from '@/utils/termGlossary'
 import { useTranslateToolbarCustomization, type RowToolbarItemId } from '@/features/translate/utils/toolbarCustomization'
 
-const CATEGORIES: Array<{ label: string; value?: ReferenceCategory }> = [
-  { label: 'Quests', value: 'Quest' },
-  { label: 'Locations', value: 'Location' },
-  { label: 'Books', value: 'Book' },
-  { label: 'Items', value: 'Item' },
-  { label: 'Alchemy', value: 'Alchemy' },
-  { label: 'NPCs', value: 'NPC' },
-  { label: 'Char. Creation', value: 'Character Creation' },
-  { label: 'Tutorials', value: 'Tutorial' },
-  { label: 'Inspiration', value: 'Inspiration' }
+const CATEGORIES: Array<{ label: string; value: ReferenceCategory; group: 'world' | 'systems' }> = [
+  { label: 'Quests', value: 'Quest', group: 'world' },
+  { label: 'Locations', value: 'Location', group: 'world' },
+  { label: 'Books', value: 'Book', group: 'world' },
+  { label: 'Items', value: 'Item', group: 'world' },
+  { label: 'Alchemy', value: 'Alchemy', group: 'world' },
+  { label: 'NPCs', value: 'NPC', group: 'world' },
+  { label: 'Char. Creation', value: 'Character Creation', group: 'world' },
+  { label: 'Tutorials', value: 'Tutorial', group: 'world' },
+  { label: 'Inspiration', value: 'Inspiration', group: 'world' },
+  { label: 'Mechanics', value: 'Mechanics', group: 'systems' },
+  { label: 'Interface', value: 'Interface', group: 'systems' },
+  { label: 'Photo Mode', value: 'Photo Mode', group: 'systems' }
 ]
 const TITLE_TRANSLATION_PREFERENCE = 'polyhedron:game-data:show-translated-item-titles'
 const CHARACTER_CREATION_UNCOMPLETED_ONLY_PREFERENCE = 'polyhedron:game-data:character-creation-uncompleted-only'
+const WIKI_PANE_PREFERENCE = 'polyhedron:game-data:show-wiki-pane'
 const GAME_DATA_STATE_KEY = 'polyhedron:game-data:ui-state'
 
 interface GameDataUiState {
@@ -101,6 +112,7 @@ interface GameDataUiState {
   query?: string
   matchCase?: boolean
   wholeWord?: boolean
+  untranslatedOnly?: boolean
   showContentUid?: boolean
   selectedByCategory?: Partial<Record<ReferenceCategory, string>>
 }
@@ -179,9 +191,12 @@ function iconFor(category: string): typeof Swords {
   if (category === 'Alchemy') return FlaskConical
   if (category === 'NPC') return UsersRound
   if (category === 'Location') return MapPin
-  if (category === 'Character Creation') return UsersRound
-  if (category === 'Tutorial') return BookOpen
+  if (category === 'Character Creation') return UserCog
+  if (category === 'Tutorial') return GraduationCap
   if (category === 'Inspiration') return Sparkles
+  if (category === 'Mechanics') return SlidersHorizontal
+  if (category === 'Interface') return LayoutGrid
+  if (category === 'Photo Mode') return Camera
   if (category === 'Armour') return Shield
   if (category === 'Spell' || category === 'Status') return Sparkles
   if (category === 'Object') return FlaskConical
@@ -205,7 +220,10 @@ function wikiPath(category: ReferenceCategory, name?: string): string {
     Location: 'Locations',
     'Character Creation': 'Character_creation',
     Tutorial: 'Tutorials',
-    Inspiration: 'Background_goals'
+    Inspiration: 'Background_goals',
+    Mechanics: 'Feats',
+    Interface: 'User_interface',
+    'Photo Mode': 'Photo_Mode'
   }
   if (!name) return `/wiki/${names[category]}`
   const [title, section] = name.split('#', 2)
@@ -225,6 +243,7 @@ function QuestTreeList({
   selectedObjective,
   onSelectObjective,
   collapseSectionsByDefault = false,
+  searching = false,
   onAddToSection
 }: {
   stateKey: string
@@ -239,6 +258,7 @@ function QuestTreeList({
   selectedObjective: { questName: string; objective: FlattenedQuestObjective } | null
   onSelectObjective: (entry: ReferenceCatalogEntry, objective: FlattenedQuestObjective) => void
   collapseSectionsByDefault?: boolean
+  searching?: boolean
   onAddToSection?: (section: string) => void
 }): React.JSX.Element {
   const listRef = useRef<HTMLDivElement>(null)
@@ -431,46 +451,32 @@ function QuestTreeList({
   return (
     <div ref={listRef} className="polyhedron-scroll min-h-0 flex-1 overflow-y-auto">
       {sections.map(([section, group]) => {
-        const open = collapseSectionsByDefault
+        const open = searching || (collapseSectionsByDefault
           ? expandedSections.has(section)
-          : !collapsedSections.has(section)
+          : !collapsedSections.has(section))
         return (
-        <section key={section} className="mb-3">
-          {collapseSectionsByDefault ? (
-            <div className="game-data-folder-row group sticky top-0 z-10 flex items-center rounded bg-[#0c0d0f] px-2 py-1.5">
-              <button
-                type="button"
-                aria-expanded={open}
-                onClick={() => toggleSection(section)}
-                className="game-data-folder-toggle flex min-w-0 flex-1 items-center gap-1.5 text-left text-[9px] font-semibold uppercase tracking-[0.1em] text-neutral-500 hover:text-neutral-300"
-              >
-                {open ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
-                <span className="min-w-0 flex-1 truncate">{section.replaceAll(' / ', ' · ')}</span>
+        <section key={section} className="mb-2.5">
+          <div className="game-data-folder-row group sticky top-0 z-10 flex items-center rounded bg-[var(--poly-bg,#070709)]/95 px-2 py-1.5 backdrop-blur-sm">
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => toggleSection(section)}
+              className="game-data-folder-toggle flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left text-[9.5px] font-semibold uppercase tracking-[0.1em] text-neutral-500 hover:text-neutral-300"
+            >
+              {open ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+              <span className="min-w-0 flex-1 truncate">{section.replaceAll(' / ', ' · ')}</span>
+            </button>
+            {onAddToSection && <AppTooltip label="Add entry" focusable={false}>
+              <button type="button" aria-label={`Add entry to ${section}`} onClick={() => onAddToSection(section)} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#343a33] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
+                <CirclePlus size={13} />
               </button>
-              {onAddToSection && <AppTooltip label="Add entry" focusable={false}>
-                <button type="button" aria-label={`Add entry to ${section}`} onClick={() => onAddToSection(section)} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#343a33] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
-                  <CirclePlus size={13} />
-                </button>
-              </AppTooltip>}
-              <span className="mr-1 min-w-4 text-right text-[9px] font-normal normal-case tracking-normal text-neutral-600">{group.length}</span>
-            </div>
-          ) : (
-            <div className="game-data-folder-row group sticky top-0 z-10 flex items-center rounded bg-[#0c0d0f] px-2 py-1.5">
-              <h3 className="min-w-0 flex-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-neutral-600">
-                {section.replaceAll(' / ', ' · ')}
-              </h3>
-              {onAddToSection && <AppTooltip label="Add entry" focusable={false}>
-                <button type="button" aria-label={`Add entry to ${section}`} onClick={() => onAddToSection(section)} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#343a33] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
-                  <CirclePlus size={13} />
-                </button>
-              </AppTooltip>}
-              <span className="mr-1 min-w-4 text-right text-[9px] font-normal normal-case tracking-normal text-neutral-600">{group.length}</span>
-            </div>
-          )}
+            </AppTooltip>}
+            <span className="mr-1 min-w-4 text-right font-mono text-[9.5px] font-normal normal-case tracking-normal tabular-nums text-neutral-600">{group.length}</span>
+          </div>
           {open && <div className="space-y-0.5">{group.map((entry) => renderQuest(entry))}</div>}
         </section>
       )})}
-      {roots.length === 0 && <p className="px-2 py-4 text-xs text-neutral-600">{entries[0]?.category === 'Location' ? 'No locations found.' : entries[0]?.category === 'Book' ? 'No books found.' : 'No quests found.'}</p>}
+      {roots.length === 0 && <p className="px-2 py-6 text-center text-xs text-neutral-500">No matching entries found.</p>}
     </div>
   )
 }
@@ -959,7 +965,7 @@ function ItemTreeList({
   const hasCheckedCustomSelection = useRef(false)
   const [expandedSections, setExpandedSections, expandedSectionsWereSaved] = usePersistedSet(
     `polyhedron:game-data:${stateKey}:expanded-sections`,
-    new Set(['Equipment types', 'Magic equipment', 'Consumables', 'Miscellaneous'])
+    new Set(['Equipment types', 'Magic equipment', 'Consumables', 'Miscellaneous', 'World'])
   )
   const [expandedTypes, setExpandedTypes, expandedTypesWereSaved] = usePersistedSet(`polyhedron:game-data:${stateKey}:expanded-types`, new Set())
   const groups = useMemo(() => {
@@ -974,7 +980,8 @@ function ItemTreeList({
       ]],
       ['Magic equipment', ['Magic items in Act One', 'Magic items in Act Two', 'Magic items in Act Three']],
       ['Consumables', ['Ammunition', 'Camp Supplies', 'Coatings', 'Dyes', 'Elixirs', 'Grenades', 'Potions', 'Scrolls']],
-      ['Miscellaneous', ['Books', 'Containers', 'Notes', 'Other', 'Story Items', 'Valuables']]
+      ['Miscellaneous', ['Books', 'Containers', 'Notes', 'Other', 'Story Items', 'Valuables']],
+      ['World', ['World Objects']]
     ] as Array<[string, string[]]>) {
       result.set(section, new Map(types.map((type) => [type, { items: [], subtypes: new Map() }])))
     }
@@ -1463,8 +1470,7 @@ function gameDataSearchMatches(value: string, query: string, matchCase: boolean,
 function GameDataSearch({
   query,
   onSearch,
-  category,
-  onCategoryChange,
+  placeholder,
   matchCase,
   onMatchCaseChange,
   wholeWord,
@@ -1475,8 +1481,7 @@ function GameDataSearch({
 }: {
   query: string
   onSearch: (value: string) => void
-  category: ReferenceCategory
-  onCategoryChange: (value: ReferenceCategory) => void
+  placeholder: string
   matchCase: boolean
   onMatchCaseChange: (value: boolean) => void
   wholeWord: boolean
@@ -1489,7 +1494,7 @@ function GameDataSearch({
     <TextSearchInput
       value={query}
       onChange={onSearch}
-      placeholder="Search game data…"
+      placeholder={placeholder}
       matchCase={matchCase}
       onMatchCaseChange={onMatchCaseChange}
       matchWholeWord={wholeWord}
@@ -1500,9 +1505,6 @@ function GameDataSearch({
         onClick: () => onShowTranslatedTitlesChange(!showTranslatedTitles),
         icon: <Languages size={14} />
       }}
-      scopeValue={category}
-      onScopeChange={(value) => onCategoryChange(value as ReferenceCategory)}
-      scopeOptions={CATEGORIES.map((item) => ({ value: item.value ?? 'all', label: item.label }))}
       className={cn('min-w-0 flex-1', className)}
     />
   )
@@ -1566,7 +1568,13 @@ function ReferenceMissingFields({
 }): React.JSX.Element | null {
   const missing: Array<{ marker: string; label: string }> = []
   if (!referenceTitleRows(entry, rowsBySource).length) missing.push({ marker: 'T', label: 'Title EN is missing from the loaded XML' })
-  if (entry.category !== 'NPC' && entry.category !== 'Character Creation' && !entry.alchemyCategoryLabel && !rowsForEntryDescription(entry, rowsBySource, sourceKeysByPrefix).length) {
+  if (
+    entry.category !== 'NPC' &&
+    entry.category !== 'Character Creation' &&
+    !entry.alchemyCategoryLabel &&
+    (entry.description.trim().length > 0 || Boolean(entry.descriptionSourceName?.trim())) &&
+    !rowsForEntryDescription(entry, rowsBySource, sourceKeysByPrefix).length
+  ) {
     missing.push({ marker: 'D', label: 'Description EN is missing from the loaded XML' })
   }
   if (
@@ -2053,9 +2061,12 @@ function GameDataList({
   const statusByEntry = useMemo(() => {
     const result = new Map<string, ReferenceStatusCounts>()
     for (const entry of allEntries) {
+      const hasDesc = entry.category !== 'Character Creation'
+        ? entry.description.trim().length > 0 || Boolean(entry.descriptionSourceName?.trim())
+        : Boolean(entry.descriptionSourceName?.trim())
       const rows = [
         ...(entry.name.trim() ? referenceTitleRows(entry, rowsBySource) : []),
-        ...(entry.category !== 'Character Creation' && entry.description.trim() ? rowsForEntryDescription(entry, rowsBySource, sourceKeysByPrefix) : []),
+        ...(hasDesc ? rowsForEntryDescription(entry, rowsBySource, sourceKeysByPrefix) : []),
         ...(entry.effect ?? []).flatMap((text) => rowsForReferenceText(text, rowsBySource, sourceKeysByPrefix)),
         ...rowsForReferenceContent(entry, rowsBySource, sourceKeysByPrefix),
         ...rowsForQuestObjectives(entry, rowsBySource, sourceKeysByPrefix)
@@ -2143,7 +2154,7 @@ function GameDataList({
   if (category === 'Character Creation') {
     return <CharacterCreationTreeList stateKey={stateKey} entries={entries} current={current} onSelect={onSelect} statusByEntry={statusByEntry} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} showTranslatedTitles={showTranslatedTitles} customFolders={customCharacterCreationFolders} onAddToFolder={onAddToFolder} />
   }
-  if (category === 'Quest' || category === 'Book' || category === 'Location' || category === 'Tutorial' || category === 'Inspiration') {
+  if (category === 'Quest' || category === 'Book' || category === 'Location' || category === 'Tutorial' || category === 'Inspiration' || category === 'Mechanics' || category === 'Interface' || category === 'Photo Mode') {
     return (
       <QuestTreeList
         stateKey={stateKey}
@@ -2157,8 +2168,9 @@ function GameDataList({
         rowsBySource={rowsBySource}
         sourceKeysByPrefix={sourceKeysByPrefix}
         showTranslatedTitles={showTranslatedTitles}
-        collapseSectionsByDefault={category === 'Book'}
-        onAddToSection={onAddToSection}
+        collapseSectionsByDefault={category === 'Book' || category === 'Mechanics' || category === 'Interface' || category === 'Photo Mode' || category === 'Tutorial'}
+        searching={searching}
+        onAddToSection={category === 'Quest' || category === 'Book' || category === 'Location' ? onAddToSection : undefined}
       />
     )
   }
@@ -2279,6 +2291,17 @@ export function ReferencePage(): React.JSX.Element {
   const [query, setQuery] = useState(() => readGameDataUiState().query ?? '')
   const [matchCase, setMatchCase] = useState(() => readGameDataUiState().matchCase ?? false)
   const [wholeWord, setWholeWord] = useState(() => readGameDataUiState().wholeWord ?? false)
+  const [untranslatedOnly, setUntranslatedOnly] = useState(() => readGameDataUiState().untranslatedOnly ?? false)
+  const [showWikiPane, setShowWikiPane] = useState<boolean | null>(() => {
+    try {
+      const saved = window.localStorage.getItem(WIKI_PANE_PREFERENCE)
+      if (saved === 'true') return true
+      if (saved === 'false') return false
+      return null
+    } catch {
+      return null
+    }
+  })
   const [selectedByCategory, setSelectedByCategory] = useState<Partial<Record<ReferenceCategory, string>>>(
     () => readGameDataUiState().selectedByCategory ?? {}
   )
@@ -2334,13 +2357,22 @@ export function ReferencePage(): React.JSX.Element {
         query,
         matchCase,
         wholeWord,
+        untranslatedOnly,
         selectedByCategory,
         showContentUid
       } satisfies GameDataUiState))
     } catch {
       // Keep Game Data state for this visit if session storage is unavailable.
     }
-  }, [category, matchCase, query, selectedByCategory, showContentUid, wholeWord])
+  }, [category, matchCase, query, selectedByCategory, showContentUid, untranslatedOnly, wholeWord])
+  useEffect(() => {
+    try {
+      if (showWikiPane === null) window.localStorage.removeItem(WIKI_PANE_PREFERENCE)
+      else window.localStorage.setItem(WIKI_PANE_PREFERENCE, String(showWikiPane))
+    } catch {
+      // Keep the preference for this session if storage is unavailable.
+    }
+  }, [showWikiPane])
   useEffect(() => {
     try {
       window.localStorage.setItem(TITLE_TRANSLATION_PREFERENCE, String(showTranslatedTitles))
@@ -2384,6 +2416,22 @@ export function ReferencePage(): React.JSX.Element {
       setQuery('')
     }
   }, [searchParams, session.phase])
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<ReferenceCategory, number>()
+    for (const entry of catalogEntries) {
+      if (
+        entry.name.trim().startsWith('%%%') ||
+        entry.description.trim().startsWith('%%%') ||
+        /\|[^|\n]{1,120}\|/.test(entry.name) ||
+        /\|[^|\n]{1,120}\|/.test(entry.description)
+      ) continue
+      if ((entry.itemGroups?.length ?? 0) > 0) {
+        counts.set('Item', (counts.get('Item') ?? 0) + 1)
+      }
+      counts.set(entry.category, (counts.get(entry.category) ?? 0) + 1)
+    }
+    return counts
+  }, [catalogEntries])
   const allEntries = useMemo(
     () =>
       catalogEntries
@@ -2410,21 +2458,6 @@ export function ReferencePage(): React.JSX.Element {
     }
     return new Map([...map].map(([source, uids]) => [source, ` ${uids.join(' ')}`]))
   }, [sourceEntries, showContentUid])
-  const searchableEntries = useMemo(
-    () =>
-      allEntries.map((entry) => ({
-        entry,
-        searchText: `${entry.name} ${entry.description} ${entry.sourceName ?? ''} ${entry.descriptionSourceName ?? ''} ${(entry.effect ?? []).join(' ')} ${(entry.content ?? []).join(' ')} ${flattenQuestObjectives(entry.objectives ?? []).map(({ text }) => text).join(' ')} ${showContentUid ? `${uidBySource.get(normalize(entry.name)) ?? ''} ${uidBySource.get(normalize(entry.description)) ?? ''}` : ''}`
-      })),
-    [allEntries, showContentUid, uidBySource]
-  )
-  const filtered = useMemo(() => {
-    return query.trim()
-      ? searchableEntries
-          .filter((item) => gameDataSearchMatches(item.searchText, query, matchCase, wholeWord))
-          .map((item) => item.entry)
-      : allEntries
-  }, [allEntries, matchCase, query, searchableEntries, wholeWord])
   const sourceMembership = useRetainedMemo('game-data:membership', () => {
     const map = new Map<string, string[]>()
     for (const row of sourceEntries) {
@@ -2449,6 +2482,44 @@ export function ReferencePage(): React.JSX.Element {
     const current = new Map(session.entries.map(entry => [entry.rowId, entry]))
     return new Map([...sourceMembership].map(([source, ids]) => [source, ids.map(id => current.get(id)!)]))
   }, [sourceMembership, session.entries, SOURCE_NORMALIZATION_VERSION])
+  const searchableEntries = useMemo(
+    () =>
+      allEntries.map((entry) => ({
+        entry,
+        searchText: `${entry.name} ${entry.description} ${entry.section ?? ''} ${entry.sourceName ?? ''} ${entry.descriptionSourceName ?? ''} ${(entry.effect ?? []).join(' ')} ${(entry.content ?? []).join(' ')} ${flattenQuestObjectives(entry.objectives ?? []).map(({ text }) => text).join(' ')} ${showContentUid ? `${uidBySource.get(normalize(entry.name)) ?? ''} ${uidBySource.get(normalize(entry.description)) ?? ''}` : ''}`
+      })),
+    [allEntries, showContentUid, uidBySource]
+  )
+  const entryHasUntranslated = useMemo(() => {
+    const map = new Map<string, boolean>()
+    for (const entry of allEntries) {
+      const hasDesc = entry.category !== 'Character Creation'
+        ? entry.description.trim().length > 0 || Boolean(entry.descriptionSourceName?.trim())
+        : Boolean(entry.descriptionSourceName?.trim())
+      const rows = [
+        ...(entry.name.trim() ? referenceTitleRows(entry, rowsBySource) : []),
+        ...(hasDesc ? rowsForEntryDescription(entry, rowsBySource, sourceKeysByPrefix) : []),
+        ...(entry.effect ?? []).flatMap((text) => rowsForReferenceText(text, rowsBySource, sourceKeysByPrefix)),
+        ...rowsForReferenceContent(entry, rowsBySource, sourceKeysByPrefix),
+        ...rowsForQuestObjectives(entry, rowsBySource, sourceKeysByPrefix)
+      ]
+      map.set(referenceEntryKey(entry), rows.some((row) => !row.target.trim()))
+    }
+    return map
+  }, [allEntries, rowsBySource, sourceKeysByPrefix])
+  const untranslatedCategoryCount = useMemo(
+    () => allEntries.reduce((count, entry) => count + (entryHasUntranslated.get(referenceEntryKey(entry)) ? 1 : 0), 0),
+    [allEntries, entryHasUntranslated]
+  )
+  const filtered = useMemo(() => {
+    const matched = query.trim()
+      ? searchableEntries
+          .filter((item) => gameDataSearchMatches(item.searchText, query, matchCase, wholeWord))
+          .map((item) => item.entry)
+      : allEntries
+    if (!untranslatedOnly) return matched
+    return matched.filter((entry) => entryHasUntranslated.get(referenceEntryKey(entry)))
+  }, [allEntries, entryHasUntranslated, matchCase, query, searchableEntries, untranslatedOnly, wholeWord])
   const requestedSpell = searchParams.get('spell')?.trim()
   const requestedEntry = requestedSpell
     ? (getReferenceCatalog('Spell').find(
@@ -2854,6 +2925,16 @@ export function ReferencePage(): React.JSX.Element {
   )
   const saving = session.autoSaveStatus === 'saving'
   const pendingSave = !saving && session.autoSaveStatus === 'pending'
+  const activeCategoryMeta = CATEGORIES.find((item) => item.value === category) ?? CATEGORIES[0]
+  const wikiVisible = showWikiPane ?? (category !== 'Interface' && category !== 'Photo Mode')
+  const handleSelectCategory = (value: ReferenceCategory) => {
+    setCategory(value)
+    setSelectedQuestObjective(null)
+    const rememberedName = selectedByCategory[value]
+    setSelected(catalogEntries.find((entry) =>
+      entry.name === rememberedName && (value === 'Item' ? (entry.itemGroups?.length ?? 0) > 0 : entry.category === value)
+    ) ?? null)
+  }
   return (
     <>
       {needsReviewEntry && (
@@ -2944,29 +3025,45 @@ export function ReferencePage(): React.JSX.Element {
         className="flex h-full min-h-0 flex-col bg-[var(--poly-bg,#070709)] text-[var(--poly-fg,#e8e9ef)]"
         onContextMenu={handleGameDataContextMenu}
       >
-        <header className="app-page-header shrink-0 border-b border-[var(--poly-border,#1b1b22)] bg-[var(--poly-surface-deep,#0a0a0d)] px-5 py-2.5 select-none">
-          <div className="flex flex-wrap items-center gap-2.5">
+        <header className="app-page-header shrink-0 border-b border-[var(--poly-border,#1b1b22)] bg-[var(--poly-surface-deep,#0a0a0d)] select-none">
+          <div className="flex flex-wrap items-center gap-2.5 px-5 py-2.5">
             <GameDataSearch
               query={query}
               onSearch={setQuery}
-              category={category}
-              onCategoryChange={(value) => {
-                setCategory(value)
-                setSelectedQuestObjective(null)
-                const rememberedName = selectedByCategory[value]
-                setSelected(catalogEntries.find((entry) =>
-                  entry.name === rememberedName && (value === 'Item' ? (entry.itemGroups?.length ?? 0) > 0 : entry.category === value)
-                ) ?? null)
-              }}
+              placeholder={`Search ${activeCategoryMeta.label}…`}
               matchCase={matchCase}
               onMatchCaseChange={setMatchCase}
               wholeWord={wholeWord}
               onWholeWordChange={setWholeWord}
               showTranslatedTitles={showTranslatedTitles}
               onShowTranslatedTitlesChange={setShowTranslatedTitles}
-              className="w-[clamp(300px,38vw,520px)] min-w-[240px] max-w-full flex-none"
+              className="w-[clamp(260px,32vw,440px)] min-w-[220px] max-w-full flex-none"
             />
-            <span className="hidden items-center gap-1.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-3 py-1 font-mono text-[11px] tabular-nums text-[#838592] sm:inline-flex">
+            <AppTooltip label={untranslatedOnly ? 'Show all entries' : 'Show only entries with untranslated text'} placement="bottom" focusable={false}>
+              <button
+                type="button"
+                onClick={() => setUntranslatedOnly((active) => !active)}
+                aria-pressed={untranslatedOnly}
+                className={cn(
+                  'inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[11.5px] font-medium transition-colors',
+                  untranslatedOnly
+                    ? 'border-[var(--poly-border-strong,#2f313b)] bg-[var(--poly-surface-elevated,#21222a)] text-[var(--poly-fg,#f3f4f8)]'
+                    : 'border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] text-[#8b8d98] hover:border-[var(--poly-border-strong,#2b2c35)] hover:text-white'
+                )}
+              >
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-full transition-colors',
+                    untranslatedOnly ? 'bg-[var(--poly-accent)]' : untranslatedCategoryCount > 0 ? 'bg-amber-400/80' : 'bg-emerald-400/80'
+                  )}
+                />
+                <span>Untranslated</span>
+                <span className="font-mono text-[10.5px] tabular-nums opacity-75">
+                  {untranslatedCategoryCount.toLocaleString()}
+                </span>
+              </button>
+            </AppTooltip>
+            <span className="hidden items-center gap-1.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-3 py-1 font-mono text-[11px] tabular-nums text-[#838592] xl:inline-flex">
               {filtered.length.toLocaleString()} {filtered.length === 1 ? 'entry' : 'entries'}
             </span>
             <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -2986,6 +3083,22 @@ export function ReferencePage(): React.JSX.Element {
                     <Hash size={13.5} strokeWidth={1.85} />
                   </button>
                 </AppTooltip>
+                <AppTooltip label={wikiVisible ? 'Hide BG3 Wiki pane' : 'Show BG3 Wiki pane'} placement="bottom" focusable={false}>
+                  <button
+                    type="button"
+                    onClick={() => setShowWikiPane(!wikiVisible)}
+                    aria-pressed={wikiVisible}
+                    className={cn(
+                      'translate-row-ghost-btn inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium transition-colors',
+                      wikiVisible
+                        ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-fg,#f1f1f1)]'
+                        : 'text-[#838592] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
+                    )}
+                  >
+                    {wikiVisible ? <PanelBottomClose size={13} strokeWidth={1.85} /> : <PanelBottomOpen size={13} strokeWidth={1.85} />}
+                    <span className="hidden sm:inline">Wiki</span>
+                  </button>
+                </AppTooltip>
                 <AppTooltip label="Open on BG3 Wiki" placement="bottom" focusable={false}>
                   <a
                     href={wikiUrl}
@@ -2994,7 +3107,7 @@ export function ReferencePage(): React.JSX.Element {
                     className="inline-flex h-6.5 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
                   >
                     <ExternalLink size={12} strokeWidth={1.85} />
-                    <span className="hidden sm:inline">Open online</span>
+                    <span className="hidden md:inline">Open online</span>
                   </a>
                 </AppTooltip>
               </div>
@@ -3034,6 +3147,52 @@ export function ReferencePage(): React.JSX.Element {
               <SessionProgressPill />
             </div>
           </div>
+          <nav
+            aria-label="Game Data categories"
+            className="flex items-center gap-1 overflow-x-auto border-t border-[var(--poly-border,#17171e)] px-5 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {CATEGORIES.map((item, index) => {
+              const CatIcon = iconFor(item.value)
+              const active = category === item.value
+              const count = categoryCounts.get(item.value) ?? 0
+              const showGroupDivider = index > 0 && CATEGORIES[index - 1]!.group !== item.group
+              return (
+                <div key={item.value} className="flex shrink-0 items-center gap-1">
+                  {showGroupDivider && (
+                    <span className="mx-1 h-4 w-px shrink-0 bg-[var(--poly-border-strong,#262630)]" aria-hidden="true" />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleSelectCategory(item.value)}
+                    aria-pressed={active}
+                    className={cn(
+                      'inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] font-medium transition-colors',
+                      active
+                        ? 'border-[var(--poly-border-strong,#2e303a)] bg-[var(--poly-surface-elevated,#1f2028)] text-[var(--poly-fg,#f3f4f8)]'
+                        : 'border-transparent bg-transparent text-[#8b8d98] hover:bg-[var(--poly-surface,#141419)] hover:text-[var(--poly-fg-soft,#dcdde6)]'
+                    )}
+                  >
+                    <CatIcon
+                      size={12.5}
+                      strokeWidth={active ? 2 : 1.75}
+                      className={active ? 'text-[var(--poly-accent)]' : 'text-[#737582]'}
+                    />
+                    <span>{item.label}</span>
+                    {count > 0 && (
+                      <span
+                        className={cn(
+                          'font-mono text-[10px] tabular-nums',
+                          active ? 'text-[var(--poly-fg-soft,#c6c7d2)]' : 'text-[#5f616d]'
+                        )}
+                      >
+                        {count.toLocaleString()}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              )
+            })}
+          </nav>
         </header>
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(350px,0.76fr)_minmax(0,1.24fr)] lg:overflow-hidden">
           <aside className="flex min-h-[250px] max-h-[46vh] min-w-0 flex-col border-b border-[var(--poly-border,#1b1b22)] p-3 md:min-h-0 md:max-h-none md:border-b-0 md:border-r">
@@ -3057,7 +3216,7 @@ export function ReferencePage(): React.JSX.Element {
               }}
               rowsBySource={rowsBySource}
               sourceKeysByPrefix={sourceKeysByPrefix}
-              searching={query.trim().length > 0}
+              searching={query.trim().length > 0 || untranslatedOnly}
               showTranslatedTitles={showTranslatedTitles}
               customFolders={userOverrides.npcFolders}
               onAddToFolder={openFolderAction}
@@ -3069,7 +3228,10 @@ export function ReferencePage(): React.JSX.Element {
             />
           </aside>
           <main className={cn(
-            'grid min-h-[680px] min-w-0 grid-rows-[minmax(260px,auto)_minmax(320px,1fr)] gap-3 p-3.5 sm:min-h-[720px] sm:p-4 md:min-h-0 md:grid-rows-[minmax(300px,0.5fr)_minmax(0,0.5fr)]'
+            'grid min-h-[680px] min-w-0 gap-3 p-3.5 sm:min-h-[720px] sm:p-4 md:min-h-0',
+            wikiVisible
+              ? 'grid-rows-[minmax(260px,auto)_minmax(320px,1fr)] md:grid-rows-[minmax(300px,0.5fr)_minmax(0,0.5fr)]'
+              : 'grid-rows-[minmax(0,1fr)]'
           )}>
             <section className={cn(
               'polyhedron-scroll overflow-y-auto rounded-2xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface,#101014)] p-4.5'
@@ -3077,7 +3239,7 @@ export function ReferencePage(): React.JSX.Element {
               {current ? (
                 <>
                   <div className="mb-2 flex flex-wrap items-center gap-2.5">
-                    <Icon size={17} className="shrink-0 text-[#8b8d98]" />
+                    <Icon size={17} className="shrink-0 text-[var(--poly-accent)]" />
                     <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[var(--poly-fg,#f1f1f1)]">
                       {activeQuestObjective?.title ?? (current.category === 'Tutorial' || current.category === 'Inspiration' ? referenceTitleSource(current) : current.name)}
                     </h2>
@@ -3088,6 +3250,11 @@ export function ReferencePage(): React.JSX.Element {
                       />
                       {activeQuestObjective ? 'Objective' : current.category}
                     </span>
+                    {!activeQuestObjective && current.section && (
+                      <span className="inline-flex items-center rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-bg,#09090c)] px-2.5 py-0.5 text-[10.5px] font-medium text-[#8b8d98]">
+                        {current.section.replaceAll(' / ', ' · ')}
+                      </span>
+                    )}
                     {current.category === 'Character Creation' && (
                       <label className="ml-auto inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-surface-deep,#0c0c10)] px-3 py-1 text-[11.5px] font-medium text-[var(--poly-fg-soft)] transition-colors hover:border-[var(--poly-border-strong)]">
                         <input
@@ -3128,10 +3295,12 @@ export function ReferencePage(): React.JSX.Element {
                     sourceAssociationLabel={current.alchemyCategoryLabel || isGameDataItem ? (linkedTitle.length ? 'Edit' : 'Add') : undefined}
                     onSourceAssociation={current.alchemyCategoryLabel || isGameDataItem ? () => openEditEntry(current) : undefined}
                     />)}
-                  {!activeQuestObjective && current.category !== 'Character Creation' && (descriptionIsItem
-                    ? current.category === 'Item' || (current.itemGroups?.length ?? 0) > 0 || linkedDescription.length > 0
-                    : (current.description.trim() || linkedDescription.length > 0) &&
-                      (current.category !== 'NPC' || linkedDescription.length > 0)) && (
+                  {!activeQuestObjective && (current.category === 'Character Creation'
+                    ? Boolean(current.descriptionSourceName?.trim()) && (current.description.trim() || linkedDescription.length > 0)
+                    : descriptionIsItem
+                      ? current.category === 'Item' || (current.itemGroups?.length ?? 0) > 0 || linkedDescription.length > 0
+                      : (current.description.trim() || linkedDescription.length > 0) &&
+                        (current.category !== 'NPC' || linkedDescription.length > 0)) && (
                     <TranslationField
                       label={current.category === 'NPC' ? 'Source' : 'Description EN'}
                       source={current.descriptionSourceName ?? current.description}
@@ -3254,16 +3423,18 @@ export function ReferencePage(): React.JSX.Element {
                 <p className="text-sm text-neutral-500">Select an entry from the list.</p>
               )}
             </section>
-            <div className="min-h-0 overflow-hidden rounded-2xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface-deep,#0a0a0d)]">
-              <StyledWebview
-                key={wikiUrl}
-                title={current ? `BG3 Wiki: ${current.name}` : 'BG3 Wiki reference'}
-                src={wikiUrl}
-                allowpopups
-                className="block h-full w-full border-0"
-                style={{ height: '100%', width: '100%', display: 'flex' }}
-              />
-            </div>
+            {wikiVisible && (
+              <div className="min-h-0 overflow-hidden rounded-2xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface-deep,#0a0a0d)]">
+                <StyledWebview
+                  key={wikiUrl}
+                  title={current ? `BG3 Wiki: ${current.name}` : 'BG3 Wiki reference'}
+                  src={wikiUrl}
+                  allowpopups
+                  className="block h-full w-full border-0"
+                  style={{ height: '100%', width: '100%', display: 'flex' }}
+                />
+              </div>
+            )}
           </main>
         </div>
         {objectiveContextMenu && (
