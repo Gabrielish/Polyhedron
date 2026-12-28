@@ -71,6 +71,7 @@ nsis:
   installerSidebar: resources/installer/installerSidebar.bmp
   uninstallerSidebar: resources/installer/installerSidebar.bmp
   installerHeader: resources/installer/installerHeader.bmp
+  include: resources/installer/native-installer.nsh
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
