@@ -10,7 +10,14 @@ export default defineConfig({
       // dependency tree external makes electron-builder omit deep pnpm
       // dependencies such as math-intrinsics from the packaged app.
       externalizeDeps: {
-        exclude: ['@googleapis/drive', 'google-auth-library']
+        exclude: [
+          '@googleapis/drive',
+          'google-auth-library',
+          'jws',
+          'jwa',
+          'bignumber.js',
+          'es-object-atoms'
+        ]
       },
       rollupOptions: {
         input: {
