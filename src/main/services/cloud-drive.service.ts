@@ -2,10 +2,10 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { app } from 'electron'
-import { google } from 'googleapis'
+import { drive as googleDrive, type drive_v3 } from '@googleapis/drive'
+import { OAuth2Client } from 'google-auth-library'
 import { authenticateDesktopGoogle } from './google-oauth.service'
 import { decryptSecret, encryptSecret } from './secret-storage.service'
-import type { drive_v3 } from 'googleapis'
 import { getDb } from '../database/connection'
 import { config, mod } from '../database/schema'
 import {
@@ -240,7 +240,7 @@ async function getAuth(interactive = false) {
       clientId?: string
       encryptedRefreshToken?: string
     }
-    const auth = new google.auth.OAuth2(clientId, clientSecret)
+    const auth = new OAuth2Client(clientId, clientSecret)
     if (credentials.clientId === clientId && credentials.encryptedRefreshToken) {
       auth.setCredentials({ refresh_token: decryptSecret(credentials.encryptedRefreshToken) })
       try {
@@ -263,7 +263,7 @@ async function getAuth(interactive = false) {
 }
 
 async function getDriveAccount(interactive = false): Promise<CloudAccount> {
-  const drive = google.drive({ version: 'v3', auth: await getAuth(interactive) })
+  const drive = googleDrive({ version: 'v3', auth: await getAuth(interactive) })
   const response = await drive.about.get({ fields: 'user(displayName,emailAddress,photoLink)' })
   const user = response.data.user
   let photoDataUrl: string | undefined
@@ -321,7 +321,7 @@ async function findWorkspaceFile(drive: drive_v3.Drive): Promise<drive_v3.Schema
 }
 
 export async function getPwaSyncModifiedTime(): Promise<string | null> {
-  const drive = google.drive({ version: 'v3', auth: await getAuth() })
+  const drive = googleDrive({ version: 'v3', auth: await getAuth() })
   const result = await drive.files.list({
     q: `name = '${PWA_SYNC_FILE_NAME}' and trashed = false`,
     fields: 'files(modifiedTime)',
@@ -337,7 +337,7 @@ export async function getCloudWorkspaceStatus(): Promise<{
   total: number | null
   fingerprint: string | null
 }> {
-  const drive = google.drive({ version: 'v3', auth: await getAuth() })
+  const drive = googleDrive({ version: 'v3', auth: await getAuth() })
   const file = await findWorkspaceFile(drive)
   if (!file) return { modifiedTime: null, translated: null, total: null, fingerprint: null }
   try {
@@ -738,7 +738,7 @@ export async function uploadWorkspaceToDrive(
   notes?: Record<string, CloudUserNote[]>
 ): Promise<{ fileName: string; modifiedTime?: string; stats: WorkspaceTranslationStats }> {
   const auth = await getAuth()
-  const drive = google.drive({ version: 'v3', auth })
+  const drive = googleDrive({ version: 'v3', auth })
   const existing = await findWorkspaceFile(drive)
   compactAllSessionDeltasSync(projectPath('sessions'))
   const stats = getWorkspaceTranslationStats(projectPath('sessions'), sessionKey)
@@ -798,7 +798,7 @@ export async function downloadWorkspaceFromDrive(
   notes?: Record<string, CloudUserNote[]>
 }> {
   const auth = await getAuth()
-  const drive = google.drive({ version: 'v3', auth })
+  const drive = googleDrive({ version: 'v3', auth })
   const cloudFile = await findWorkspaceFile(drive)
   if (!cloudFile?.id) throw new Error(`No ${CLOUD_FILE_NAME} file was found in Google Drive.`)
 

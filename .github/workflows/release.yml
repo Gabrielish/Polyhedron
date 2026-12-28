@@ -71,7 +71,6 @@ jobs:
           path: |
             dist/*-windows-x64-setup.exe
             dist/*-windows-x64-setup.exe.blockmap
-            dist/*-windows-x64.zip
             dist/*-windows-x64.exe
             dist/latest.yml
           if-no-files-found: error
@@ -100,8 +99,9 @@ jobs:
             VERSION="$(node -p "require('./package.json').version")"
           fi
 
-          WIN_ZIP="$(basename "$(ls release-assets/windows/*-windows-x64.zip | head -n 1)")"
-          cp "release-assets/windows/$WIN_ZIP" "./$WIN_ZIP"
+          WIN_EXE="$(basename "$(ls release-assets/windows/*-windows-x64-setup.exe | head -n 1)")"
+          WIN_ZIP="${WIN_EXE%.exe}.zip"
+          (cd release-assets/windows && zip -0 -j "../../$WIN_ZIP" "$WIN_EXE")
 
           CHANGELOG="$(node -e '
             const fs = require("node:fs");
@@ -146,7 +146,7 @@ jobs:
           fi
           echo "enabled=$SHOULD_UPLOAD" >> "$GITHUB_OUTPUT"
 
-      - name: Upload Windows .zip to Nexus Mods
+      - name: Upload Windows installer (.zip) to Nexus Mods
         if: steps.nexus_gate.outputs.enabled == 'true'
         uses: Nexus-Mods/upload-action@v1.0.0-beta.11
         with:
@@ -154,8 +154,8 @@ jobs:
           mod_id: "14920716411917"
           file_id: "8108133"
           filename: ${{ steps.meta.outputs.win_zip }}
-          display_name: Polyhedron ${{ steps.meta.outputs.version }} Windows x64
-          description: Portable Windows x64 build — extract the archive and run Polyhedron.exe.
+          display_name: Polyhedron ${{ steps.meta.outputs.version }} Windows x64 Setup
+          description: Windows x64 installer — extract the archive and run the setup executable.
           version: ${{ steps.meta.outputs.version }}
           category: main
           archive_existing_version: "true"

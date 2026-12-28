@@ -119,7 +119,7 @@ async function run() {
     setCredentials(value) { this.credentials = value }
   }
   const oauth = await loadTs('src/main/services/google-oauth.service.ts', {
-    googleapis: { google: { auth: { OAuth2: FakeOAuth } } },
+    'google-auth-library': { OAuth2Client: FakeOAuth },
     electron: { shell: { openExternal: async () => {
       assert.equal(new URL(authorization.redirect_uri).hostname, '127.0.0.1')
       assert.equal(authorization.code_challenge_method, 'S256')
@@ -165,7 +165,8 @@ async function run() {
       auth.setCredentials({ refresh_token: 'FAKE_NEW_USER_REFRESH' })
       return auth
     } },
-    googleapis: { google: { auth: { OAuth2: CachedAuth }, drive: () => ({ about: { get: async () => ({ data: { user: { displayName: 'Test user' } } }) } }) } }
+    'google-auth-library': { OAuth2Client: CachedAuth },
+    '@googleapis/drive': { drive: () => ({ about: { get: async () => ({ data: { user: { displayName: 'Test user' } } }) } }) }
   })
   assert.equal((await cloud.getCloudAccount()).connected, true)
   assert.equal(consentCount, 0)

@@ -1,7 +1,9 @@
 appId: com.polyhedron.bg3-mod-translator
 productName: Polyhedron
-afterPack: scripts/prepare-installer-runtime.cjs
 copyright: Copyright © 2026 Gabrielish
+compression: maximum
+electronLanguages:
+  - en-US
 publish:
   provider: github
   owner: Gabrielish
@@ -54,9 +56,6 @@ win:
     - target: nsis
       arch:
         - x64
-    - target: zip
-      arch:
-        - x64
     - target: portable
       arch:
         - x64
@@ -72,7 +71,6 @@ nsis:
   installerSidebar: resources/installer/installerSidebar.bmp
   uninstallerSidebar: resources/installer/installerSidebar.bmp
   installerHeader: resources/installer/installerHeader.bmp
-  include: resources/installer/installer.nsh
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always

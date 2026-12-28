@@ -1,10 +1,10 @@
 import crypto from 'node:crypto'
 import http from 'node:http'
 import { shell } from 'electron'
-import { google } from 'googleapis'
+import { OAuth2Client } from 'google-auth-library'
 
 export async function authenticateDesktopGoogle(clientId: string, clientSecret: string, scope: string) {
-  const auth = new google.auth.OAuth2(clientId, clientSecret)
+  const auth = new OAuth2Client(clientId, clientSecret)
   const { codeVerifier, codeChallenge } = await auth.generateCodeVerifierAsync()
   const state = crypto.randomBytes(32).toString('hex')
   return new Promise<typeof auth>((resolve, reject) => {
