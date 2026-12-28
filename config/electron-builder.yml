@@ -49,8 +49,12 @@ asarUnpack:
 win:
   executableName: Polyhedron
   icon: resources/installer/icon.ico
+  artifactName: ${productName}-${version}-windows-${arch}.${ext}
   target:
     - target: nsis
+      arch:
+        - x64
+    - target: zip
       arch:
         - x64
     - target: portable

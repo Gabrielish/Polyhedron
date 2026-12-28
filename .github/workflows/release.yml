@@ -1,0 +1,237 @@
+name: Build, Release & Upload to Nexus Mods
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      upload_nexus:
+        description: "Upload built .zip packages to Nexus Mods"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows (x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare optional Google Desktop OAuth metadata
+        shell: pwsh
+        env:
+          OAUTH_JSON: ${{ secrets.POLYHEDRON_GOOGLE_OAUTH_JSON }}
+        run: |
+          if (-not [string]::IsNullOrWhiteSpace($env:OAUTH_JSON)) {
+            $oauthPath = Join-Path $env:RUNNER_TEMP "google-drive-credentials.json"
+            [System.IO.File]::WriteAllText($oauthPath, $env:OAUTH_JSON)
+            "POLYHEDRON_GOOGLE_OAUTH_FILE=$oauthPath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          }
+
+      - name: Build application
+        run: pnpm run build
+
+      - name: Package Windows artifacts
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: pnpm exec electron-builder --win --publish never
+
+      - name: Upload Windows build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-artifacts
+          path: |
+            dist/*-windows-x64-setup.exe
+            dist/*-windows-x64-setup.exe.blockmap
+            dist/*-windows-x64.zip
+            dist/*-windows-x64.exe
+            dist/latest.yml
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS (Apple Silicon)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare optional Google Desktop OAuth metadata
+        shell: bash
+        env:
+          OAUTH_JSON: ${{ secrets.POLYHEDRON_GOOGLE_OAUTH_JSON }}
+        run: |
+          if [ -n "$OAUTH_JSON" ]; then
+            oauth_path="$RUNNER_TEMP/google-drive-credentials.json"
+            printf '%s' "$OAUTH_JSON" > "$oauth_path"
+            echo "POLYHEDRON_GOOGLE_OAUTH_FILE=$oauth_path" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build application
+        run: pnpm run build
+
+      - name: Package macOS artifacts
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: pnpm exec electron-builder --mac --publish never
+
+      - name: Upload macOS build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-artifacts
+          path: |
+            dist/*-arm64.dmg
+            dist/*-arm64.dmg.blockmap
+            dist/*-arm64.zip
+            dist/*-arm64.zip.blockmap
+            dist/latest-mac.yml
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release & Nexus Mods
+    runs-on: ubuntu-latest
+    needs: [build-windows, build-macos]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-artifacts
+          path: release-assets/windows
+
+      - name: Download macOS artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-artifacts
+          path: release-assets/macos
+
+      - name: Resolve version, filenames and changelog
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/v}"
+          else
+            VERSION="$(node -p "require('./package.json').version")"
+          fi
+
+          WIN_ZIP="$(basename "$(ls release-assets/windows/*-windows-x64.zip | head -n 1)")"
+          MAC_ZIP="$(basename "$(ls release-assets/macos/*-arm64.zip | head -n 1)")"
+
+          cp "release-assets/windows/$WIN_ZIP" "./$WIN_ZIP"
+          cp "release-assets/macos/$MAC_ZIP" "./$MAC_ZIP"
+
+          CHANGELOG="$(node -e '
+            const fs = require("node:fs");
+            const version = process.argv[1];
+            const path = fs.existsSync("CHANGELOG.md") ? "CHANGELOG.md" : "docs/CHANGELOG.md";
+            if (!fs.existsSync(path)) process.exit(0);
+            const text = fs.readFileSync(path, "utf8");
+            const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const match = text.match(new RegExp(`^##\\s+\\[?v?${escaped}\\]?[^\\n]*\\n([\\s\\S]*?)(?=^##\\s+|(?![\\s\\S]))`, "m"));
+            if (match) process.stdout.write(match[1].trim());
+          ' "$VERSION")"
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "win_zip=$WIN_ZIP" >> "$GITHUB_OUTPUT"
+          echo "mac_zip=$MAC_ZIP" >> "$GITHUB_OUTPUT"
+          {
+            echo "changelog<<EOF_CHANGELOG"
+            echo "${CHANGELOG:-Polyhedron v${VERSION} release.}"
+            echo "EOF_CHANGELOG"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-assets/windows/*
+            release-assets/macos/*
+
+      - name: Check Nexus Mods upload eligibility
+        id: nexus_gate
+        shell: bash
+        env:
+          NEXUS_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
+          DISPATCH_UPLOAD: ${{ inputs.upload_nexus }}
+        run: |
+          SHOULD_UPLOAD="true"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && [ "${DISPATCH_UPLOAD}" != "true" ]; then
+            SHOULD_UPLOAD="false"
+          fi
+          if [ -z "$NEXUS_KEY" ]; then
+            echo "::warning::NEXUSMODS_API_KEY secret is not configured; skipping Nexus Mods upload."
+            SHOULD_UPLOAD="false"
+          fi
+          echo "enabled=$SHOULD_UPLOAD" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Windows .zip to Nexus Mods
+        if: steps.nexus_gate.outputs.enabled == 'true'
+        uses: Nexus-Mods/upload-action@v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          mod_id: "14920716411917"
+          file_id: "8108133"
+          filename: ${{ steps.meta.outputs.win_zip }}
+          display_name: Polyhedron ${{ steps.meta.outputs.version }} Windows x64
+          description: Portable Windows x64 build — extract the archive and run Polyhedron.exe.
+          version: ${{ steps.meta.outputs.version }}
+          category: main
+          archive_existing_version: "true"
+          allow_mod_manager_download: "false"
+          primary_mod_manager_download: "false"
+          update_mod_version: "true"
+          changelog: ${{ steps.meta.outputs.changelog }}
+
+      - name: Upload macOS .zip to Nexus Mods
+        if: steps.nexus_gate.outputs.enabled == 'true'
+        uses: Nexus-Mods/upload-action@v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          mod_id: "14920716411917"
+          file_id: "8108130"
+          filename: ${{ steps.meta.outputs.mac_zip }}
+          display_name: Polyhedron ${{ steps.meta.outputs.version }} macOS Apple Silicon
+          description: macOS Apple Silicon (arm64) build — extract and move Polyhedron.app to Applications.
+          version: ${{ steps.meta.outputs.version }}
+          category: main
+          archive_existing_version: "true"
+          allow_mod_manager_download: "false"
+          primary_mod_manager_download: "false"
+          update_mod_version: "false"
