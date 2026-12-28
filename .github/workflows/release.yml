@@ -6,6 +6,14 @@ on:
       - "v*"
   workflow_dispatch:
     inputs:
+      build_windows:
+        description: "Build & publish Windows (x64)"
+        type: boolean
+        default: true
+      build_macos:
+        description: "Build & publish macOS (Apple Silicon)"
+        type: boolean
+        default: true
       upload_nexus:
         description: "Upload built .zip packages to Nexus Mods"
         type: boolean
@@ -17,6 +25,7 @@ permissions:
 jobs:
   build-windows:
     name: Build Windows (x64)
+    if: github.event_name != 'workflow_dispatch' || inputs.build_windows
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -67,8 +76,97 @@ jobs:
             dist/latest.yml
           if-no-files-found: error
 
+  publish-windows:
+    name: Publish Windows (Release & Nexus)
+    needs: [build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-artifacts
+          path: release-assets/windows
+
+      - name: Resolve version, filename and changelog
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/v}"
+          else
+            VERSION="$(node -p "require('./package.json').version")"
+          fi
+
+          WIN_ZIP="$(basename "$(ls release-assets/windows/*-windows-x64.zip | head -n 1)")"
+          cp "release-assets/windows/$WIN_ZIP" "./$WIN_ZIP"
+
+          CHANGELOG="$(node -e '
+            const fs = require("node:fs");
+            const version = process.argv[1];
+            const path = fs.existsSync("CHANGELOG.md") ? "CHANGELOG.md" : "docs/CHANGELOG.md";
+            if (!fs.existsSync(path)) process.exit(0);
+            const text = fs.readFileSync(path, "utf8");
+            const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const match = text.match(new RegExp(`^##\\s+\\[?v?${escaped}\\]?[^\\n]*\\n([\\s\\S]*?)(?=^##\\s+|(?![\\s\\S]))`, "m"));
+            if (match) process.stdout.write(match[1].trim());
+          ' "$VERSION")"
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "win_zip=$WIN_ZIP" >> "$GITHUB_OUTPUT"
+          {
+            echo "changelog<<EOF_CHANGELOG"
+            echo "${CHANGELOG:-Polyhedron v${VERSION} release.}"
+            echo "EOF_CHANGELOG"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Attach Windows assets to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/windows/*
+
+      - name: Check Nexus Mods upload eligibility
+        id: nexus_gate
+        shell: bash
+        env:
+          NEXUS_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
+          DISPATCH_UPLOAD: ${{ inputs.upload_nexus }}
+        run: |
+          SHOULD_UPLOAD="true"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && [ "${DISPATCH_UPLOAD}" != "true" ]; then
+            SHOULD_UPLOAD="false"
+          fi
+          if [ -z "$NEXUS_KEY" ]; then
+            echo "::warning::NEXUSMODS_API_KEY secret is not configured; skipping Nexus Mods upload."
+            SHOULD_UPLOAD="false"
+          fi
+          echo "enabled=$SHOULD_UPLOAD" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Windows .zip to Nexus Mods
+        if: steps.nexus_gate.outputs.enabled == 'true'
+        uses: Nexus-Mods/upload-action@v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          mod_id: "14920716411917"
+          file_id: "8108133"
+          filename: ${{ steps.meta.outputs.win_zip }}
+          display_name: Polyhedron ${{ steps.meta.outputs.version }} Windows x64
+          description: Portable Windows x64 build — extract the archive and run Polyhedron.exe.
+          version: ${{ steps.meta.outputs.version }}
+          category: main
+          archive_existing_version: "true"
+          allow_mod_manager_download: "false"
+          primary_mod_manager_download: "false"
+          update_mod_version: "true"
+          changelog: ${{ steps.meta.outputs.changelog }}
+
   build-macos:
     name: Build macOS (Apple Silicon)
+    if: github.event_name != 'workflow_dispatch' || inputs.build_macos
     runs-on: macos-latest
     steps:
       - name: Checkout
@@ -119,19 +217,13 @@ jobs:
             dist/latest-mac.yml
           if-no-files-found: error
 
-  publish:
-    name: Publish GitHub Release & Nexus Mods
+  publish-macos:
+    name: Publish macOS (Release & Nexus)
+    needs: [build-macos]
     runs-on: ubuntu-latest
-    needs: [build-windows, build-macos]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Download Windows artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: windows-artifacts
-          path: release-assets/windows
 
       - name: Download macOS artifacts
         uses: actions/download-artifact@v4
@@ -139,7 +231,7 @@ jobs:
           name: macos-artifacts
           path: release-assets/macos
 
-      - name: Resolve version, filenames and changelog
+      - name: Resolve version and filename
         id: meta
         shell: bash
         run: |
@@ -149,40 +241,18 @@ jobs:
             VERSION="$(node -p "require('./package.json').version")"
           fi
 
-          WIN_ZIP="$(basename "$(ls release-assets/windows/*-windows-x64.zip | head -n 1)")"
           MAC_ZIP="$(basename "$(ls release-assets/macos/*-arm64.zip | head -n 1)")"
-
-          cp "release-assets/windows/$WIN_ZIP" "./$WIN_ZIP"
           cp "release-assets/macos/$MAC_ZIP" "./$MAC_ZIP"
 
-          CHANGELOG="$(node -e '
-            const fs = require("node:fs");
-            const version = process.argv[1];
-            const path = fs.existsSync("CHANGELOG.md") ? "CHANGELOG.md" : "docs/CHANGELOG.md";
-            if (!fs.existsSync(path)) process.exit(0);
-            const text = fs.readFileSync(path, "utf8");
-            const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-            const match = text.match(new RegExp(`^##\\s+\\[?v?${escaped}\\]?[^\\n]*\\n([\\s\\S]*?)(?=^##\\s+|(?![\\s\\S]))`, "m"));
-            if (match) process.stdout.write(match[1].trim());
-          ' "$VERSION")"
-
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "win_zip=$WIN_ZIP" >> "$GITHUB_OUTPUT"
           echo "mac_zip=$MAC_ZIP" >> "$GITHUB_OUTPUT"
-          {
-            echo "changelog<<EOF_CHANGELOG"
-            echo "${CHANGELOG:-Polyhedron v${VERSION} release.}"
-            echo "EOF_CHANGELOG"
-          } >> "$GITHUB_OUTPUT"
 
-      - name: Publish GitHub Release
+      - name: Attach macOS assets to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: |
-            release-assets/windows/*
-            release-assets/macos/*
+          files: release-assets/macos/*
 
       - name: Check Nexus Mods upload eligibility
         id: nexus_gate
@@ -200,24 +270,6 @@ jobs:
             SHOULD_UPLOAD="false"
           fi
           echo "enabled=$SHOULD_UPLOAD" >> "$GITHUB_OUTPUT"
-
-      - name: Upload Windows .zip to Nexus Mods
-        if: steps.nexus_gate.outputs.enabled == 'true'
-        uses: Nexus-Mods/upload-action@v1.0.0-beta.11
-        with:
-          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
-          mod_id: "14920716411917"
-          file_id: "8108133"
-          filename: ${{ steps.meta.outputs.win_zip }}
-          display_name: Polyhedron ${{ steps.meta.outputs.version }} Windows x64
-          description: Portable Windows x64 build — extract the archive and run Polyhedron.exe.
-          version: ${{ steps.meta.outputs.version }}
-          category: main
-          archive_existing_version: "true"
-          allow_mod_manager_download: "false"
-          primary_mod_manager_download: "false"
-          update_mod_version: "true"
-          changelog: ${{ steps.meta.outputs.changelog }}
 
       - name: Upload macOS .zip to Nexus Mods
         if: steps.nexus_gate.outputs.enabled == 'true'
