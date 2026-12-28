@@ -38,6 +38,12 @@ files:
   - '!**/*.db-*'
   - '!**/*.pws'
   - '!**/.env*'
+  - '!**/node_modules/**/*.d.ts'
+  - '!**/node_modules/**/*.d.cts'
+  - '!**/node_modules/**/*.d.mts'
+  - '!**/node_modules/**/*.map'
+  - '!**/node_modules/**/{README,CHANGELOG,HISTORY,AUTHORS}*'
+  - '!**/node_modules/**/{test,__tests__,tests,docs,example,examples}/**'
 asarUnpack:
   - resources/migrations/**
   - resources/tools/**
