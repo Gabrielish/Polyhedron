@@ -7,6 +7,7 @@ type AppDb = ReturnType<typeof drizzle>
 export interface ModUpsertOptions {
   totalStrings?: number
   lastFilePath?: string
+  gameProfile?: string
 }
 
 export interface ModRenameOptions {
@@ -34,7 +35,7 @@ export class ModRepository {
   }
 
   upsert(name: string, options: ModUpsertOptions = {}): void {
-    const { totalStrings, lastFilePath } = options
+    const { totalStrings, lastFilePath, gameProfile } = options
     this.db
       .insert(mod)
       .values({ name, ...options })
@@ -43,6 +44,7 @@ export class ModRepository {
         set: {
           ...(totalStrings !== undefined && { totalStrings }),
           ...(lastFilePath !== undefined && { lastFilePath }),
+          ...(gameProfile !== undefined && { gameProfile }),
           updatedAt: sql`(datetime('now'))`
         }
       })

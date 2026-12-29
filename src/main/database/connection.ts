@@ -32,6 +32,7 @@ export function getDb(): AppDb {
     _sqlite.pragma('foreign_keys = ON')
     _db = drizzle(_sqlite, { schema })
     migrate(_db, { migrationsFolder: getMigrationsFolder() })
+    ensureModGameProfileColumn(_sqlite)
     backfillDictionaryTextKeys(_sqlite)
     seedLanguages(_db)
     seedPromptSlots(_db)
@@ -86,6 +87,21 @@ function backfillDictionaryTextKeys(sqlite: Database.Database): void {
       )
     }
   })()
+}
+
+function ensureModGameProfileColumn(sqlite: Database.Database): void {
+  const columns = sqlite.prepare('PRAGMA table_info(mod)').all() as Array<{ name: string }>
+  if (columns.some((col) => col.name === 'game_profile')) return
+  sqlite.exec("ALTER TABLE mod ADD COLUMN game_profile TEXT NOT NULL DEFAULT 'bg3'")
+  const dosConfigs = sqlite
+    .prepare("SELECT key, value FROM config WHERE key IN ('last_project_dos1', 'last_project_dos2')")
+    .all() as Array<{ key: string; value: string | null }>
+  const update = sqlite.prepare('UPDATE mod SET game_profile = ? WHERE name = ?')
+  for (const row of dosConfigs) {
+    if (!row.value) continue
+    const profile = row.key === 'last_project_dos1' ? 'dos1' : 'dos2'
+    update.run(profile, row.value)
+  }
 }
 
 function getMigrationsFolder(): string {

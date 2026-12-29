@@ -1,9 +1,9 @@
 import { Check, Loader2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AppTooltip } from '@/components/shared/AppTooltip'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
 import type { TranslationSession } from '../types'
-import { RomanianDiacritics } from './RomanianDiacritics'
+import { getDiacriticsProfile, LanguageDiacritics } from './RomanianDiacritics'
 import { TranslationStats } from './TranslationStats'
 
 interface EditorHeaderProps {
@@ -32,10 +32,14 @@ export function EditorHeader({
   onSave
 }: EditorHeaderProps): React.JSX.Element {
   const { t } = useAppTranslation(['translate', 'common'])
-  const [showRomanianDiacritics, setShowRomanianDiacritics] = useState(false)
-  const isRomanianTarget = /^(?:ro|romanian)(?:[-_]|$)/i.test(session.targetLang.trim())
+  const [showDiacritics, setShowDiacritics] = useState(false)
+  const diacriticsProfile = getDiacriticsProfile(session.targetLang)
   const saving = isSaving || session.autoSaveStatus === 'saving'
   const pending = !saving && session.autoSaveStatus === 'pending'
+
+  useEffect(() => {
+    window.dispatchEvent(new Event('polyhedron:status-tabs-host-ready'))
+  }, [])
 
   return (
     <div
@@ -46,23 +50,27 @@ export function EditorHeader({
         {/* Left: Compact filter segmented pill + Filters popover portal */}
         <div id="translation-status-tabs" className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" />
 
-        {/* Right: Romanian diacritics + quiet auto-save + progress bar on far right */}
+        {/* Right: Language diacritics + quiet auto-save + progress bar on far right */}
         <div className="flex shrink-0 items-center gap-2">
-          {isRomanianTarget && (
+          {diacriticsProfile && (
             <div className="flex items-center gap-1.5">
-              {showRomanianDiacritics && <RomanianDiacritics />}
-              <AppTooltip label="Diacritics" placement="bottom" focusable={false}>
+              {showDiacritics && <LanguageDiacritics targetLang={session.targetLang} />}
+              <AppTooltip
+                label={`${diacriticsProfile.language} diacritics`}
+                placement="bottom"
+                focusable={false}
+              >
                 <button
                   type="button"
-                  onClick={() => setShowRomanianDiacritics((visible) => !visible)}
-                  aria-expanded={showRomanianDiacritics}
+                  onClick={() => setShowDiacritics((visible) => !visible)}
+                  aria-expanded={showDiacritics}
                   className={`flex h-7 cursor-pointer items-center rounded-full border px-2.5 font-mono text-[11px] font-medium transition-colors ${
-                    showRomanianDiacritics
-                      ? 'border-[var(--poly-border-strong,#32323b)] bg-[var(--poly-surface-elevated,#24242a)] text-white'
-                      : 'border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#141418)] text-[#8b8d98] hover:text-white'
+                    showDiacritics
+                      ? 'border-[var(--poly-border-strong,#32323b)] bg-[var(--poly-surface-elevated,#24242a)] text-[var(--poly-fg,#ffffff)]'
+                      : 'border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#141418)] text-[#8b8d98] hover:text-[var(--poly-fg,#ffffff)]'
                   }`}
                 >
-                  ăâî
+                  {diacriticsProfile.badge}
                 </button>
               </AppTooltip>
             </div>
@@ -70,7 +78,7 @@ export function EditorHeader({
 
           {/* Quiet Auto-Save status chip */}
           <AppTooltip
-            label={saving ? 'Saving…' : pending ? 'Unsaved · Ctrl+S' : 'Save · Ctrl+S'}
+            label={saving ? 'Saving…' : pending ? 'Unsaved · Save' : 'Save now'}
             placement="bottom"
             focusable={false}
           >

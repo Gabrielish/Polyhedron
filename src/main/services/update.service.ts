@@ -234,7 +234,7 @@ export async function forceDownloadUpdate(): Promise<'downloaded' | 'opened-rele
 export async function installForcedUpdate(): Promise<void> {
   if (!forcedInstallerPath) throw new Error('Download the force update installer first.')
   const installerPath = forcedInstallerPath
-  const installer = spawn(installerPath, [], { detached: true, stdio: 'ignore' })
+  const installer = spawn(installerPath, ['--updated'], { detached: true, stdio: 'ignore' })
   await new Promise<void>((resolve, reject) => {
     installer.once('error', reject)
     installer.once('spawn', resolve)
@@ -245,5 +245,5 @@ export async function installForcedUpdate(): Promise<void> {
 }
 
 export function installUpdate(): void {
-  autoUpdater.quitAndInstall()
+  autoUpdater.quitAndInstall(false, true)
 }

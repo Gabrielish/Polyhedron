@@ -34,8 +34,14 @@ import { migrateLegacyUserData } from './services/user-data-migration.service'
 import { applyWindowsAppIcon, savedWindowsAppIcon, updateAppIcon } from './services/app-icon.service'
 import { ejectMacInstallationImages } from './services/mac-install-image.service'
 import { installIpcSecurity, isAllowedExternalUrl, isAllowedReferenceUrl } from './utils/ipc-security'
+import {
+  openGitHubFeedbackIssue,
+  submitFeedback,
+  type FeedbackSubmissionPayload
+} from './services/feedback.service'
 
 let mainWindow: BrowserWindow | null = null
+let isQuitting = false
 
 // Dev-only: load .env so keys like GEMINI_API_KEY are available for testing without first
 // pasting them into Settings. Packaged builds read keys from the config store only.
@@ -60,7 +66,7 @@ async function refreshAppIcon(forceRefresh = false): Promise<void> {
   const accent = db.select().from(config).where(eq(config.key, 'theme_accent')).get()?.value
   const style = db.select().from(config).where(eq(config.key, 'theme_app_icon_style')).get()?.value
   const foreground = db.select().from(config).where(eq(config.key, 'theme_accent_foreground')).get()?.value
-  await updateAppIcon(mainWindow, accent ?? '#8C52FF', style ?? 'accent-background', foreground === 'black' ? 'black' : 'white', forceRefresh)
+  await updateAppIcon(mainWindow, accent ?? '#8C52FF', style ?? 'monochrome', foreground === 'black' ? 'black' : 'white', forceRefresh)
 }
 
 function createWindow(): void {
@@ -103,6 +109,16 @@ function createWindow(): void {
   })
 
   setupWindowEvents(mainWindow)
+
+  // On macOS, clicking the red close button hides the window to the Dock so
+  // clicking the Dock icon restores the active translation session instantly
+  // without tearing down the database or reloading 200k+ strings.
+  mainWindow.on('close', (event) => {
+    if (process.platform === 'darwin' && !isQuitting) {
+      event.preventDefault()
+      mainWindow?.hide()
+    }
+  })
 
   mainWindow.on('closed', () => {
     mainWindow = null
@@ -155,6 +171,12 @@ app.whenReady().then(() => {
   migrateLegacyUserData()
   installIpcSecurity(getWindow)
   ipcMain.handle('app:version', () => version)
+  ipcMain.handle('app:submitFeedback', (_event, payload: FeedbackSubmissionPayload) =>
+    submitFeedback(payload)
+  )
+  ipcMain.handle('app:openFeedbackGitHub', (_event, payload: FeedbackSubmissionPayload) => {
+    openGitHubFeedbackIssue(payload)
+  })
   electronApp.setAppUserModelId('com.polyhedron.bg3-mod-translator')
   const repos = createRepositoryRegistry(getDb())
 
@@ -192,22 +214,30 @@ app.whenReady().then(() => {
   }
 
   app.on('activate', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore()
+      mainWindow.show()
+      mainWindow.focus()
+      return
+    }
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
 
-// Flush and release the SQLite handle for every quit path (including Cmd+Q on
-// macOS, where `window-all-closed` is not emitted until much later).
 app.on('before-quit', () => {
-  closeDb()
+  isQuitting = true
 })
 
 let savesFlushed = false
 app.on('will-quit', (event) => {
-  if (savesFlushed) return
+  if (savesFlushed) {
+    closeDb()
+    return
+  }
   event.preventDefault()
   void Promise.all([flushSessionSaves(), flushDictionarySaves()]).finally(() => {
     savesFlushed = true
+    closeDb()
     app.quit()
   })
 })
@@ -221,8 +251,8 @@ process.on('unhandledRejection', (reason) => {
 })
 
 app.on('window-all-closed', () => {
-  closeDb()
   if (process.platform !== 'darwin') {
+    closeDb()
     app.quit()
   }
 })

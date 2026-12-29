@@ -1,5 +1,14 @@
 export const SECRET_CONFIG_KEYS = [
-  'openai_key', 'deepl_key', 'google_key', 'anthropic_key', 'gemini_key', 'grok_key'
+  'openai_key',
+  'deepl_key',
+  'google_key',
+  'anthropic_key',
+  'gemini_key',
+  'grok_key',
+  'deepseek_key',
+  'openrouter_key',
+  'cloud_webdav_password',
+  'cloud_github_token'
 ] as const
 
 // This is a presence indicator, never an API credential.

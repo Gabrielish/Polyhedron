@@ -1,5 +1,6 @@
 export type SelectionCopyFormat =
   | 'ids'
+  | 'translation'
   | 'source'
   | 'source-ids'
   | 'source-target'
@@ -10,6 +11,7 @@ export function formatSelectionForClipboard(
   format: SelectionCopyFormat
 ): string {
   if (format === 'ids') return entries.map((entry) => entry.uid).join('\n')
+  if (format === 'translation') return entries.map((entry) => entry.target).join('\n')
   if (format === 'source') return entries.map((entry) => entry.source).join('\n')
   if (format === 'source-target') {
     return entries.map((entry) => `${entry.source}\n${entry.target}`).join('\n\n')

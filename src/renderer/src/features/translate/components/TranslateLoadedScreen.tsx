@@ -126,16 +126,20 @@ export function TranslateLoadedScreen({ session }: TranslateLoadedScreenProps): 
     if (selected.length === 0) return
     try {
       await navigator.clipboard.writeText(formatSelectionForClipboard(selected, format))
-      const label = format === 'ids'
-        ? `content ${selected.length === 1 ? 'ID' : 'IDs'}`
-        : format === 'source'
-          ? `source ${selected.length === 1 ? 'text' : 'texts'}`
-          : format === 'source-target'
-            ? `source and translation ${selected.length === 1 ? 'text' : 'texts'}`
-            : format === 'source-target-ids'
-              ? `source, translation, and IDs for ${selected.length} ${selected.length === 1 ? 'entry' : 'entries'}`
-          : `source ${selected.length === 1 ? 'entry' : 'entries'} with IDs`
-      toast.success(`${selected.length} ${label} copied to clipboard`, { position: 'bottom-right' })
+      const count = selected.length
+      const message =
+        format === 'ids'
+          ? `${count} content ${count === 1 ? 'ID' : 'IDs'} copied to clipboard`
+          : format === 'translation'
+            ? `${count} ${count === 1 ? 'translation' : 'translations'} copied to clipboard`
+            : format === 'source'
+              ? `${count} source ${count === 1 ? 'text' : 'texts'} copied to clipboard`
+              : format === 'source-target'
+                ? `${count} source and translation ${count === 1 ? 'pair' : 'pairs'} copied to clipboard`
+                : format === 'source-target-ids'
+                  ? `Source, translation, and IDs for ${count} ${count === 1 ? 'entry' : 'entries'} copied to clipboard`
+                  : `${count} source ${count === 1 ? 'entry' : 'entries'} with IDs copied to clipboard`
+      toast.success(message, { position: 'bottom-right' })
     } catch {
       toast.error('Could not copy the selected entries to clipboard.', { position: 'bottom-right' })
     }
@@ -199,8 +203,16 @@ export function TranslateLoadedScreen({ session }: TranslateLoadedScreenProps): 
 
       <AlreadyTranslatedDialog
         open={batch.pendingDecision}
+        providerLabel={
+          batch.pendingProvider === 'deepl'
+            ? 'DeepL'
+            : batch.pendingProvider === 'google'
+              ? 'Google Translate'
+              : getProviderMeta(batch.pendingProvider).name
+        }
         translatedCount={batch.pendingTranslatedCount}
         untranslatedCount={batch.pendingUntranslatedCount}
+        totalChars={batch.pendingTotalChars}
         onProceedAll={batch.confirmProceedAll}
         onSendOnlyUntranslated={batch.confirmSendOnlyUntranslated}
         onClose={batch.cancelPending}

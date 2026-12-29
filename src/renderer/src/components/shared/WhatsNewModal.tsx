@@ -11,7 +11,7 @@ import {
   Wrench,
   X
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import {
   RELEASE_NOTES,
@@ -65,14 +65,6 @@ export function WhatsNewModal({
   version: string
   onClose: () => void
 }): React.JSX.Element | null {
-  const defaultVersion =
-    RELEASE_NOTES.find((item) => item.version === version)?.version ?? RELEASE_NOTES[0].version
-  const [selectedVersion, setSelectedVersion] = useState(defaultVersion)
-
-  useEffect(() => {
-    if (open) setSelectedVersion(defaultVersion)
-  }, [open, defaultVersion])
-
   useEffect(() => {
     if (!open) return
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -87,8 +79,7 @@ export function WhatsNewModal({
 
   if (!open) return null
 
-  const activeRelease =
-    RELEASE_NOTES.find((item) => item.version === selectedVersion) ?? RELEASE_NOTES[0]
+  const activeRelease = RELEASE_NOTES[0]
   const isCurrentInstalled = activeRelease.version === (version || RELEASE_NOTES[0].version)
 
   return createPortal(
@@ -135,40 +126,6 @@ export function WhatsNewModal({
             >
               <X size={16} strokeWidth={1.8} />
             </button>
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <div
-              role="tablist"
-              aria-label="Release versions"
-              className="inline-flex items-center gap-1 rounded-full border border-[var(--poly-border,#1f1f27)] bg-[var(--poly-surface-deep,#0e0e12)] p-1"
-            >
-              {RELEASE_NOTES.map((release) => {
-                const selected = release.version === activeRelease.version
-                return (
-                  <button
-                    key={release.version}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => setSelectedVersion(release.version)}
-                    className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition-colors ${
-                      selected
-                        ? 'bg-[var(--poly-surface-elevated,#23232c)] text-white'
-                        : 'text-[#848794] hover:text-[#d5d7e0]'
-                    }`}
-                  >
-                    <span>v{release.version}</span>
-                    {release.version === (version || RELEASE_NOTES[0].version) && (
-                      <span
-                        className="h-1.5 w-1.5 rounded-full"
-                        style={{ backgroundColor: 'var(--poly-accent)' }}
-                      />
-                    )}
-                  </button>
-                )
-              })}
-            </div>
           </div>
         </header>
 

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -25,6 +25,7 @@ import { encodeEntities } from './xml-entities.service'
 import { parseLocalizationXml, writeLocalizationXml } from './xml-parser.service'
 import { createZip, extract } from './zip.service'
 import { writePackage } from './pak/pak-writer'
+import { readLoca } from './pak/loca-reader'
 import { writeLoca } from './pak/loca-writer'
 import { projectPath } from '../utils/app-paths'
 
@@ -109,8 +110,65 @@ async function runDivine(args: string[]): Promise<void> {
 
 export async function exportLocalizationPak(
   entries: ExportPackageEntry[],
-  outputPath: string
+  outputPath: string,
+  gameProfile: TranslationGameProfile = 'bg3'
 ): Promise<{ outputPath: string }> {
+  if (gameProfile === 'dos1' || gameProfile === 'dos2') {
+    const tempDir = createTempDir('polyhedron_divinity_export')
+    const wantsZip = outputPath.toLowerCase().endsWith('.zip') || process.platform === 'darwin'
+    const packageRoot = path.join(tempDir, 'package')
+    const languageDir = wantsZip
+      ? path.join(packageRoot, 'Data', 'Localization', 'English')
+      : path.join(packageRoot, 'Localization', 'English')
+
+    try {
+      fs.mkdirSync(languageDir, { recursive: true })
+      const defaults = entries
+        .filter((entry) => !entry.genderVariant || entry.genderVariant === 'default')
+        .map((entry) => ({
+          uid: entry.uid,
+          version: entry.version || '1',
+          text: entry.target || entry.source
+        }))
+
+      const xmlPath = path.join(languageDir, 'english.xml')
+      writeLocalizationXml(
+        defaults.map((entry) => ({
+          contentuid: entry.uid,
+          version: entry.version,
+          text: encodeEntities(entry.text)
+        })),
+        xmlPath
+      )
+
+      if (gameProfile === 'dos2') {
+        writeLoca(
+          defaults.map((entry) => ({
+            key: entry.uid,
+            version: Number(entry.version) || 1,
+            text: entry.text
+          })),
+          path.join(languageDir, 'english.loca')
+        )
+      }
+
+      fs.mkdirSync(path.dirname(outputPath), { recursive: true })
+      if (wantsZip) {
+        createZip(packageRoot, outputPath)
+      } else {
+        const divineGame = gameProfile === 'dos2' ? 'dos2de' : 'dosee'
+        await runDivine(['-g', divineGame, '-s', packageRoot, '-d', outputPath, '-a', 'create-package'])
+      }
+
+      if (!fs.existsSync(outputPath)) {
+        throw new Error('Failed to create the Divinity localization package')
+      }
+      return { outputPath }
+    } finally {
+      cleanupTempDir(tempDir)
+    }
+  }
+
   const templateRoot = bundledAssetPath(path.join('resources/localization-template'))
   if (!fs.existsSync(templateRoot)) throw new Error(`PAK template was not found at ${templateRoot}`)
 
@@ -195,9 +253,71 @@ export async function exportLocalizationPak(
 
 export async function injectLocalizationPak(
   entries: ExportPackageEntry[],
-  platform: 'windows' | 'macos'
+  platform: 'windows' | 'macos',
+  gameProfile: TranslationGameProfile = 'bg3'
 ): Promise<{ pakPath: string; backupCreated: boolean }> {
   const home = os.homedir()
+  if (gameProfile === 'dos1' || gameProfile === 'dos2') {
+    const isDos2 = gameProfile === 'dos2'
+    const candidates =
+      platform === 'macos'
+        ? isDos2
+          ? [
+              path.join(home, 'Library', 'Application Support', 'Steam', 'steamapps', 'common', 'Divinity Original Sin 2', 'Divinity - Original Sin 2.app', 'Contents', 'Data', 'Localization'),
+              path.join(home, 'Library', 'Application Support', 'Steam', 'steamapps', 'common', 'Divinity Original Sin 2', 'Divinity - Original Sin 2.app', 'Contents', 'Resources', 'Data', 'Localization'),
+              path.join(home, 'Library', 'Application Support', 'Steam', 'steamapps', 'common', 'Divinity Original Sin 2', 'Data', 'Localization')
+            ]
+          : [
+              path.join(home, 'Library', 'Application Support', 'Steam', 'steamapps', 'common', 'Divinity Original Sin Enhanced Edition', 'Divinity - Original Sin Enhanced Edition.app', 'Contents', 'Resources', 'Data', 'Localization'),
+              path.join(home, 'Library', 'Application Support', 'Steam', 'steamapps', 'common', 'Divinity Original Sin Enhanced Edition', 'Divinity - Original Sin Enhanced Edition.app', 'Contents', 'Data', 'Localization'),
+              path.join(home, 'Library', 'Application Support', 'Steam', 'steamapps', 'common', 'Divinity Original Sin Enhanced Edition', 'Data', 'Localization')
+            ]
+        : isDos2
+          ? [
+              path.join('C:', 'Program Files (x86)', 'Steam', 'steamapps', 'common', 'Divinity Original Sin 2', 'DefEd', 'Data', 'Localization'),
+              path.join('C:', 'Program Files', 'Steam', 'steamapps', 'common', 'Divinity Original Sin 2', 'DefEd', 'Data', 'Localization'),
+              path.join('C:', 'Program Files (x86)', 'Steam', 'steamapps', 'common', 'Divinity Original Sin 2', 'Data', 'Localization')
+            ]
+          : [
+              path.join('C:', 'Program Files (x86)', 'Steam', 'steamapps', 'common', 'Divinity Original Sin Enhanced Edition', 'Data', 'Localization'),
+              path.join('C:', 'Program Files', 'Steam', 'steamapps', 'common', 'Divinity Original Sin Enhanced Edition', 'Data', 'Localization')
+            ]
+
+    const localizationDir = candidates.find((candidate) => fs.existsSync(candidate))
+    if (!localizationDir) {
+      const label = isDos2 ? 'Divinity: Original Sin 2' : 'Divinity: Original Sin'
+      throw new Error(`${label} Localization folder was not found. Checked: ${candidates.join(' | ')}`)
+    }
+
+    const englishDir = path.join(localizationDir, 'English')
+    fs.mkdirSync(englishDir, { recursive: true })
+    const xmlOutPath = path.join(englishDir, 'english.xml')
+    const locaOutPath = path.join(englishDir, 'english.loca')
+    const xmlBackupPath = `${xmlOutPath}.bak`
+    let backupCreated = false
+    if (fs.existsSync(xmlOutPath) && !fs.existsSync(xmlBackupPath)) {
+      fs.copyFileSync(xmlOutPath, xmlBackupPath)
+      backupCreated = true
+    }
+    const locEntries = entries.map((entry) => ({
+      contentuid: entry.uid,
+      version: entry.version || '1',
+      text: encodeEntities(entry.target || entry.source)
+    }))
+    writeLocalizationXml(locEntries, xmlOutPath)
+    if (isDos2) {
+      writeLoca(
+        entries.map((entry) => ({
+          key: entry.uid,
+          version: Number(entry.version) || 1,
+          text: entry.target || entry.source
+        })),
+        locaOutPath
+      )
+    }
+    return { pakPath: xmlOutPath, backupCreated }
+  }
+
   const candidates =
     platform === 'macos'
       ? [
@@ -322,6 +442,189 @@ export async function injectLocalizationPak(
   }
 }
 
+function escapeXmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+export function resolveGameUserDataDir(
+  platform: 'windows' | 'macos',
+  gameProfile: TranslationGameProfile = 'bg3'
+): string {
+  const home = os.homedir()
+  if (gameProfile === 'dos2') {
+    const defEd = path.join(home, 'Documents', 'Larian Studios', 'Divinity Original Sin 2 Definitive Edition')
+    const classic = path.join(home, 'Documents', 'Larian Studios', 'Divinity Original Sin 2')
+    return fs.existsSync(defEd) || !fs.existsSync(classic) ? defEd : classic
+  }
+  if (gameProfile === 'dos1') {
+    const ee = path.join(home, 'Documents', 'Larian Studios', 'Divinity Original Sin Enhanced Edition')
+    const classic = path.join(home, 'Documents', 'Larian Studios', 'Divinity Original Sin')
+    return fs.existsSync(ee) || !fs.existsSync(classic) ? ee : classic
+  }
+  if (platform === 'macos') {
+    return path.join(home, 'Documents', 'Larian Studios', "Baldur's Gate 3")
+  }
+  const localAppData = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local')
+  return path.join(localAppData, 'Larian Studios', "Baldur's Gate 3")
+}
+
+export function resolveGameModsDir(
+  platform: 'windows' | 'macos',
+  gameProfile: TranslationGameProfile = 'bg3'
+): string {
+  return path.join(resolveGameUserDataDir(platform, gameProfile), 'Mods')
+}
+
+function findModSettingsPaths(
+  platform: 'windows' | 'macos',
+  gameProfile: TranslationGameProfile
+): string[] {
+  const userDataDir = resolveGameUserDataDir(platform, gameProfile)
+  const profilesDir = path.join(userDataDir, 'PlayerProfiles')
+  if (gameProfile === 'bg3') {
+    return [path.join(profilesDir, 'Public', 'modsettings.lsx')]
+  }
+  if (!fs.existsSync(profilesDir)) return []
+  const found: string[] = []
+  for (const entry of fs.readdirSync(profilesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    const candidate = path.join(profilesDir, entry.name, 'modsettings.lsx')
+    if (fs.existsSync(candidate)) found.push(candidate)
+  }
+  return found
+}
+
+function upsertModSettingsEntry(
+  modSettingsPath: string,
+  meta: MetaInfo,
+  md5: string
+): { updated: boolean; backupCreated: boolean } {
+  if (!fs.existsSync(modSettingsPath)) {
+    return { updated: false, backupCreated: false }
+  }
+
+  let xml = fs.readFileSync(modSettingsPath, 'utf8')
+  const modsOpenMatch = xml.match(/<node\s+id="Mods"[^>]*>\s*<children>/)
+  if (!modsOpenMatch || modsOpenMatch.index === undefined) {
+    return { updated: false, backupCreated: false }
+  }
+
+  const backupPath = `${modSettingsPath}.bak`
+  let backupCreated = false
+  if (!fs.existsSync(backupPath)) {
+    fs.copyFileSync(modSettingsPath, backupPath)
+    backupCreated = true
+  }
+
+  const shortDescNode = [
+    '                        <node id="ModuleShortDesc">',
+    `                            <attribute id="Folder" type="LSString" value="${escapeXmlAttr(meta.folder)}"/>`,
+    `                            <attribute id="MD5" type="LSString" value="${escapeXmlAttr(md5)}"/>`,
+    `                            <attribute id="Name" type="LSString" value="${escapeXmlAttr(meta.name)}"/>`,
+    `                            <attribute id="UUID" type="FixedString" value="${escapeXmlAttr(meta.uuid)}"/>`,
+    `                            <attribute id="Version64" type="int64" value="${escapeXmlAttr(meta.version64)}"/>`,
+    '                        </node>'
+  ].join('\n')
+
+  const modsStart = modsOpenMatch.index + modsOpenMatch[0].length
+  const modsCloseIndex = xml.indexOf('</children>', modsStart)
+  if (modsCloseIndex === -1) return { updated: false, backupCreated }
+
+  const modsBody = xml.slice(modsStart, modsCloseIndex)
+  const existingNodeRegex = /<node\s+id="ModuleShortDesc"[\s\S]*?<\/node>/g
+  let replaced = false
+  const nextModsBody = modsBody.replace(existingNodeRegex, (block) => {
+    const matchesUuid = block.includes(`value="${escapeXmlAttr(meta.uuid)}"`)
+    const matchesFolder = block.includes(`id="Folder"`) && block.includes(`value="${escapeXmlAttr(meta.folder)}"`)
+    if (matchesUuid || matchesFolder) {
+      replaced = true
+      return shortDescNode.trim()
+    }
+    return block
+  })
+
+  if (replaced) {
+    xml = xml.slice(0, modsStart) + nextModsBody + xml.slice(modsCloseIndex)
+  } else {
+    xml = `${xml.slice(0, modsCloseIndex)}\n${shortDescNode}\n                    ${xml.slice(modsCloseIndex)}`
+  }
+
+  // Also register in ModOrder if the file uses a ModOrder children block.
+  const orderOpenMatch = xml.match(/<node\s+id="ModOrder"[^>]*>\s*<children>/)
+  if (orderOpenMatch && orderOpenMatch.index !== undefined) {
+    const orderStart = orderOpenMatch.index + orderOpenMatch[0].length
+    const orderClose = xml.indexOf('</children>', orderStart)
+    if (orderClose !== -1) {
+      const orderBody = xml.slice(orderStart, orderClose)
+      if (!orderBody.includes(`value="${escapeXmlAttr(meta.uuid)}"`)) {
+        const orderNode = [
+          '                        <node id="Module">',
+          `                            <attribute id="UUID" type="FixedString" value="${escapeXmlAttr(meta.uuid)}"/>`,
+          '                        </node>'
+        ].join('\n')
+        xml = `${xml.slice(0, orderClose)}\n${orderNode}\n                    ${xml.slice(orderClose)}`
+      }
+    }
+  }
+
+  fs.writeFileSync(modSettingsPath, xml, 'utf8')
+  return { updated: true, backupCreated }
+}
+
+export async function injectModPak(
+  repos: RepositoryRegistry,
+  payload: {
+    platform: 'windows' | 'macos'
+    gameProfile?: TranslationGameProfile
+    modName: string
+    targetLang: string
+    bg3LanguageFolder: string
+    autoEnable?: boolean
+    entries: ExportPackageEntry[]
+  }
+): Promise<{
+  pakPath: string
+  modsDir: string
+  enabledInModSettings: boolean
+  backupCreated: boolean
+}> {
+  const gameProfile = payload.gameProfile ?? 'bg3'
+  const modsDir = resolveGameModsDir(payload.platform, gameProfile)
+  fs.mkdirSync(modsDir, { recursive: true })
+
+  const meta = getMetaForMod(repos, {
+    modName: payload.modName,
+    targetLang: payload.targetLang
+  })
+  const pakPath = path.join(modsDir, `${meta.folder}.pak`)
+
+  await exportTranslatedPackage(repos, {
+    outputPath: pakPath,
+    format: 'pak',
+    modName: payload.modName,
+    entries: payload.entries,
+    meta,
+    bg3LanguageFolder: payload.bg3LanguageFolder || 'English'
+  })
+
+  let enabledInModSettings = false
+  let backupCreated = false
+  if (payload.autoEnable !== false && gameProfile !== 'dos1') {
+    const md5 = createHash('md5').update(fs.readFileSync(pakPath)).digest('hex')
+    for (const modSettingsPath of findModSettingsPaths(payload.platform, gameProfile)) {
+      const result = upsertModSettingsEntry(modSettingsPath, meta, md5)
+      if (result.updated) enabledInModSettings = true
+      if (result.backupCreated) backupCreated = true
+    }
+  }
+
+  return { pakPath, modsDir, enabledInModSettings, backupCreated }
+}
+
 export async function prepareTranslationInput(
   inputPath: string,
   gameProfile: TranslationGameProfile
@@ -329,8 +632,11 @@ export async function prepareTranslationInput(
   const ext = path.extname(inputPath).toLowerCase()
   const importId = randomUUID()
 
-  if (ext === '.xml') {
-    const candidate = inspectXmlCandidate(inputPath, inputPath, 'direct', gameProfile)
+  if (ext === '.xml' || ext === '.loca') {
+    const candidate =
+      ext === '.loca'
+        ? inspectLocaCandidate(inputPath, inputPath, 'direct')
+        : inspectXmlCandidate(inputPath, inputPath, 'direct', gameProfile)
     stagedImports.set(importId, {
       inputPath,
       tempDirs: [],
@@ -345,29 +651,38 @@ export async function prepareTranslationInput(
   fs.mkdirSync(tempDir, { recursive: true })
 
   try {
-    let pakPath = inputPath
+    let scanRoot: string
     if (ext === '.zip') {
       const archiveDir = path.join(tempDir, 'archive')
       extract(inputPath, archiveDir)
       const pak = findPakFiles(archiveDir)[0]
-      if (!pak) throw new Error('No .pak file found inside zip')
-      pakPath = pak
-    } else if (ext !== '.pak') {
-      throw new Error(`Unsupported file type: ${ext}. Use .xml, .pak, or .zip`)
+      if (pak) {
+        const unpackedDir = path.join(tempDir, 'unpacked')
+        fs.mkdirSync(unpackedDir, { recursive: true })
+        await unpackMod(pak, unpackedDir)
+        scanRoot = unpackedDir
+      } else {
+        scanRoot = archiveDir
+      }
+    } else if (ext === '.pak') {
+      const unpackedDir = path.join(tempDir, 'unpacked')
+      fs.mkdirSync(unpackedDir, { recursive: true })
+      await unpackMod(inputPath, unpackedDir)
+      scanRoot = unpackedDir
+    } else {
+      throw new Error(`Unsupported file type: ${ext}. Use .xml, .loca, .pak, or .zip`)
     }
 
-    const unpackedDir = path.join(tempDir, 'unpacked')
-    fs.mkdirSync(unpackedDir, { recursive: true })
-    await unpackMod(pakPath, unpackedDir)
-
-    const xmlPaths = findLocalizationXmlsDeep(unpackedDir)
-    const candidates = xmlPaths.map((xmlPath, index) =>
-      inspectXmlCandidate(xmlPath, unpackedDir, `candidate-${index}`, gameProfile)
+    const localizationPaths = findLocalizationFilesDeep(scanRoot, ext === '.zip' && scanRoot.endsWith('archive'))
+    const candidates = localizationPaths.map((filePath, index) =>
+      filePath.toLowerCase().endsWith('.loca')
+        ? inspectLocaCandidate(filePath, scanRoot, `candidate-${index}`)
+        : inspectXmlCandidate(filePath, scanRoot, `candidate-${index}`, gameProfile)
     )
-    const metaPath = findMetaLsx(unpackedDir)
+    const metaPath = findMetaLsx(scanRoot)
 
     if (candidates.length === 0) {
-      throw new Error('No localization XML files found in package')
+      throw new Error('No localization XML or LOCA files found in package')
     }
 
     stagedImports.set(importId, {
@@ -425,7 +740,13 @@ export function completeTranslationImport(
   fs.mkdirSync(modDir, { recursive: true })
 
   const mergedEntries = candidates.flatMap((candidate) =>
-    parseLocalizationXml(candidate.absolutePath)
+    candidate.absolutePath.toLowerCase().endsWith('.loca')
+      ? readLoca(candidate.absolutePath).map((entry) => ({
+          contentuid: entry.key,
+          version: String(entry.version || 1),
+          text: encodeEntities(entry.text)
+        }))
+      : parseLocalizationXml(candidate.absolutePath)
   )
   const xmlPath = path.join(modDir, 'translation_merged.xml')
   writeLocalizationXml(mergedEntries, xmlPath)
@@ -514,6 +835,15 @@ export async function exportTranslatedPackage(
       text: encodeEntities(entry.target || entry.source)
     }))
     writeLocalizationXml(locEntries, exportXmlPath)
+    const exportLocaPath = exportXmlPath.replace(/\.xml$/i, '.loca')
+    writeLoca(
+      payload.entries.map((entry) => ({
+        key: entry.uid,
+        version: Number(entry.version) || 1,
+        text: entry.target || entry.source
+      })),
+      exportLocaPath
+    )
     writeMeta({
       sourcePath: meta.metaFilePath,
       outputPath: exportMetaPath,
@@ -663,15 +993,42 @@ function inspectXmlCandidate(
   }
 }
 
-function findLocalizationXmlsDeep(dir: string): string[] {
+function inspectLocaCandidate(
+  locaPath: string,
+  rootDir: string,
+  id: string
+): TranslationXmlCandidate {
+  const stat = fs.statSync(locaPath)
+  let stringCount = 0
+  try {
+    stringCount = readLoca(locaPath).length
+  } catch {
+    stringCount = 0
+  }
+  const valid = stringCount > 0
+  return {
+    id,
+    absolutePath: locaPath,
+    relativePath: relativeFromLocalization(locaPath, rootDir),
+    stringCount,
+    sizeKb: Number((stat.size / 1024).toFixed(1)),
+    valid,
+    status: valid ? 'valid' : 'invalid'
+  }
+}
+
+function findLocalizationFilesDeep(dir: string, allowOutsideLocalization = false): string[] {
   const results: string[] = []
   if (!fs.existsSync(dir)) return results
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) {
-      results.push(...findLocalizationXmlsDeep(full))
-    } else if (entry.name.toLowerCase().endsWith('.xml') && isInsideLocalization(full)) {
-      results.push(full)
+      results.push(...findLocalizationFilesDeep(full, allowOutsideLocalization))
+    } else {
+      const lower = entry.name.toLowerCase()
+      if ((lower.endsWith('.xml') || lower.endsWith('.loca')) && (allowOutsideLocalization || isInsideLocalization(full))) {
+        results.push(full)
+      }
     }
   }
   return results.sort((a, b) => a.localeCompare(b))

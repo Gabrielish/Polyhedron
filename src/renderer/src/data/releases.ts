@@ -28,6 +28,56 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.5',
+    date: 'Dec 29, 2026',
+    headline:
+      'Overhauled Spells & Dialogue Nodes, GitHub-style Project History, multi-AI providers, floating item pagination, and full Light Mode polish.',
+    highlights: [
+      {
+        icon: 'swords',
+        tag: 'New',
+        title: 'Redesigned Spells & BG3 Patch 8 catalog',
+        description:
+          'Rebuilt Spells directly from official BG3 Patch 8 files (4,350 verified spells, actions, bonus actions, rituals, conditions, and monster abilities) with a side-by-side Game Data editor and an on-demand localized BG3 in-game tooltip preview.'
+      },
+      {
+        icon: 'history',
+        tag: 'New',
+        title: 'Project History & String History diffs',
+        description:
+          'Inspect project-wide edits from the title bar or individual string history with GitHub-style word diffs, time-range filters, search, status indicators, colored Larian tags, and direct jump to Translate.'
+      },
+      {
+        icon: 'sparkles',
+        tag: 'New',
+        title: 'Multi-AI providers & faster modals',
+        description:
+          'Configure Gemini, OpenAI, Anthropic, Groq, Mistral, or OpenRouter in Settings, alongside redesigned Ask AI and Similar Examples modals with faster responses and remembered variant count.'
+      },
+      {
+        icon: 'layers',
+        tag: 'New',
+        title: 'Unified Dialogue Nodes & floating pagination',
+        description:
+          'Unified Dialogue Nodes into one search bar with dedicated Act 1 / 1B / 2 / 2B / 3 / 3B, Camp, Companions, Generics, Tutorial, and Global category tabs, plus depth-first floating pagination across Dialogue Nodes, Game Data, and Spells.'
+      },
+      {
+        icon: 'sliders',
+        tag: 'Improved',
+        title: 'Floating Selection Dock & multi-language diacritics',
+        description:
+          'Moved batch selection actions into a slide-in floating capsule with 6 copy formats, status changes, and page-scoped Select All, and expanded the diacritics bar to 20+ Latin-script languages.'
+      },
+      {
+        icon: 'book',
+        tag: 'Improved',
+        title: 'Streamlined Glossary, Feedback & Light Mode',
+        description:
+          'Added Glossary sorting, inline editing, and Delete Undo; added Has Note filtering and built-in Feedback; synced Google Drive profile identity with privacy hiding; removed Creature Guide and polished Light Mode globally.'
+      }
+    ]
+  },
+  {
     version: '1.0.4',
     date: 'Dec 26, 2026',
     headline: 'A redesigned interface, instant delta saves, split Exclude search, and full Game Data note links.',

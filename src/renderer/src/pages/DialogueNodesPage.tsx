@@ -27,6 +27,7 @@ import { useSessionStructure } from '@/hooks/useSessionStructure'
 import { useLocation } from 'react-router-dom'
 import { ThemedSelect } from '@/components/shared/ThemedSelect'
 import { AppTooltip } from '@/components/shared/AppTooltip'
+import { FloatingItemPager } from '@/components/shared/FloatingItemPager'
 import { TextSearchInput } from '@/components/shared/TextSearchInput'
 import { HighlightedTextarea } from '@/components/shared/HighlightedTextarea'
 import { SessionProgressPill } from '@/features/translate/components/TranslationStats'
@@ -102,26 +103,6 @@ function dialogueSearchMatches(
   return new RegExp(`(?:^|\\b)${escaped}(?=$|\\b)`).test(haystack)
 }
 
-const ACTS: Array<{ label: string; categories: DialogueCategory[] }> = [
-  { label: 'Act 1', categories: ['Act 1'] },
-  { label: 'Act 2', categories: ['Act 2'] },
-  { label: 'Act 3', categories: ['Act 3'] },
-  {
-    label: 'Global',
-    categories: [
-      'Global',
-      'Camp',
-      'Companions',
-      'Generics',
-      'Tutorial',
-      'World Cinematics',
-      'Combat Cinematics',
-      'Main Menu',
-      'Test',
-      'Other'
-    ]
-  }
-]
 type Choice = { category: DialogueCategory; subcategory: string; file: string; dialogue: string }
 type DialogueNavigationState = {
   category?: DialogueCategory
@@ -132,8 +113,51 @@ type DialogueNavigationState = {
   uid?: string
 }
 
-function actForCategory(category?: DialogueCategory): string {
-  if (category === 'Act 1' || category === 'Act 2' || category === 'Act 3') return category
+const ACTS: Array<{
+  label: string
+  group: 'story' | 'other'
+  match: (choice: Choice) => boolean
+  stripRoot?: boolean
+}> = [
+  { label: 'Act 1', group: 'story', match: (c) => c.subcategory === 'Act 1', stripRoot: true },
+  { label: 'Act 1B', group: 'story', match: (c) => c.subcategory === 'Act 1B', stripRoot: true },
+  { label: 'Act 2', group: 'story', match: (c) => c.subcategory === 'Act 2', stripRoot: true },
+  { label: 'Act 2B', group: 'story', match: (c) => c.subcategory === 'Act 2B', stripRoot: true },
+  { label: 'Act 3', group: 'story', match: (c) => c.subcategory === 'Act 3', stripRoot: true },
+  { label: 'Act 3B', group: 'story', match: (c) => c.subcategory === 'Act 3B', stripRoot: true },
+  { label: 'Camp', group: 'other', match: (c) => c.category === 'Camp', stripRoot: true },
+  { label: 'Companions', group: 'other', match: (c) => c.category === 'Companions', stripRoot: true },
+  { label: 'Generics', group: 'other', match: (c) => c.category === 'Generics', stripRoot: true },
+  { label: 'Tutorial', group: 'other', match: (c) => c.category === 'Tutorial', stripRoot: true },
+  {
+    label: 'Global',
+    group: 'other',
+    match: (c) =>
+      c.category === 'Global' ||
+      c.category === 'World Cinematics' ||
+      c.category === 'Combat Cinematics' ||
+      c.category === 'Main Menu' ||
+      c.category === 'Test' ||
+      c.category === 'Other'
+  }
+]
+
+function subcategoryFor(category: DialogueCategory, file = '', dialogue = ''): string {
+  const combined = `${file} ${dialogue}`
+  if (category === 'Act 1') return /(Act1b|Act 1B|Act1_B)/i.test(combined) ? 'Act 1B' : 'Act 1'
+  if (category === 'Act 2') return /(Act2b|Act 2B|Act2_B)/i.test(combined) ? 'Act 2B' : 'Act 2'
+  if (category === 'Act 3') return /(Act3b|Act3i|Act 3B|Act3_B)/i.test(combined) ? 'Act 3B' : 'Act 3'
+  return category
+}
+
+function actForCategory(category?: DialogueCategory, file?: string, dialogue?: string): string {
+  if (!category) return 'Act 1'
+  if (category === 'Act 1' || category === 'Act 2' || category === 'Act 3') {
+    return subcategoryFor(category, file, dialogue)
+  }
+  if (category === 'Camp' || category === 'Companions' || category === 'Generics' || category === 'Tutorial') {
+    return category
+  }
   return 'Global'
 }
 
@@ -213,12 +237,19 @@ function pathForChoice(choice: Choice): string[] {
     path.splice(2, 0, 'NPCs')
   return [...new Set(path)]
 }
-function makeTree(choices: Choice[]): TreeNode[] {
+function makeTree(choices: Choice[], stripRoot = false): TreeNode[] {
   const root = new Map<string, TreeNode>()
   for (const choice of choices) {
+    let segments = pathForChoice(choice)
+    if (stripRoot && segments.length > 0 && segments[0] === choice.subcategory) {
+      segments = segments.slice(1)
+    }
+    if (segments.length === 0) {
+      segments = ['General']
+    }
     let map = root
     let parent: TreeNode | null = null
-    for (const label of pathForChoice(choice)) {
+    for (const label of segments) {
       const key = (parent?.key ?? 'root') + '/' + label
       let node = map.get(key)
       if (!node) {
@@ -231,6 +262,19 @@ function makeTree(choices: Choice[]): TreeNode[] {
     parent?.choices.push(choice)
   }
   return [...root.values()]
+}
+function flattenTreeChoices(nodes: TreeNode[]): Array<{ key: string; choice: Choice }> {
+  const result: Array<{ key: string; choice: Choice }> = []
+  const walk = (list: TreeNode[]) => {
+    for (const node of list) {
+      if (node.children.size > 0) walk([...node.children.values()])
+      for (const choice of node.choices) {
+        result.push({ key: choice.file + ':' + choice.dialogue, choice })
+      }
+    }
+  }
+  walk(nodes)
+  return result
 }
 type DialogueStatusKey = 'untranslated' | 'not-verified' | 'needs-review' | 'verified'
 type DialogueStatusCounts = Record<DialogueStatusKey, number> & { total: number }
@@ -565,7 +609,7 @@ export function DialogueNodesPage(): React.JSX.Element {
   }
   const [activeAct, setActiveAct] = useState(() =>
     navigationState.category
-      ? actForCategory(navigationState.category)
+      ? actForCategory(navigationState.category, navigationState.file, navigationState.dialogue)
       : (loadDialogueViewState().activeAct ?? 'Act 1')
   )
   const [selectedKey, setSelectedKey] = useState<string | null>(() =>
@@ -609,11 +653,8 @@ export function DialogueNodesPage(): React.JSX.Element {
   const [dialogueSearch, setDialogueSearch] = useState(() =>
     navigationState.dialogue ? '' : (loadDialogueViewState().dialogueSearch ?? '')
   )
-  const [dialogueTextSearch, setDialogueTextSearch] = useState('')
   const [dialogueMatchCase, setDialogueMatchCase] = useState(false)
   const [dialogueMatchWholeWord, setDialogueMatchWholeWord] = useState(false)
-  const [dialogueTextMatchCase, setDialogueTextMatchCase] = useState(false)
-  const [dialogueTextMatchWholeWord, setDialogueTextMatchWholeWord] = useState(false)
   const [reviewFilter, setReviewFilter] = useState<'all' | ReviewStatus>('all')
   const [expandedNodes, setExpandedNodes] = useState<Set<string>>(
     () => new Set(loadDialogueViewState().expandedNodes ?? [])
@@ -627,7 +668,7 @@ export function DialogueNodesPage(): React.JSX.Element {
     if (location.pathname !== '/dialogues') return
     const nav = (location.state ?? {}) as DialogueNavigationState
     if (!nav.dialogue && !nav.node && !nav.uid && !nav.category) return
-    if (nav.category) setActiveAct(actForCategory(nav.category))
+    if (nav.category) setActiveAct(actForCategory(nav.category, nav.file, nav.dialogue))
     if (nav.file && nav.dialogue) {
       setSelectedKey(`${nav.file}:${nav.dialogue}`)
       setDialogueSearch('')
@@ -683,20 +724,7 @@ export function DialogueNodesPage(): React.JSX.Element {
         nodes.set(group.node, current)
         choiceMap.set(`${group.file}:${group.dialogue}`, {
           category: group.category,
-          subcategory:
-            group.category === 'Act 1'
-              ? /(Act1b|Act 1B|Act1_B)/i.test(group.file + ' ' + group.dialogue)
-                ? 'Act 1B'
-                : 'Act 1'
-              : group.category === 'Act 2'
-                ? /(Act2b|Act 2B|Act2_B)/i.test(group.file + ' ' + group.dialogue)
-                  ? 'Act 2B'
-                  : 'Act 2'
-                : group.category === 'Act 3'
-                  ? /(Act3b|Act3i|Act 3B|Act3_B)/i.test(group.file + ' ' + group.dialogue)
-                    ? 'Act 3B'
-                    : 'Act 3'
-                  : group.category,
+          subcategory: subcategoryFor(group.category, group.file, group.dialogue),
           file: group.file,
           dialogue: group.dialogue
         })
@@ -725,12 +753,26 @@ export function DialogueNodesPage(): React.JSX.Element {
     }
     return index
   }, [dialogueCatalog.index, activeDialogueEntries, session.rowIndexById])
+  const actCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const act of ACTS) {
+      let total = 0
+      for (const choice of dialogueCatalog.choices) {
+        if (act.match(choice)) total += 1
+      }
+      counts.set(act.label, total)
+    }
+    return counts
+  }, [dialogueCatalog.choices])
+  const activeActSpec = useMemo(
+    () => ACTS.find((act) => act.label === activeAct) ?? ACTS[0]!,
+    [activeAct]
+  )
   const choices = useMemo(() => {
-    const allowed = new Set(ACTS.find((act) => act.label === activeAct)?.categories ?? [])
     return dialogueCatalog.choices
-      .filter((choice) => allowed.has(choice.category))
+      .filter((choice) => activeActSpec.match(choice))
       .sort((a, b) => a.dialogue.localeCompare(b.dialogue))
-  }, [activeAct, dialogueCatalog.choices])
+  }, [activeActSpec, dialogueCatalog.choices])
   const dialogueStatusStats = useMemo(() => {
     const stats = new Map<string, DialogueStatusCounts>()
     for (const choice of choices) {
@@ -756,30 +798,26 @@ export function DialogueNodesPage(): React.JSX.Element {
     return counts
   }, [choices])
   const visibleChoices = useMemo(() => {
+    const trimmed = dialogueSearch.trim()
+    if (!trimmed) return choices
     return choices.filter((choice) => {
       if (
-        !dialogueSearchMatches(
-          `${choice.dialogue} ${
-            showContentUid
-              ? [...(dialogueEntryIndex.get(choice.dialogue)?.values() ?? [])]
-                  .flat()
-                  .map((entry) => entry.uid)
-                  .join(' ')
-              : ''
-          }`,
-          dialogueSearch,
+        dialogueSearchMatches(
+          `${choice.dialogue} ${choice.file}`,
+          trimmed,
           dialogueMatchCase,
           dialogueMatchWholeWord
         )
-      ) return false
-      if (!dialogueTextSearch.trim()) return true
+      ) {
+        return true
+      }
       const rows = [...(dialogueEntryIndex.get(choice.dialogue)?.values() ?? [])].flat()
       return rows.some((entry) =>
         dialogueSearchMatches(
           `${entry.source}\n${entry.target}${showContentUid ? `\n${entry.uid}` : ''}`,
-          dialogueTextSearch,
-          dialogueTextMatchCase,
-          dialogueTextMatchWholeWord
+          trimmed,
+          dialogueMatchCase,
+          dialogueMatchWholeWord
         )
       )
     })
@@ -789,12 +827,13 @@ export function DialogueNodesPage(): React.JSX.Element {
     dialogueMatchCase,
     dialogueMatchWholeWord,
     dialogueSearch,
-    dialogueTextMatchCase,
-    dialogueTextMatchWholeWord,
-    dialogueTextSearch,
     showContentUid
   ])
-  const tree = useMemo(() => makeTree(visibleChoices), [visibleChoices])
+  const tree = useMemo(
+    () => makeTree(visibleChoices, Boolean(activeActSpec.stripRoot)),
+    [activeActSpec.stripRoot, visibleChoices]
+  )
+  const orderedTreeChoices = useMemo(() => flattenTreeChoices(tree), [tree])
   const nodeStatusStats = useMemo(
     () => aggregateTreeStatusCounts(tree, dialogueStatusStats),
     [tree, dialogueStatusStats]
@@ -822,8 +861,29 @@ export function DialogueNodesPage(): React.JSX.Element {
     })
   const selected =
     visibleChoices.find((choice) => `${choice.file}:${choice.dialogue}` === selectedKey) ??
+    orderedTreeChoices[0]?.choice ??
     visibleChoices[0] ??
     null
+  const activeTreeChoiceKey = selected ? selected.file + ':' + selected.dialogue : selectedKey
+  const activeTreeChoiceIndex = useMemo(
+    () => orderedTreeChoices.findIndex((item) => item.key === activeTreeChoiceKey),
+    [activeTreeChoiceKey, orderedTreeChoices]
+  )
+  const goToDialogueIndex = (index: number) => {
+    if (orderedTreeChoices.length === 0) return
+    const clamped = Math.max(0, Math.min(orderedTreeChoices.length - 1, index))
+    const target = orderedTreeChoices[clamped]
+    if (!target) return
+    setSelectedKey(target.key)
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const el = document.querySelector<HTMLElement>(
+          `[data-dialogue-choice="${CSS.escape(target.key)}"]`
+        )
+        el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      })
+    })
+  }
   useEffect(() => {
     let active = true
     setNodeSpeakers(new Map())
@@ -839,26 +899,31 @@ export function DialogueNodesPage(): React.JSX.Element {
     if (!selected) return []
     return getDialogueNodes(selected.dialogue)
   }, [selected])
-  const nodes = useMemo(() => {
-    if (!selected) return []
-    if (!dialogueTextSearch.trim()) return allNodes
+  const { nodes, filterRowsBySearch } = useMemo(() => {
+    if (!selected) return { nodes: [] as ReturnType<typeof getDialogueNodes>, filterRowsBySearch: false }
+    const trimmed = dialogueSearch.trim()
+    if (!trimmed) return { nodes: allNodes, filterRowsBySearch: false }
     const entriesByNode = dialogueEntryIndex.get(selected.dialogue)
-    return allNodes.filter((node) =>
+    const textMatched = allNodes.filter((node) =>
       (entriesByNode?.get(node.node) ?? []).some((entry) =>
         dialogueSearchMatches(
           `${entry.source}\n${entry.target}${showContentUid ? `\n${entry.uid} ${node.node}` : ''}`,
-          dialogueTextSearch,
-          dialogueTextMatchCase,
-          dialogueTextMatchWholeWord
+          trimmed,
+          dialogueMatchCase,
+          dialogueMatchWholeWord
         )
       )
     )
+    if (textMatched.length > 0) {
+      return { nodes: textMatched, filterRowsBySearch: true }
+    }
+    return { nodes: allNodes, filterRowsBySearch: false }
   }, [
     allNodes,
     dialogueEntryIndex,
-    dialogueTextMatchCase,
-    dialogueTextMatchWholeWord,
-    dialogueTextSearch,
+    dialogueMatchCase,
+    dialogueMatchWholeWord,
+    dialogueSearch,
     selected,
     showContentUid
   ])
@@ -1096,34 +1161,17 @@ export function DialogueNodesPage(): React.JSX.Element {
         <NeedsReviewNoteModal entry={needsReviewEntry} onClose={() => setNeedsReviewEntry(null)} />
       )}
       <div className="flex h-full min-h-0 flex-col bg-[var(--poly-bg,#070709)]">
-        <header className="app-page-header shrink-0 border-b border-[var(--poly-border,#1b1b22)] bg-[var(--poly-surface-deep,#0a0a0d)] px-5 py-2.5 select-none">
-          <div className="flex flex-wrap items-center gap-2">
+        <header className="app-page-header shrink-0 border-b border-[var(--poly-border,#1b1b22)] bg-[var(--poly-surface-deep,#0a0a0d)] select-none">
+          <div className="flex flex-wrap items-center gap-2.5 px-5 py-2.5">
             <TextSearchInput
               value={dialogueSearch}
               onChange={setDialogueSearch}
-              placeholder="Search dialogue node…"
+              placeholder="Search dialogues, source or translation…"
               matchCase={dialogueMatchCase}
               onMatchCaseChange={setDialogueMatchCase}
               matchWholeWord={dialogueMatchWholeWord}
               onMatchWholeWordChange={setDialogueMatchWholeWord}
-              scopeValue={activeAct}
-              onScopeChange={(value) => {
-                setActiveAct(value)
-                setSelectedKey(null)
-                setExpandedNodes(new Set())
-              }}
-              scopeOptions={ACTS.map((act) => ({ value: act.label, label: act.label }))}
-              className="min-w-[220px] flex-1 lg:max-w-[340px]"
-            />
-            <TextSearchInput
-              value={dialogueTextSearch}
-              onChange={setDialogueTextSearch}
-              placeholder="Search source or translation…"
-              matchCase={dialogueTextMatchCase}
-              onMatchCaseChange={setDialogueTextMatchCase}
-              matchWholeWord={dialogueTextMatchWholeWord}
-              onMatchWholeWordChange={setDialogueTextMatchWholeWord}
-              className="min-w-[220px] flex-1"
+              className="w-[clamp(260px,32vw,440px)] min-w-[220px] max-w-full flex-none"
             />
             <ThemedSelect
               value={reviewFilter}
@@ -1135,53 +1183,53 @@ export function DialogueNodesPage(): React.JSX.Element {
                 { value: 'needs-review', label: 'Needs review' },
                 { value: 'verified', label: 'Verified' }
               ]}
-              className="w-36 shrink-0"
+              className="w-34 shrink-0"
               triggerClassName="!h-8 !rounded-full border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-3 text-[12px] font-medium text-[var(--poly-fg-soft,#d4d5df)] shadow-none hover:border-[var(--poly-border-strong,#32323b)] hover:text-white"
             />
-            <div className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-1">
-              <AppTooltip label={showContentUid ? 'Hide content IDs' : 'Show content IDs'} placement="bottom" focusable={false}>
-                <button
-                  type="button"
-                  onClick={() => setShowContentUid((visible) => !visible)}
-                  aria-pressed={showContentUid}
-                  className={cn(
-                    'translate-row-ghost-btn inline-flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full transition-colors',
-                    showContentUid
-                      ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
-                      : 'text-[#838592] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
-                  )}
-                >
-                  <Hash size={13.5} strokeWidth={1.85} />
-                </button>
-              </AppTooltip>
-              <AppTooltip label="Open online graph" placement="bottom" focusable={false}>
-                <button
-                  type="button"
-                  disabled={!selected}
-                  onClick={() => selected && window.api.dialogue.open(selected.dialogue)}
-                  className="translate-gender-btn inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ExternalLink size={12} strokeWidth={1.85} />
-                  <span className="hidden xl:inline">Open online</span>
-                </button>
-              </AppTooltip>
-              <AppTooltip label="Export dialogue nodes" placement="bottom" focusable={false}>
-                <button
-                  type="button"
-                  disabled={!selected}
-                  onClick={() => {
-                    setNodeExportCopied(false)
-                    setNodeExportWithTranslations(false)
-                    setNodeExportOpen(true)
-                  }}
-                  className="translate-gender-btn inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <FileText size={12} strokeWidth={1.85} />
-                  <span className="hidden xl:inline">Export</span>
-                </button>
-              </AppTooltip>
-            </div>
             <div className="ml-auto flex shrink-0 items-center gap-2">
+              <div className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-1">
+                <AppTooltip label={showContentUid ? 'Hide content IDs' : 'Show content IDs'} placement="bottom" focusable={false}>
+                  <button
+                    type="button"
+                    onClick={() => setShowContentUid((visible) => !visible)}
+                    aria-pressed={showContentUid}
+                    className={cn(
+                      'translate-row-ghost-btn inline-flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full transition-colors',
+                      showContentUid
+                        ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
+                        : 'text-[#838592] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
+                    )}
+                  >
+                    <Hash size={13.5} strokeWidth={1.85} />
+                  </button>
+                </AppTooltip>
+                <AppTooltip label="Open online graph" placement="bottom" focusable={false}>
+                  <button
+                    type="button"
+                    disabled={!selected}
+                    onClick={() => selected && window.api.dialogue.open(selected.dialogue)}
+                    className="translate-gender-btn inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ExternalLink size={12} strokeWidth={1.85} />
+                    <span className="hidden xl:inline">Open online</span>
+                  </button>
+                </AppTooltip>
+                <AppTooltip label="Export dialogue nodes" placement="bottom" focusable={false}>
+                  <button
+                    type="button"
+                    disabled={!selected}
+                    onClick={() => {
+                      setNodeExportCopied(false)
+                      setNodeExportWithTranslations(false)
+                      setNodeExportOpen(true)
+                    }}
+                    className="translate-gender-btn inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <FileText size={12} strokeWidth={1.85} />
+                    <span className="hidden xl:inline">Export</span>
+                  </button>
+                </AppTooltip>
+              </div>
               <AppTooltip
                 label={saving ? 'Saving…' : pendingSave ? 'Unsaved · Save' : 'Save now'}
                 placement="bottom"
@@ -1218,6 +1266,60 @@ export function DialogueNodesPage(): React.JSX.Element {
               <SessionProgressPill />
             </div>
           </div>
+          <nav
+            aria-label="Dialogue acts"
+            className="flex items-center gap-1 overflow-x-auto border-t border-[var(--poly-border,#17171e)] px-5 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {ACTS.filter((act) => (actCounts.get(act.label) ?? 0) > 0 || activeAct === act.label).map(
+              (act, index, visibleActs) => {
+                const active = activeAct === act.label
+                const count = actCounts.get(act.label) ?? 0
+                const showDivider = index > 0 && visibleActs[index - 1]!.group !== act.group
+                return (
+                  <div key={act.label} className="flex shrink-0 items-center gap-1">
+                    {showDivider && (
+                      <span
+                        className="mx-1 h-4 w-px shrink-0 bg-[var(--poly-border-strong,#262630)]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveAct(act.label)
+                        setSelectedKey(null)
+                        setExpandedNodes(new Set())
+                      }}
+                      aria-pressed={active}
+                      className={cn(
+                        'inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] font-medium transition-colors',
+                        active
+                          ? 'border-[var(--poly-border-strong,#2e303a)] bg-[var(--poly-surface-elevated,#1f2028)] text-[var(--poly-fg,#f3f4f8)]'
+                          : 'border-transparent bg-transparent text-[#8b8d98] hover:bg-[var(--poly-surface,#141419)] hover:text-[var(--poly-fg-soft,#dcdde6)]'
+                      )}
+                    >
+                      <GitBranch
+                        size={12.5}
+                        strokeWidth={active ? 2 : 1.75}
+                        className={active ? 'text-[var(--poly-accent)]' : 'text-[#737582]'}
+                      />
+                      <span>{act.label}</span>
+                      {count > 0 && (
+                        <span
+                          className={cn(
+                            'font-mono text-[10px] tabular-nums',
+                            active ? 'text-[var(--poly-fg-soft,#c6c7d2)]' : 'text-[#5f616d]'
+                          )}
+                        >
+                          {count.toLocaleString()}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                )
+              }
+            )}
+          </nav>
         </header>
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:overflow-hidden lg:grid-cols-[minmax(350px,0.76fr)_minmax(0,1.24fr)]">
           <aside
@@ -1274,7 +1376,7 @@ export function DialogueNodesPage(): React.JSX.Element {
               )}
             </div>
           </aside>
-          <section className="app-dock-scroll order-2 polyhedron-scroll relative min-h-[700px] min-w-0 overflow-y-auto border-b border-[var(--poly-border,#1b1b22)] p-3.5 sm:p-5 lg:order-none lg:min-h-0 lg:border-b-0">
+          <section className="app-dock-scroll order-2 polyhedron-scroll relative min-h-[700px] min-w-0 overflow-y-auto border-b border-[var(--poly-border,#1b1b22)] p-3.5 pb-24 sm:p-4 sm:pb-24 lg:order-none lg:min-h-0 lg:border-b-0">
             {selected ? (
               <div className="w-full space-y-3">
                 {nodes.map((node, index) => {
@@ -1286,12 +1388,13 @@ export function DialogueNodesPage(): React.JSX.Element {
                         (!entry.target.trim()
                           ? 'untranslated'
                           : (entry.reviewStatus ?? 'needs-review')) === reviewFilter) &&
-                      dialogueSearchMatches(
-                        `${entry.source}\n${entry.target}${showContentUid ? `\n${entry.uid} ${node.node}` : ''}`,
-                        dialogueTextSearch,
-                        dialogueTextMatchCase,
-                        dialogueTextMatchWholeWord
-                      )
+                      (!filterRowsBySearch ||
+                        dialogueSearchMatches(
+                          `${entry.source}\n${entry.target}${showContentUid ? `\n${entry.uid} ${node.node}` : ''}`,
+                          dialogueSearch,
+                          dialogueMatchCase,
+                          dialogueMatchWholeWord
+                        ))
                   )
                   return (
                     <div
@@ -1784,6 +1887,15 @@ export function DialogueNodesPage(): React.JSX.Element {
           </div>
         </div>
       )}
+      <FloatingItemPager
+        activePath="/dialogues"
+        current={activeTreeChoiceIndex >= 0 ? activeTreeChoiceIndex + 1 : 1}
+        total={orderedTreeChoices.length}
+        onFirst={() => goToDialogueIndex(0)}
+        onPrev={() => goToDialogueIndex((activeTreeChoiceIndex >= 0 ? activeTreeChoiceIndex : 0) - 1)}
+        onNext={() => goToDialogueIndex((activeTreeChoiceIndex >= 0 ? activeTreeChoiceIndex : -1) + 1)}
+        onLast={() => goToDialogueIndex(orderedTreeChoices.length - 1)}
+      />
     </>
   )
 }

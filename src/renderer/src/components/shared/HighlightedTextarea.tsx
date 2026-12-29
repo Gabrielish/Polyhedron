@@ -89,6 +89,7 @@ export const HighlightedTextarea = forwardRef<HTMLTextAreaElement, HighlightedTe
 
     return (
       <div
+        data-overlay={disableOverlay ? 'off' : 'on'}
         className={cn(
           'highlighted-textarea-shell relative overflow-hidden rounded-md border border-[#1f2329] bg-[#131518]',
           focusRing &&
@@ -146,11 +147,11 @@ export const HighlightedTextarea = forwardRef<HTMLTextAreaElement, HighlightedTe
           style={{
             ...props.style,
             ...(autoGrow ? { overflow: 'hidden' } : {}),
-            color: disableOverlay ? 'var(--color-neutral-200, #e5e5e5)' : 'transparent',
+            color: disableOverlay ? 'var(--poly-fg, #e5e5e5)' : 'transparent',
             WebkitTextFillColor: disableOverlay
-              ? 'var(--color-neutral-200, #e5e5e5)'
+              ? 'var(--poly-fg, #e5e5e5)'
               : 'transparent',
-            caretColor: 'var(--color-neutral-200, #e5e5e5)'
+            caretColor: 'var(--poly-fg, #e5e5e5)'
           }}
           className={cn(
             'relative z-10 box-border w-full resize-none !bg-transparent px-2.5 py-2 font-sans text-[13px] leading-[1.55] caret-neutral-200 focus:outline-none',

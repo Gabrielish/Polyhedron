@@ -47,8 +47,8 @@ async function run() {
     if(!await evaluate(expression))throw new Error(name)
     console.log('PASS: '+name)
   }
-  await check('six provider rows and four AI model selectors',`document.querySelectorAll('input[aria-label$="API key"]').length===6 && document.querySelectorAll('[aria-haspopup="listbox"]').length===4`)
-  await check('AI and machine providers live in separate cards',`(()=>{const heads=[...document.querySelectorAll('h2')];return heads.length===2 && heads[0].textContent==='providers.title' && heads[1].textContent==='Machine translation' && heads[0].parentElement.parentElement.querySelectorAll('input').length===4 && heads[1].parentElement.parentElement.querySelectorAll('input').length===2})()`)
+  await check('eight provider rows and six AI model selectors',`document.querySelectorAll('input[aria-label$="API key"]').length===8 && document.querySelectorAll('[aria-haspopup="listbox"]').length===6`)
+  await check('AI and machine providers live in separate cards',`(()=>{const heads=[...document.querySelectorAll('h2')];return heads.length===2 && heads[0].textContent==='providers.title' && heads[1].textContent==='Machine translation' && heads[0].parentElement.parentElement.querySelectorAll('input').length===6 && heads[1].parentElement.parentElement.querySelectorAll('input').length===2})()`)
   await check('stored DeepL, Google and Gemini keys remain separate',`document.querySelector('input[aria-label="DeepL API key"]').value==='test-deepl-original' && document.querySelector('input[aria-label="Google Translate API key"]').value==='test-google-original' && document.querySelector('input[aria-label="Google Gemini API key"]').value==='test-gemini-original'`)
   await check('machine translation rows have badges and no fake AI selectors',`(()=>{const rows=['DeepL','Google Translate'].map(name=>document.querySelector('input[aria-label="'+name+' API key"]').parentElement.parentElement);return rows.every(row=>row.querySelector('span[style]') && !row.querySelector('[aria-haspopup="listbox"]') && row.querySelectorAll('button').length===1)})()`)
   for(const [name,key] of [['DeepL','deepl_key'],['Google Translate','google_key']]) {

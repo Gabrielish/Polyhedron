@@ -1,14 +1,16 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { BookText, PawPrint, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { ArrowUpDown, BookText, Check, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
+import { AppTooltip } from '@/components/shared/AppTooltip'
 import { SeasonalSearchFrost } from '@/components/shared/SeasonalSearchFrost'
 import { useTranslationSession } from '@/context/TranslationSession'
 import { useSessionStructure } from '@/hooks/useSessionStructure'
 import type { TermGlossaryEntry } from '@/utils/termGlossary'
 import { normalizeSearchText } from '@/utils/search'
-import { RomanianDiacritics } from './RomanianDiacritics'
+import { getDiacriticsProfile, LanguageDiacritics } from './RomanianDiacritics'
 
 interface TermGlossaryModalProps {
   open: boolean
@@ -16,7 +18,6 @@ interface TermGlossaryModalProps {
   targetLang: string
   entries: TermGlossaryEntry[]
   onChange: (entries: TermGlossaryEntry[]) => void
-  onOpenCreatureGuide?: () => void
   onClose: () => void
 }
 
@@ -24,6 +25,43 @@ interface IndexedGlossaryEntry {
   entry: TermGlossaryEntry
   normSource: string
   normTranslation: string
+  orderIndex: number
+  createdAt: number
+}
+
+type GlossarySortMode = 'alpha-asc' | 'alpha-desc' | 'newest' | 'oldest' | 'most-used'
+
+const GLOSSARY_SORT_STORAGE_KEY = 'polyhedron.term-glossary.sort'
+const GLOSSARY_SORT_OPTIONS: Array<{ id: GlossarySortMode; label: string }> = [
+  { id: 'alpha-asc', label: 'A → Z' },
+  { id: 'alpha-desc', label: 'Z → A' },
+  { id: 'newest', label: 'Newest first' },
+  { id: 'oldest', label: 'Oldest first' },
+  { id: 'most-used', label: 'Most used' }
+]
+
+function extractCreatedAt(entry: TermGlossaryEntry, fallbackIndex: number): number {
+  if (typeof entry.createdAt === 'number' && Number.isFinite(entry.createdAt)) {
+    return entry.createdAt
+  }
+  const match = /^(\d{13})-/.exec(entry.id)
+  if (match) {
+    const parsed = Number(match[1])
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return fallbackIndex
+}
+
+function readGlossarySort(): GlossarySortMode {
+  try {
+    const raw = window.localStorage.getItem(GLOSSARY_SORT_STORAGE_KEY)
+    if (raw === 'alpha-asc' || raw === 'alpha-desc' || raw === 'newest' || raw === 'oldest' || raw === 'most-used') {
+      return raw
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return 'alpha-asc'
 }
 
 const COLLATOR = new Intl.Collator(undefined, { sensitivity: 'base' })
@@ -55,29 +93,31 @@ function TermGlossaryModalContent({
   targetLang,
   entries,
   onChange,
-  onOpenCreatureGuide,
   onClose
 }: TermGlossaryModalProps): React.JSX.Element {
   const navigate = useNavigate()
   const session = useTranslationSession()
   const sourceEntries = useSessionStructure(session.entries)
-  const [composerOpen, setComposerOpen] = useState(false)
-  const [source, setSource] = useState('')
-  const [translation, setTranslation] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [editSource, setEditSource] = useState('')
+  const [editTranslation, setEditTranslation] = useState('')
   const [search, setSearch] = useState('')
   const [quickTranslation, setQuickTranslation] = useState('')
-  const deferredSearch = useDeferredValue(search)
   const [duplicateMessage, setDuplicateMessage] = useState('')
-  const [showRomanianDiacritics, setShowRomanianDiacritics] = useState(false)
+  const [showDiacritics, setShowDiacritics] = useState(false)
+  const [sortMode, setSortMode] = useState<GlossarySortMode>(readGlossarySort)
+  const [sortMenuOpen, setSortMenuOpen] = useState(false)
   const [countsVersion, setCountsVersion] = useState(0)
   const [countingPending, setCountingPending] = useState(false)
   const listScrollRef = useRef<HTMLDivElement>(null)
+  const sortMenuRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const quickTranslationRef = useRef<HTMLInputElement>(null)
-  const composerSourceRef = useRef<HTMLInputElement>(null)
-  const composerTranslationRef = useRef<HTMLInputElement>(null)
-  const isRomanianTarget = /^(?:ro|romanian)(?:[-_]|$)/i.test(targetLang.trim())
+  const editSourceRef = useRef<HTMLInputElement>(null)
+  const editTranslationRef = useRef<HTMLInputElement>(null)
+  const entriesRef = useRef(entries)
+  entriesRef.current = entries
+  const diacriticsProfile = getDiacriticsProfile(targetLang)
 
   const insertDiacriticAtCursor = (character: string): boolean => {
     const active = document.activeElement
@@ -86,10 +126,10 @@ function TermGlossaryModalContent({
       value: string
       setter: (next: string) => void
     }> = [
-      { el: composerTranslationRef.current, value: translation, setter: setTranslation },
+      { el: editTranslationRef.current, value: editTranslation, setter: setEditTranslation },
+      { el: editSourceRef.current, value: editSource, setter: setEditSource },
       { el: quickTranslationRef.current, value: quickTranslation, setter: setQuickTranslation },
-      { el: searchInputRef.current, value: search, setter: setSearch },
-      { el: composerSourceRef.current, value: source, setter: setSource }
+      { el: searchInputRef.current, value: search, setter: setSearch }
     ]
     const match = targets.find((t) => t.el && t.el === active)
     if (!match?.el) return false
@@ -107,13 +147,38 @@ function TermGlossaryModalContent({
   const corpusKey = `${session.storedPath ?? session.inputPath ?? session.modName}|${session.sourceLang}|${session.targetLang}|${sourceEntries.length}`
 
   useEffect(() => {
+    if (!sortMenuOpen) return
+    const handlePointerDown = (event: MouseEvent) => {
+      if (sortMenuRef.current && !sortMenuRef.current.contains(event.target as Node)) {
+        setSortMenuOpen(false)
+      }
+    }
+    window.addEventListener('mousedown', handlePointerDown)
+    return () => window.removeEventListener('mousedown', handlePointerDown)
+  }, [sortMenuOpen])
+
+  const selectSortMode = (next: GlossarySortMode) => {
+    setSortMode(next)
+    setSortMenuOpen(false)
+    try {
+      window.localStorage.setItem(GLOSSARY_SORT_STORAGE_KEY, next)
+    } catch {
+      // Ignore storage errors
+    }
+    listScrollRef.current?.scrollTo({ top: 0 })
+  }
+
+  useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        if (composerOpen) {
-          setComposerOpen(false)
+        if (sortMenuOpen) {
+          setSortMenuOpen(false)
+          return
+        }
+        if (editingId) {
           setEditingId(null)
-          setSource('')
-          setTranslation('')
+          setEditSource('')
+          setEditTranslation('')
           setDuplicateMessage('')
           return
         }
@@ -122,16 +187,39 @@ function TermGlossaryModalContent({
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [composerOpen, onClose])
+  }, [editingId, onClose, sortMenuOpen])
 
-  // Pre-sort & pre-normalize once when `entries` changes (instead of on every keystroke).
+  const sortCountsVersion = sortMode === 'most-used' ? countsVersion : 0
+
+  // Pre-normalize once when `entries` changes, and sort cleanly by the active sort mode.
   const { indexedEntries, duplicateByNormSource } = useMemo(() => {
-    const indexed: IndexedGlossaryEntry[] = entries.map((entry) => ({
+    const indexed: IndexedGlossaryEntry[] = entries.map((entry, index) => ({
       entry,
       normSource: normalizeSearchText(entry.source.trim()),
-      normTranslation: normalizeSearchText(entry.translation.trim())
+      normTranslation: normalizeSearchText(entry.translation.trim()),
+      orderIndex: index,
+      createdAt: extractCreatedAt(entry, index)
     }))
-    indexed.sort((a, b) => COLLATOR.compare(a.entry.source, b.entry.source))
+    indexed.sort((a, b) => {
+      if (sortMode === 'alpha-desc') {
+        return COLLATOR.compare(b.entry.source, a.entry.source)
+      }
+      if (sortMode === 'newest') {
+        if (b.createdAt !== a.createdAt) return b.createdAt - a.createdAt
+        return b.orderIndex - a.orderIndex
+      }
+      if (sortMode === 'oldest') {
+        if (a.createdAt !== b.createdAt) return a.createdAt - b.createdAt
+        return a.orderIndex - b.orderIndex
+      }
+      if (sortMode === 'most-used') {
+        const countA = cachedCountsBySource.get(a.entry.source.trim().toLocaleLowerCase()) ?? -1
+        const countB = cachedCountsBySource.get(b.entry.source.trim().toLocaleLowerCase()) ?? -1
+        if (countB !== countA) return countB - countA
+        return COLLATOR.compare(a.entry.source, b.entry.source)
+      }
+      return COLLATOR.compare(a.entry.source, b.entry.source)
+    })
     const byNorm = new Map<string, TermGlossaryEntry>()
     for (const item of indexed) {
       if (item.normSource && !byNorm.has(item.normSource)) {
@@ -139,16 +227,16 @@ function TermGlossaryModalContent({
       }
     }
     return { indexedEntries: indexed, duplicateByNormSource: byNorm }
-  }, [entries])
+  }, [entries, sortMode, sortCountsVersion])
 
-  // Fast O(N) substring filter over pre-normalized strings (<0.3ms for 3,557 items).
+  // Fast O(N) substring filter over pre-normalized strings (<0.3ms for 4,200 items).
   const filteredEntries = useMemo(() => {
-    const query = normalizeSearchText(deferredSearch.trim())
+    const query = normalizeSearchText(search.trim())
     if (!query) return indexedEntries
     return indexedEntries.filter(
       (item) => item.normSource.includes(query) || item.normTranslation.includes(query)
     )
-  }, [deferredSearch, indexedEntries])
+  }, [search, indexedEntries])
 
   // Virtualizer: only mounts ~15 visible rows instead of 3,557 DOM nodes!
   const virtualizer = useVirtualizer({
@@ -185,7 +273,6 @@ function TermGlossaryModalContent({
 
     if (missingTerms.length === 0) {
       setCountingPending(false)
-      setCountsVersion((v) => v + 1)
       return
     }
 
@@ -233,103 +320,100 @@ function TermGlossaryModalContent({
     }
   }, [corpusKey, entries.length, filteredEntries, indexedEntries, sourceEntries])
 
-  const resetComposer = (closeAfter = false) => {
-    setSource('')
-    setTranslation('')
+  const cancelEdit = () => {
     setEditingId(null)
+    setEditSource('')
+    setEditTranslation('')
     setDuplicateMessage('')
-    if (closeAfter) setComposerOpen(false)
   }
 
   const trimmedSearch = search.trim()
   const normalizedSearch = normalizeSearchText(trimmedSearch)
-  const normalizedComposerSource = normalizeSearchText(source.trim())
 
-  const exactDuplicate = composerOpen
-    ? !editingId && normalizedComposerSource
-      ? duplicateByNormSource.get(normalizedComposerSource)
-      : undefined
-    : normalizedSearch
-      ? duplicateByNormSource.get(normalizedSearch)
-      : undefined
+  const exactDuplicate = normalizedSearch
+    ? duplicateByNormSource.get(normalizedSearch)
+    : undefined
 
   // Show inline Quick-Add strip whenever user typed a term in Search that does not exist yet.
-  const showQuickAdd = !composerOpen && Boolean(trimmedSearch) && !exactDuplicate
+  const showQuickAdd = Boolean(trimmedSearch) && !exactDuplicate
 
-  const addEntry = (nextSource: string, nextTranslation: string): boolean => {
-    const cleanSource = nextSource.trim()
-    const cleanTranslation = nextTranslation.trim()
-    if (!cleanSource || !cleanTranslation) return false
+  const saveEdit = () => {
+    if (!editingId) return
+    const cleanSource = editSource.trim()
+    const cleanTranslation = editTranslation.trim()
+    if (!cleanSource || !cleanTranslation) return
 
     const dup = duplicateByNormSource.get(normalizeSearchText(cleanSource))
     if (dup && dup.id !== editingId) {
       setDuplicateMessage(`“${dup.source}” already exists in the glossary.`)
-      return false
+      return
     }
     setDuplicateMessage('')
-
-    if (editingId) {
-      onChange(
-        entries.map((entry) =>
-          entry.id === editingId
-            ? { ...entry, source: cleanSource, translation: cleanTranslation }
-            : entry
-        )
+    onChange(
+      entries.map((entry) =>
+        entry.id === editingId
+          ? { ...entry, source: cleanSource, translation: cleanTranslation }
+          : entry
       )
-      return true
-    }
-
-    onChange([
-      ...entries,
-      {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        source: cleanSource,
-        translation: cleanTranslation
-      }
-    ])
-    return true
-  }
-
-  const submitComposer = () => {
-    const ok = addEntry(source, translation)
-    if (!ok) return
-    if (editingId) {
-      resetComposer(true)
-    } else {
-      setSearch('')
-      resetComposer(false)
-      window.requestAnimationFrame(() => composerSourceRef.current?.focus())
-    }
+    )
+    cancelEdit()
   }
 
   const submitQuickAdd = () => {
-    const ok = addEntry(trimmedSearch, quickTranslation)
-    if (!ok) return
+    const cleanSource = trimmedSearch
+    const cleanTranslation = quickTranslation.trim()
+    if (!cleanSource || !cleanTranslation) return
+    if (duplicateByNormSource.get(normalizeSearchText(cleanSource))) return
+
+    const now = Date.now()
+    onChange([
+      ...entries,
+      {
+        id: `${now}-${Math.random().toString(36).slice(2)}`,
+        source: cleanSource,
+        translation: cleanTranslation,
+        createdAt: now
+      }
+    ])
     setQuickTranslation('')
     setSearch('')
     window.requestAnimationFrame(() => searchInputRef.current?.focus())
   }
 
-  const openAddComposer = () => {
-    if (composerOpen) {
-      resetComposer(true)
-      return
-    }
-    setEditingId(null)
-    setSource(trimmedSearch && !exactDuplicate ? trimmedSearch : '')
-    setTranslation(quickTranslation)
-    setDuplicateMessage('')
-    setComposerOpen(true)
-    window.requestAnimationFrame(() => composerSourceRef.current?.focus())
+  const deleteEntry = (entry: TermGlossaryEntry) => {
+    const previousIndex = entriesRef.current.findIndex((item) => item.id === entry.id)
+    if (previousIndex === -1) return
+    onChange(entriesRef.current.filter((item) => item.id !== entry.id))
+    toast(`Removed “${entry.source}”`, {
+      position: 'bottom-right',
+      icon: <Trash2 size={15} className="text-rose-400" />,
+      action: {
+        label: (
+          <span className="inline-flex items-center gap-1.5">
+            <Undo2 size={12.5} strokeWidth={2} />
+            <span>Undo</span>
+          </span>
+        ),
+        onClick: () => {
+          const current = entriesRef.current
+          if (current.some((item) => item.id === entry.id)) return
+          const restored = [...current]
+          restored.splice(Math.min(previousIndex, restored.length), 0, entry)
+          onChange(restored)
+        }
+      }
+    })
   }
 
   const startEdit = (entry: TermGlossaryEntry) => {
     setEditingId(entry.id)
-    setSource(entry.source)
-    setTranslation(entry.translation)
+    setEditSource(entry.source)
+    setEditTranslation(entry.translation)
     setDuplicateMessage('')
-    setComposerOpen(true)
-    window.requestAnimationFrame(() => composerSourceRef.current?.focus())
+    window.requestAnimationFrame(() => {
+      editTranslationRef.current?.focus()
+      editTranslationRef.current?.select()
+    })
   }
 
   const searchSourceInTranslate = (term: string) => {
@@ -360,192 +444,157 @@ function TermGlossaryModalContent({
         aria-labelledby="term-glossary-title"
         className="app-modal-panel flex h-[min(720px,88vh)] w-full max-w-2xl flex-col overflow-hidden rounded-[20px] border border-[var(--poly-border-strong,#27272e)] bg-[var(--poly-bg,#09090c)] shadow-[0_28px_80px_rgba(0,0,0,0.8)]"
       >
-        {/* Clean single-row header */}
-        <div className="flex shrink-0 items-center gap-2.5 border-b border-[var(--poly-border,#1b1b22)] px-5 py-3.5">
-          {isRomanianTarget ? (
-            <button
-              type="button"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => setShowRomanianDiacritics((visible) => !visible)}
-              aria-expanded={showRomanianDiacritics}
-              title="Romanian diacritics"
-              className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors ${
-                showRomanianDiacritics
-                  ? 'bg-[var(--poly-surface-elevated,#23232c)] text-white'
-                  : 'text-[#9a9ba6] hover:bg-[#232326] hover:text-white'
-              }`}
-            >
-              <BookText size={16.5} strokeWidth={1.75} />
-            </button>
-          ) : (
-            <BookText size={16.5} strokeWidth={1.75} className="shrink-0 text-[#9a9ba6]" />
-          )}
+        {/* Clean header matching Project History */}
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--poly-border,#1b1b22)] px-5 py-3.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            {diacriticsProfile ? (
+              <AppTooltip
+                label={`${diacriticsProfile.language} diacritics`}
+                placement="bottom"
+                focusable={false}
+              >
+                <button
+                  type="button"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => setShowDiacritics((visible) => !visible)}
+                  aria-expanded={showDiacritics}
+                  aria-label={`${diacriticsProfile.language} diacritics`}
+                  className={`flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                    showDiacritics
+                      ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-fg,#ffffff)]'
+                      : 'text-[#9a9ba6] hover:bg-[var(--poly-surface-hover,#232328)] hover:text-[var(--poly-fg,#ffffff)]'
+                  }`}
+                >
+                  <BookText size={16} strokeWidth={1.75} />
+                </button>
+              </AppTooltip>
+            ) : (
+              <BookText size={16} strokeWidth={1.75} className="shrink-0 text-[#9a9ba6]" />
+            )}
 
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <h2
               id="term-glossary-title"
               className="app-modal-title truncate text-[15px] font-semibold tracking-[-0.01em] text-[var(--poly-fg,#f1f1f1)]"
             >
-              Term Glossary
+              Glossary
             </h2>
-            <span className="shrink-0 rounded-full border border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131318)] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[#8b8d98]">
-              {deferredSearch.trim() && filteredEntries.length !== entries.length
-                ? `${filteredEntries.length.toLocaleString()} / ${entries.length.toLocaleString()}`
-                : entries.length.toLocaleString()}
+
+            <span className="shrink-0 text-[12px] tabular-nums text-[#8b8d98]">
+              {search.trim() && filteredEntries.length !== entries.length
+                ? `${filteredEntries.length.toLocaleString()} of ${entries.length.toLocaleString()} terms`
+                : `${entries.length.toLocaleString()} ${entries.length === 1 ? 'term' : 'terms'}`}
             </span>
           </div>
 
           <button
             type="button"
-            onClick={openAddComposer}
-            aria-expanded={composerOpen}
-            className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition-colors ${
-              composerOpen
-                ? 'border-[var(--poly-border-strong,#3a3a46)] bg-[var(--poly-surface-elevated,#23232c)] text-white'
-                : 'border-[var(--poly-border,#24242c)] bg-[var(--poly-surface,#141418)] text-[#c8cad4] hover:border-[var(--poly-border-strong,#343440)] hover:bg-[var(--poly-surface-elevated,#202028)] hover:text-white'
-            }`}
-          >
-            {composerOpen ? <X size={13.5} strokeWidth={2} /> : <Plus size={13.5} strokeWidth={2} />}
-            <span>Add</span>
-          </button>
-
-          {onOpenCreatureGuide && (
-            <button
-              type="button"
-              onClick={onOpenCreatureGuide}
-              className="hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#8b8d98] transition-colors hover:bg-[#232326] hover:text-white sm:inline-flex"
-              title="Open Creature Guide"
-              aria-label="Open Creature Guide"
-            >
-              <PawPrint size={16} strokeWidth={1.7} />
-            </button>
-          )}
-          <button
-            type="button"
             onClick={onClose}
-            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#8b8d98] transition-colors hover:bg-[#232326] hover:text-white"
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#8b8d98] transition-colors hover:bg-[var(--poly-surface-hover,#232328)] hover:text-[var(--poly-fg,#ffffff)]"
             aria-label="Close"
           >
             <X size={17} strokeWidth={1.7} />
           </button>
         </div>
 
-        {/* Optional collapsible Add / Edit bar (no noisy uppercase labels) */}
-        {composerOpen && (
-          <div className="shrink-0 border-b border-[var(--poly-border,#1b1b22)] bg-[var(--poly-surface-deep,#0c0c10)]/80 px-5 py-3">
-            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center">
-              <div className="relative flex min-w-0 items-center rounded-full border border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#131317)] px-3 transition-colors focus-within:border-[var(--poly-border-strong,#3c3c48)]">
-                <span className="mr-2 shrink-0 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#6d6f79]">
-                  {sourceLang}
-                </span>
-                <input
-                  ref={composerSourceRef}
-                  value={source}
-                  onChange={(event) => {
-                    const nextValue = event.target.value
-                    setSource(nextValue)
-                    if (!editingId) setSearch(nextValue)
-                    setDuplicateMessage('')
-                  }}
-                  onKeyDown={(event) => event.key === 'Enter' && submitComposer()}
-                  placeholder="Source term…"
-                  aria-label={`${sourceLang.toUpperCase()} term`}
-                  className="h-8.5 w-full min-w-0 flex-1 !border-0 !bg-transparent text-[13px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#656772] outline-none"
-                />
-              </div>
+        {diacriticsProfile && showDiacritics && (
+          <div className="flex shrink-0 items-center justify-center border-b border-[var(--poly-border,#1b1b22)] bg-[var(--poly-surface-deep,#0c0c10)]/60 px-5 py-2">
+            <LanguageDiacritics targetLang={targetLang} onInsert={insertDiacriticAtCursor} />
+          </div>
+        )}
 
-              <div className="relative flex min-w-0 items-center rounded-full border border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#131317)] px-3 transition-colors focus-within:border-[var(--poly-border-strong,#3c3c48)]">
-                <span className="mr-2 shrink-0 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#6d6f79]">
-                  {targetLang}
-                </span>
+        {/* Spotlight-style Search + Sort + contextual Quick-Add */}
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="shrink-0 space-y-2.5 px-5 pt-3.5 pb-3">
+            <div className="flex items-center gap-2">
+              <div className="relative flex h-9 min-w-0 flex-1 items-center overflow-hidden rounded-full border border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#131317)] px-3.5 transition-colors focus-within:border-[var(--poly-border-strong,#3c3c48)]">
+                <SeasonalSearchFrost frostOnly />
+                <Search className="relative z-20 mr-2.5 shrink-0 text-[#7c7d85]" size={14.5} />
                 <input
-                  ref={composerTranslationRef}
-                  value={translation}
+                  ref={searchInputRef}
+                  autoFocus
+                  value={search}
                   onChange={(event) => {
-                    setTranslation(event.target.value)
-                    setDuplicateMessage('')
+                    setSearch(event.target.value)
+                    if (!event.target.value.trim()) setQuickTranslation('')
+                    listScrollRef.current?.scrollTo({ top: 0 })
                   }}
-                  onKeyDown={(event) => event.key === 'Enter' && submitComposer()}
-                  placeholder="Translation…"
-                  aria-label={`${targetLang.toUpperCase()} translation`}
-                  className="h-8.5 w-full min-w-0 flex-1 !border-0 !bg-transparent text-[13px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#656772] outline-none"
+                  onKeyDown={(event) => {
+                    if ((event.key === 'Enter' || (event.key === 'Tab' && !event.shiftKey)) && showQuickAdd) {
+                      event.preventDefault()
+                      quickTranslationRef.current?.focus()
+                    }
+                  }}
+                  placeholder="Search or type a new term…"
+                  aria-label="Search glossary"
+                  className="relative z-20 min-w-0 flex-1 !border-0 !bg-transparent text-[13px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#656772] outline-none"
                 />
-              </div>
-
-              <div className="flex shrink-0 items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={submitComposer}
-                  disabled={!source.trim() || !translation.trim()}
-                  className="inline-flex h-8.5 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {editingId ? <Pencil size={12.5} /> : <Plus size={13.5} />}
-                  {editingId ? 'Update' : 'Save'}
-                </button>
-                {editingId && (
+                {search && (
                   <button
                     type="button"
-                    onClick={() => resetComposer(true)}
-                    className="inline-flex h-8.5 cursor-pointer items-center rounded-full border border-[var(--poly-border,#24242b)] bg-transparent px-3 text-xs font-medium text-[#9a9ba6] transition-colors hover:bg-[var(--poly-surface,#17171c)] hover:text-white"
+                    tabIndex={-1}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      setSearch('')
+                      setQuickTranslation('')
+                    }}
+                    aria-label="Clear search"
+                    className="relative z-20 ml-1.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-[#7c7d85] transition-colors hover:bg-[var(--poly-surface-hover,#232328)] hover:text-[var(--poly-fg,#ffffff)]"
                   >
-                    Cancel
+                    <X size={12.5} />
                   </button>
                 )}
               </div>
-            </div>
-            {duplicateMessage && (
-              <p role="alert" className="mt-2 px-1 text-xs font-medium text-red-400">
-                {duplicateMessage}
-              </p>
-            )}
-          </div>
-        )}
 
-        {isRomanianTarget && showRomanianDiacritics && (
-          <div className="flex shrink-0 items-center justify-center border-b border-[var(--poly-border,#1b1b22)] bg-[var(--poly-surface-deep,#0c0c10)]/60 px-5 py-2">
-            <RomanianDiacritics onInsert={insertDiacriticAtCursor} />
-          </div>
-        )}
-
-        {/* Spotlight-style primary Search + contextual Quick-Add */}
-        <div className="flex min-h-0 flex-1 flex-col">
-          <div className="shrink-0 space-y-2.5 px-5 pt-3.5 pb-3">
-            <div className="relative flex h-9.5 items-center overflow-hidden rounded-full border border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#131317)] px-3.5 transition-colors focus-within:border-[var(--poly-border-strong,#3c3c48)]">
-              <SeasonalSearchFrost frostOnly />
-              <Search className="relative z-20 mr-2.5 shrink-0 text-[#7c7d85]" size={14.5} />
-              <input
-                ref={searchInputRef}
-                autoFocus
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value)
-                  if (!event.target.value.trim()) setQuickTranslation('')
-                }}
-                onKeyDown={(event) => {
-                  if ((event.key === 'Enter' || (event.key === 'Tab' && !event.shiftKey)) && showQuickAdd) {
-                    event.preventDefault()
-                    quickTranslationRef.current?.focus()
-                  }
-                }}
-                placeholder="Search or type a new term…"
-                aria-label="Search glossary"
-                className="relative z-20 min-w-0 flex-1 !border-0 !bg-transparent text-[13.5px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#656772] outline-none"
-              />
-              {search && (
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    setSearch('')
-                    setQuickTranslation('')
-                  }}
-                  aria-label="Clear search"
-                  className="relative z-20 ml-1.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-[#7c7d85] transition-colors hover:bg-white/[0.08] hover:text-white"
+              <div ref={sortMenuRef} className="relative shrink-0">
+                <AppTooltip
+                  label={`Sort: ${GLOSSARY_SORT_OPTIONS.find((o) => o.id === sortMode)?.label ?? 'A → Z'}`}
+                  placement="bottom"
+                  focusable={false}
+                  disabled={sortMenuOpen}
                 >
-                  <X size={12.5} />
-                </button>
-              )}
+                  <button
+                    type="button"
+                    onClick={() => setSortMenuOpen((open) => !open)}
+                    aria-haspopup="menu"
+                    aria-expanded={sortMenuOpen}
+                    aria-label="Sort glossary"
+                    className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors ${
+                      sortMenuOpen || sortMode !== 'alpha-asc'
+                        ? 'border-[var(--poly-border-strong,#343440)] bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-fg,#ffffff)]'
+                        : 'border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#131317)] text-[#8b8d98] hover:bg-[var(--poly-surface-hover,#232328)] hover:text-[var(--poly-fg,#ffffff)]'
+                    }`}
+                  >
+                    <ArrowUpDown size={14.5} strokeWidth={1.75} />
+                  </button>
+                </AppTooltip>
+                {sortMenuOpen && (
+                  <div
+                    role="menu"
+                    className="poly-dropdown-menu poly-menu-animate-in absolute right-0 top-[calc(100%+6px)] z-30 min-w-[156px] rounded-[14px] border border-[var(--poly-border-strong,#2a2a33)] bg-[var(--poly-surface,#141418)] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)]"
+                  >
+                    {GLOSSARY_SORT_OPTIONS.map((option) => {
+                      const active = sortMode === option.id
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={active}
+                          onClick={() => selectSortMode(option.id)}
+                          className={`flex h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 text-left text-[12.5px] transition-colors ${
+                            active
+                              ? 'bg-[var(--poly-surface-elevated,#23232b)] font-medium text-[var(--poly-fg,#ffffff)]'
+                              : 'text-[var(--poly-fg,#e5e6ec)] hover:bg-[var(--poly-surface-hover,#1d1d24)]'
+                          }`}
+                        >
+                          <span>{option.label}</span>
+                          {active && <Check size={13} className="shrink-0 text-[var(--poly-fg,#f1f1f1)]" />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
 
             {showQuickAdd && (
@@ -602,6 +651,7 @@ function TermGlossaryModalContent({
                 >
                   {virtualizer.getVirtualItems().map((virtualRow) => {
                     const { entry } = filteredEntries[virtualRow.index]!
+                    const isEditing = editingId === entry.id
                     const isExactDuplicate = exactDuplicate?.id === entry.id
                     const countKey = entry.source.trim().toLocaleLowerCase()
                     const cachedCount =
@@ -619,52 +669,140 @@ function TermGlossaryModalContent({
                           width: '100%',
                           transform: `translateY(${virtualRow.start}px)`
                         }}
-                        className={`group flex items-center gap-2.5 border-b border-[var(--poly-border,#15151a)] px-4 py-2.5 transition-colors last:border-b-0 hover:bg-[var(--poly-surface,#141419)] ${
-                          isExactDuplicate ? 'bg-emerald-500/[0.06]' : ''
-                        }`}
+                        onDoubleClick={() => {
+                          if (!isEditing) startEdit(entry)
+                        }}
+                        className={`group border-b border-[var(--poly-border,#15151a)] px-4 py-2.5 transition-colors last:border-b-0 ${
+                          isEditing
+                            ? 'bg-[var(--poly-surface,#141419)]'
+                            : 'hover:bg-[var(--poly-surface,#141419)]'
+                        } ${isExactDuplicate && !isEditing ? 'bg-emerald-500/[0.06]' : ''}`}
                       >
-                        <div className="min-w-0 flex-1 text-[13.5px] leading-snug">
-                          <span className="font-medium text-[var(--poly-fg,#f1f1f1)]">{entry.source}</span>
-                          <span className="mx-2 text-[#4e505a]">→</span>
-                          <span style={{ color: 'var(--poly-accent, #93c5fd)' }}>{entry.translation}</span>
-                          {isExactDuplicate && (
-                            <span className="ml-2 inline-flex items-center rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-medium text-emerald-300">
-                              In glossary
-                            </span>
-                          )}
-                        </div>
+                        {isEditing ? (
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-2">
+                              <input
+                                ref={editSourceRef}
+                                value={editSource}
+                                onChange={(event) => {
+                                  setEditSource(event.target.value)
+                                  setDuplicateMessage('')
+                                }}
+                                onKeyDown={(event) => {
+                                  if (event.key === 'Enter') {
+                                    event.preventDefault()
+                                    saveEdit()
+                                  } else if (event.key === 'Escape') {
+                                    event.preventDefault()
+                                    event.stopPropagation()
+                                    cancelEdit()
+                                  }
+                                }}
+                                placeholder={`${sourceLang.toUpperCase()} term…`}
+                                aria-label="Edit source term"
+                                className="h-8 min-w-0 flex-1 rounded-full border border-[var(--poly-border,#23232a)] bg-[var(--poly-surface-deep,#0c0c10)] px-3 text-[13px] font-medium text-[var(--poly-fg,#f1f1f1)] outline-none transition-colors focus:border-[var(--poly-border-strong,#3c3c48)]"
+                              />
+                              <span className="shrink-0 text-[#656772]">→</span>
+                              <input
+                                ref={editTranslationRef}
+                                value={editTranslation}
+                                onChange={(event) => {
+                                  setEditTranslation(event.target.value)
+                                  setDuplicateMessage('')
+                                }}
+                                onKeyDown={(event) => {
+                                  if (event.key === 'Enter') {
+                                    event.preventDefault()
+                                    saveEdit()
+                                  } else if (event.key === 'Escape') {
+                                    event.preventDefault()
+                                    event.stopPropagation()
+                                    cancelEdit()
+                                  }
+                                }}
+                                placeholder={`${targetLang.toUpperCase()} translation…`}
+                                aria-label="Edit translation"
+                                className="h-8 min-w-0 flex-1 rounded-full border border-[var(--poly-border,#23232a)] bg-[var(--poly-surface-deep,#0c0c10)] px-3 text-[13px] text-[var(--poly-fg,#f1f1f1)] outline-none transition-colors focus:border-[var(--poly-border-strong,#3c3c48)]"
+                              />
+                              <div className="flex shrink-0 items-center gap-1">
+                                <AppTooltip label="Save (Enter)" placement="top" focusable={false}>
+                                  <button
+                                    type="button"
+                                    onClick={saveEdit}
+                                    disabled={!editSource.trim() || !editTranslation.trim()}
+                                    aria-label="Save changes"
+                                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[var(--poly-border-strong,#323440)] bg-[var(--poly-surface-elevated,#23232b)] text-[var(--poly-fg,#ffffff)] transition-colors hover:bg-[var(--poly-surface-hover,#2c2d38)] disabled:cursor-not-allowed disabled:opacity-40"
+                                  >
+                                    <Check size={13.5} strokeWidth={2} />
+                                  </button>
+                                </AppTooltip>
+                                <AppTooltip label="Cancel (Esc)" placement="top" focusable={false}>
+                                  <button
+                                    type="button"
+                                    onClick={cancelEdit}
+                                    aria-label="Cancel editing"
+                                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#8b8d98] transition-colors hover:bg-[var(--poly-surface-hover,#232328)] hover:text-[var(--poly-fg,#ffffff)]"
+                                  >
+                                    <X size={13.5} strokeWidth={2} />
+                                  </button>
+                                </AppTooltip>
+                              </div>
+                            </div>
+                            {duplicateMessage && (
+                              <p role="alert" className="px-2 text-[11.5px] font-medium text-red-400">
+                                {duplicateMessage}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2.5">
+                            <div className="min-w-0 flex-1 text-[13.5px] leading-snug">
+                              <span className="font-medium text-[var(--poly-fg,#f1f1f1)]">{entry.source}</span>
+                              <span className="mx-2 text-[#4e505a]">→</span>
+                              <span style={{ color: 'var(--poly-accent, #93c5fd)' }}>{entry.translation}</span>
+                              {isExactDuplicate && (
+                                <span className="glossary-in-pill ml-2 inline-flex items-center rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-medium text-emerald-300">
+                                  In glossary
+                                </span>
+                              )}
+                            </div>
 
-                        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                          <button
-                            type="button"
-                            onClick={() => startEdit(entry)}
-                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#8b8d98] transition-colors hover:bg-white/[0.08] hover:text-white"
-                            aria-label={`Edit ${entry.source}`}
-                            title="Edit"
-                          >
-                            <Pencil size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onChange(entries.filter((item) => item.id !== entry.id))}
-                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#8b8d98] transition-colors hover:bg-red-500/12 hover:text-red-300"
-                            aria-label={`Delete ${entry.source}`}
-                            title="Delete"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
+                            <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                              <AppTooltip label="Edit" placement="top" focusable={false}>
+                                <button
+                                  type="button"
+                                  onClick={() => startEdit(entry)}
+                                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#8b8d98] transition-colors hover:bg-[var(--poly-surface-hover,#232328)] hover:text-[var(--poly-fg,#ffffff)]"
+                                  aria-label={`Edit ${entry.source}`}
+                                >
+                                  <Pencil size={13} />
+                                </button>
+                              </AppTooltip>
+                              <AppTooltip label="Delete" placement="top" focusable={false}>
+                                <button
+                                  type="button"
+                                  onClick={() => deleteEntry(entry)}
+                                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#8b8d98] transition-colors hover:bg-red-500/12 hover:text-red-400"
+                                  aria-label={`Delete ${entry.source}`}
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </AppTooltip>
+                            </div>
 
-                        {sourceEntries.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => searchSourceInTranslate(entry.source)}
-                            aria-label={`Search Source for “${entry.source}” as a whole word`}
-                            title="Reveal matches in Translate"
-                            className="min-w-[34px] shrink-0 cursor-pointer rounded-full border border-transparent bg-white/[0.03] px-2 py-0.5 text-center font-mono text-[11px] tabular-nums text-[#7c7d85] transition-colors hover:border-[var(--poly-border-strong,#343440)] hover:bg-[var(--poly-surface-elevated,#1d1d24)] hover:text-white"
-                          >
-                            {cachedCount !== undefined ? cachedCount : countingPending ? '…' : 0}
-                          </button>
+                            {sourceEntries.length > 0 && (
+                              <AppTooltip label="Reveal matches in Translate" placement="top" focusable={false}>
+                                <button
+                                  type="button"
+                                  onClick={() => searchSourceInTranslate(entry.source)}
+                                  aria-label={`Search Source for “${entry.source}” as a whole word`}
+                                  className="min-w-[34px] shrink-0 cursor-pointer rounded-full border border-transparent bg-[var(--poly-surface,#141418)] px-2 py-0.5 text-center font-mono text-[11px] tabular-nums text-[#7c7d85] transition-colors hover:border-[var(--poly-border-strong,#343440)] hover:bg-[var(--poly-surface-hover,#1d1d24)] hover:text-[var(--poly-fg,#ffffff)]"
+                                >
+                                  {cachedCount !== undefined ? cachedCount.toLocaleString() : countingPending ? '…' : 0}
+                                </button>
+                              </AppTooltip>
+                            )}
+                          </div>
                         )}
                       </div>
                     )

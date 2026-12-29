@@ -18,6 +18,7 @@ import { toast } from 'sonner'
 import logoSvg from '@/assets/polyhedron-logo.svg?raw'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
 import { AppTooltip } from '@/components/shared/AppTooltip'
+import { ChangeHistoryButton } from '@/components/shared/ChangeHistoryButton'
 import { NotesButton } from '@/components/shared/NotesButton'
 import { useTranslationSession } from '@/context/TranslationSession'
 import type { ModInfo } from '@/types'
@@ -29,10 +30,12 @@ const DRAG: AppRegionStyle = { WebkitAppRegion: 'drag' }
 const NO_DRAG: AppRegionStyle = { WebkitAppRegion: 'no-drag' }
 const LOGO_PATH = logoSvg.match(/<path\b[^>]*\bd="([^"]+)"/)?.[1] ?? ''
 const ICON_BUTTON_CLASS =
-  'flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#bcbdc5] transition-colors hover:bg-[#232326] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#bcbdc5]'
+  'flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#bcbdc5] transition-colors hover:bg-[var(--poly-surface-elevated,#232326)] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#bcbdc5]'
 
-const MENU_PANEL_CLASS =
-  'poly-dropdown-in fixed z-[5000] overflow-hidden rounded-[14px] border border-[var(--poly-border-strong,#27272e)] bg-[var(--poly-surface,#141418)] shadow-[0_4px_12px_rgba(0,0,0,0.22)] select-none'
+const MENU_PANEL_BASE_CLASS =
+  'fixed z-[5000] overflow-hidden rounded-[14px] border border-[var(--poly-border-strong,#27272e)] bg-[var(--poly-surface,#141418)] shadow-[0_4px_12px_rgba(0,0,0,0.22)] select-none'
+
+const MENU_PANEL_CLASS = `poly-dropdown-in ${MENU_PANEL_BASE_CLASS}`
 
 const MENU_ITEM_CLASS =
   'flex h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 text-left text-[13px] font-normal text-[var(--poly-fg,#d4d5dc)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] hover:text-white disabled:cursor-not-allowed disabled:opacity-50'
@@ -55,9 +58,17 @@ export function TitleBar({
   const [brandMenuOpen, setBrandMenuOpen] = useState(false)
   const [brandMenuPos, setBrandMenuPos] = useState<{ top: number; left: number }>({ top: 42, left: 10 })
   const [fileSubmenuOpen, setFileSubmenuOpen] = useState(false)
-  const [fileSubmenuPos, setFileSubmenuPos] = useState<{ top: number; left: number }>({ top: 42, left: 224 })
+  const [fileSubmenuPos, setFileSubmenuPos] = useState<{ top: number; left: number; side: 'right' | 'left' }>({
+    top: 42,
+    left: 224,
+    side: 'right'
+  })
   const [openSubmenuOpen, setOpenSubmenuOpen] = useState(false)
-  const [openSubmenuPos, setOpenSubmenuPos] = useState<{ top: number; left: number }>({ top: 74, left: 454 })
+  const [openSubmenuPos, setOpenSubmenuPos] = useState<{ top: number; left: number; side: 'right' | 'left' }>({
+    top: 74,
+    left: 454,
+    side: 'right'
+  })
   const [localProjects, setLocalProjects] = useState<ModInfo[]>([])
   const [checkingUpdates, setCheckingUpdates] = useState(false)
   const brandTriggerRef = useRef<HTMLButtonElement>(null)
@@ -122,7 +133,7 @@ export function TitleBar({
       setCheckingUpdates(false)
       if (state.status === 'not-available' && manualUpdateCheckRef.current) {
         manualUpdateCheckRef.current = false
-        toast.success(`Polyhedron v${state.version || appVersion || '1.0.4'} is up to date.`)
+        toast.success(`Polyhedron v${state.version || appVersion || '1.0.5'} is up to date.`)
       } else if (state.status !== 'downloading') {
         manualUpdateCheckRef.current = false
       }
@@ -181,11 +192,11 @@ export function TitleBar({
     const triggerRect = fileTriggerRef.current?.getBoundingClientRect()
     if (menuRect && triggerRect) {
       const submenuWidth = 232
-      const left =
-        menuRect.right + 4 + submenuWidth > window.innerWidth - 8
-          ? Math.max(8, menuRect.left - submenuWidth - 4)
-          : menuRect.right + 4
-      setFileSubmenuPos({ top: Math.max(8, triggerRect.top - 6), left })
+      const flipLeft = menuRect.right + 6 + submenuWidth > window.innerWidth - 8
+      const left = flipLeft
+        ? Math.max(8, menuRect.left - submenuWidth - 6)
+        : menuRect.right + 6
+      setFileSubmenuPos({ top: Math.max(8, triggerRect.top - 6), left, side: flipLeft ? 'left' : 'right' })
     }
     setFileSubmenuOpen(true)
   }
@@ -212,13 +223,14 @@ export function TitleBar({
     const triggerRect = openTriggerRef.current?.getBoundingClientRect()
     if (fileRect && triggerRect) {
       const submenuWidth = 264
-      const left =
-        fileRect.right + 4 + submenuWidth > window.innerWidth - 8
-          ? Math.max(8, fileRect.left - submenuWidth - 4)
-          : fileRect.right + 4
+      const flipLeft = fileRect.right + 6 + submenuWidth > window.innerWidth - 8
+      const left = flipLeft
+        ? Math.max(8, fileRect.left - submenuWidth - 6)
+        : fileRect.right + 6
       setOpenSubmenuPos({
         top: Math.max(8, Math.min(triggerRect.top - 6, window.innerHeight - 240)),
-        left
+        left,
+        side: flipLeft ? 'left' : 'right'
       })
     }
     setOpenSubmenuOpen(true)
@@ -271,7 +283,7 @@ export function TitleBar({
         session.sourceLang,
         session.targetLang,
         mod.name,
-        { storedPath: mod.lastFilePath, gameProfile: session.gameProfile }
+        { storedPath: mod.lastFilePath, gameProfile: mod.gameProfile ?? session.gameProfile }
       )
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Unable to open project.')
@@ -314,7 +326,7 @@ export function TitleBar({
         if (target instanceof Element && target.closest('button, [role="button"], [role="menu"], [role="menuitem"]')) return
         window.api.window.maximize()
       }}
-      className="relative z-[200] flex h-11 w-full shrink-0 items-center border-b border-[#1f2329] bg-[#0f1114] select-none"
+      className="poly-titlebar relative z-[200] flex h-11 w-full shrink-0 items-center border-b border-[var(--poly-border,#1f2329)] bg-[var(--poly-surface-sidebar,#0f1114)] select-none"
     >
       <div style={DRAG} className="h-full flex-1" />
 
@@ -330,8 +342,8 @@ export function TitleBar({
             aria-haspopup="menu"
             aria-expanded={brandMenuOpen}
             onClick={toggleBrandMenu}
-            className={`flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 transition-colors hover:bg-[#232326] hover:text-white ${
-              brandMenuOpen ? 'bg-[#232326] text-white' : 'text-[#bcbdc5]'
+            className={`flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 transition-colors hover:bg-[var(--poly-surface-elevated,#232326)] hover:text-white ${
+              brandMenuOpen ? 'bg-[var(--poly-surface-elevated,#232326)] text-white' : 'text-[#bcbdc5]'
             }`}
           >
             <svg
@@ -423,7 +435,11 @@ export function TitleBar({
                     ref={fileSubmenuRef}
                     role="menu"
                     aria-label="File menu"
-                    style={{ top: fileSubmenuPos.top, left: fileSubmenuPos.left, transformOrigin: 'top left' }}
+                    style={{
+                      top: fileSubmenuPos.top,
+                      left: fileSubmenuPos.left,
+                      transformOrigin: fileSubmenuPos.side === 'right' ? 'top left' : 'top right'
+                    }}
                     onMouseEnter={() => {
                       if (fileCloseTimerRef.current !== null) {
                         window.clearTimeout(fileCloseTimerRef.current)
@@ -431,7 +447,7 @@ export function TitleBar({
                       }
                     }}
                     onMouseLeave={scheduleCloseFileSubmenu}
-                    className={`${MENU_PANEL_CLASS} min-w-[232px]`}
+                    className={`${fileSubmenuPos.side === 'right' ? 'poly-submenu-in-right' : 'poly-submenu-in-left'} ${MENU_PANEL_BASE_CLASS} min-w-[232px]`}
                   >
                     <div className="p-1.5 space-y-0.5">
                       <button
@@ -508,12 +524,16 @@ export function TitleBar({
                     ref={openSubmenuRef}
                     role="menu"
                     aria-label="Open project"
-                    style={{ top: openSubmenuPos.top, left: openSubmenuPos.left, transformOrigin: 'top left' }}
+                    style={{
+                      top: openSubmenuPos.top,
+                      left: openSubmenuPos.left,
+                      transformOrigin: openSubmenuPos.side === 'right' ? 'top left' : 'top right'
+                    }}
                     onMouseEnter={() => {
                       clearSubmenuTimers()
                     }}
                     onMouseLeave={scheduleCloseFileSubmenu}
-                    className={`${MENU_PANEL_CLASS} w-[264px] max-h-[340px] overflow-y-auto polyhedron-scroll`}
+                    className={`${openSubmenuPos.side === 'right' ? 'poly-submenu-in-right' : 'poly-submenu-in-left'} ${MENU_PANEL_BASE_CLASS} w-[264px] max-h-[340px] overflow-y-auto polyhedron-scroll`}
                   >
                     <div className="p-1.5 space-y-0.5">
                       {localProjects.length === 0 ? (
@@ -595,6 +615,7 @@ export function TitleBar({
               : <SquarePaddingBottom size={16} strokeWidth={1.7} />}
           </button>
         </AppTooltip>
+        <ChangeHistoryButton />
         <NotesButton scope="global" entryKey="workspace" globalNotes />
       </div>
 
@@ -605,7 +626,7 @@ export function TitleBar({
             title={t('window.minimize')}
             aria-label={t('window.minimize')}
             onClick={() => window.api.window.minimize()}
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#bcbdc5] transition-colors hover:bg-[#232326] hover:text-white"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#bcbdc5] transition-colors hover:bg-[var(--poly-surface-elevated,#232326)] hover:text-white"
           >
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
               <line x1="2.5" y1="7" x2="11.5" y2="7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -617,7 +638,7 @@ export function TitleBar({
             title={t(isMaximized ? 'window.restore' : 'window.maximize')}
             aria-label={t(isMaximized ? 'window.restore' : 'window.maximize')}
             onClick={() => window.api.window.maximize()}
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#bcbdc5] transition-colors hover:bg-[#232326] hover:text-white"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#bcbdc5] transition-colors hover:bg-[var(--poly-surface-elevated,#232326)] hover:text-white"
           >
             {isMaximized ? (
               <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">

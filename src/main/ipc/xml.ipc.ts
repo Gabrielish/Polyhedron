@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import type { RepositoryRegistry } from '../database/repositories/registry'
 import { encodeEntities } from '../services/xml-entities.service'
 import { loadXmlViaWorker, type XmlEntry } from '../services/xml-load.service'
+import { writeLoca } from '../services/pak/loca-writer'
 import { writeLocalizationXml } from '../services/xml-parser.service'
 
 interface LoadPayload {
@@ -18,6 +19,17 @@ interface ExportPayload {
 
 function exportXml(payload: ExportPayload): void {
   const { outputPath, entries } = payload
+  if (outputPath.toLowerCase().endsWith('.loca')) {
+    writeLoca(
+      entries.map((entry) => ({
+        key: entry.uid,
+        version: Number(entry.version) || 1,
+        text: entry.target || entry.source
+      })),
+      outputPath
+    )
+    return
+  }
   const localizationEntries = entries.map((entry) => ({
     contentuid: entry.uid,
     version: entry.version,

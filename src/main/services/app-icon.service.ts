@@ -122,57 +122,89 @@ function toIco(image: Electron.NativeImage): Buffer {
   return Buffer.concat([header, ...frames])
 }
 
-export function createAppIconSvg(accent: string, style = 'accent-background', foreground = 'black', targetPlatform = process.platform): string {
+// Mathematically exact Apple macOS continuous squircle (824x824 centered at 100,100 on 1024x1024, r=185.4, smoothing=0.6).
+const MACOS_SQUIRCLE_PATH =
+  'M 383.4 100 L 640.6 100 ' +
+  'C 740.6 100 790.6 100 831.2 117.1 ' +
+  'C 864.8 131.3 892.7 159.2 906.9 192.8 ' +
+  'C 924 233.4 924 283.4 924 383.4 ' +
+  'L 924 640.6 ' +
+  'C 924 740.6 924 790.6 906.9 831.2 ' +
+  'C 892.7 864.8 864.8 892.7 831.2 906.9 ' +
+  'C 790.6 924 740.6 924 640.6 924 ' +
+  'L 383.4 924 ' +
+  'C 283.4 924 233.4 924 192.8 906.9 ' +
+  'C 159.2 892.7 131.3 864.8 117.1 831.2 ' +
+  'C 100 790.6 100 740.6 100 640.6 ' +
+  'L 100 383.4 ' +
+  'C 100 283.4 100 233.4 117.1 192.8 ' +
+  'C 131.3 159.2 159.2 131.3 192.8 117.1 ' +
+  'C 233.4 100 283.4 100 383.4 100 Z'
+
+export function createAppIconSvg(accent: string, style = 'monochrome', foreground = 'white', targetPlatform = process.platform): string {
   const color = /^#[0-9a-f]{6}$/i.test(accent.trim()) ? accent.trim() : DEFAULT_ACCENT
-  const inverted = style === 'accent-dragon'
-  const background = inverted
-    ? process.platform === 'darwin' && !nativeTheme.shouldUseDarkColors ? '#F4F1ED' : '#101010'
-    : color
+  const isMonochrome = style === 'monochrome'
+  const isLogoOnSurface = isMonochrome || style === 'accent-dragon'
+  const useLightSurface = isLogoOnSurface && targetPlatform === 'darwin' && !nativeTheme.shouldUseDarkColors
+  const bgTop = isLogoOnSurface ? (useLightSurface ? '#FAFAFC' : '#1E1E22') : color
+  const bgBottom = isLogoOnSurface ? (useLightSurface ? '#ECEEF3' : '#121215') : color
   const logoPath = logoSvg.match(/<path\b[^>]*\bd="([^"]+)"/)?.[1]
   if (!logoPath) throw new Error('Application icon logo path is missing')
 
-  // Leave more transparent breathing room in the Dock. Scale the complete
-  // artwork together so the logo/background proportions stay unchanged.
+  const logoFill = isMonochrome
+    ? 'url(#mono-mark)'
+    : style === 'accent-dragon'
+      ? color
+      : foreground === 'white'
+        ? '#FFFFFF'
+        : '#101012'
+
+  // macOS Dock expects the 824x824 continuous squircle centered on 1024x1024.
+  // Windows taskbar/shortcuts benefit from a slightly fuller footprint.
   const artworkTransform = targetPlatform === 'darwin'
-    ? 'translate(512 512) scale(0.92) translate(-512 -512)'
-    : 'translate(512 512) scale(1.08) translate(-512 -512)'
+    ? ''
+    : 'translate(512 512) scale(1.12) translate(-512 -512)'
+
+  const rimColor = useLightSurface ? '#000000' : '#ffffff'
+  const rimTopOpacity = useLightSurface ? '0.07' : '0.13'
+  const rimBottomOpacity = useLightSurface ? '0.10' : '0.04'
+
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
     <defs>
-      <linearGradient id="surface" x1="0.5" y1="0" x2="0.5" y2="1">
-        <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
-        <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.025"/>
-        <stop offset="1" stop-color="#000000" stop-opacity="0.24"/>
+      <linearGradient id="bg-base" x1="0.5" y1="0" x2="0.5" y2="1">
+        <stop offset="0" stop-color="${bgTop}"/>
+        <stop offset="1" stop-color="${bgBottom}"/>
+      </linearGradient>
+      <linearGradient id="filled-sheen" x1="0.5" y1="0" x2="0.5" y2="1">
+        <stop offset="0" stop-color="#ffffff" stop-opacity="${isLogoOnSurface ? '0' : '0.10'}"/>
+        <stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/>
+        <stop offset="1" stop-color="#000000" stop-opacity="${isLogoOnSurface ? '0' : '0.16'}"/>
       </linearGradient>
       <linearGradient id="rim" x1="0.5" y1="0" x2="0.5" y2="1">
-        <stop offset="0" stop-color="#ffffff" stop-opacity="0.48"/>
-        <stop offset="0.12" stop-color="#ffffff" stop-opacity="0.12"/>
-        <stop offset="0.25" stop-color="#ffffff" stop-opacity="0"/>
-        <stop offset="0.72" stop-color="#000000" stop-opacity="0.08"/>
-        <stop offset="1" stop-color="#000000" stop-opacity="0.42"/>
+        <stop offset="0" stop-color="${rimColor}" stop-opacity="${rimTopOpacity}"/>
+        <stop offset="1" stop-color="${rimColor}" stop-opacity="${rimBottomOpacity}"/>
       </linearGradient>
-      <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%">
-        <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#000000" flood-opacity="0.28"/>
-      </filter>
-      <filter id="soft-rim" x="-5%" y="-5%" width="110%" height="110%">
-        <feGaussianBlur stdDeviation="4"/>
+      <linearGradient id="mono-mark" x1="0.5" y1="0" x2="0.5" y2="1">
+        <stop offset="0" stop-color="${useLightSurface ? '#4B5563' : '#D0D3DC'}"/>
+        <stop offset="1" stop-color="${useLightSurface ? '#1F2937' : '#A9ADB8'}"/>
+      </linearGradient>
+      <filter id="shadow" x="-16%" y="-14%" width="132%" height="136%">
+        <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="${targetPlatform === 'darwin' ? '0.26' : '0.18'}"/>
       </filter>
     </defs>
-    <g transform="${artworkTransform}">
-    <rect x="64" y="64" width="896" height="896" rx="196" fill="${background}" filter="url(#shadow)"/>
-    <rect x="64" y="64" width="896" height="896" rx="196" fill="url(#surface)"/>
-    <rect x="72" y="72" width="880" height="880" rx="188" fill="none" stroke="url(#rim)" stroke-width="14" opacity="0.65" filter="url(#soft-rim)"/>
-    <rect x="66" y="66" width="892" height="892" rx="194" fill="none" stroke="url(#rim)" stroke-width="3" opacity="0.55"/>
-    <g transform="translate(512 512) scale(0.9) translate(-512 -512)">
-    <svg x="230" y="177" width="573" height="670" viewBox="0 0 1551 1814">
-      <path fill="${inverted ? color : foreground === 'white' ? '#FFFFFF' : '#101010'}" d="${logoPath}"/>
-    </svg>
-    </g>
+    <g${artworkTransform ? ` transform="${artworkTransform}"` : ''}>
+      <path d="${MACOS_SQUIRCLE_PATH}" fill="url(#bg-base)" filter="url(#shadow)"/>
+      <path d="${MACOS_SQUIRCLE_PATH}" fill="url(#filled-sheen)"/>
+      <path d="${MACOS_SQUIRCLE_PATH}" fill="none" stroke="url(#rim)" stroke-width="2.5"/>
+      <svg x="298" y="255" width="440" height="514" viewBox="0 0 1551 1814">
+        <path fill="${logoFill}" d="${logoPath}"/>
+      </svg>
     </g>
   </svg>`
 }
 
 /** Updates the OS icon and matching Windows shortcuts; renderer branding is untouched. */
-export async function updateAppIcon(window: BrowserWindow, accent: string, style = 'accent-background', foreground = 'black', forceRefresh = false): Promise<void> {
+export async function updateAppIcon(window: BrowserWindow, accent: string, style = 'monochrome', foreground = 'white', forceRefresh = false): Promise<void> {
   if (window.isDestroyed() || !['darwin', 'win32'].includes(process.platform)) return
   const request = (requests.get(window) ?? 0) + 1
   requests.set(window, request)

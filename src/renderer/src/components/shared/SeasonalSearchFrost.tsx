@@ -25,7 +25,8 @@ function drawIceFern(
   length: number,
   depth: number,
   alpha: number,
-  rand: () => number
+  rand: () => number,
+  strokeRgb: string
 ): void {
   if (depth <= 0 || length < 3.5 || alpha < 0.03) return
   const endX = x + Math.cos(angle) * length
@@ -34,7 +35,7 @@ function drawIceFern(
   ctx.beginPath()
   ctx.moveTo(x, y)
   ctx.lineTo(endX, endY)
-  ctx.strokeStyle = `rgba(226, 240, 255, ${alpha.toFixed(3)})`
+  ctx.strokeStyle = `rgba(${strokeRgb}, ${alpha.toFixed(3)})`
   ctx.lineWidth = Math.max(0.4, depth * 0.34)
   ctx.lineCap = 'round'
   ctx.stroke()
@@ -46,8 +47,8 @@ function drawIceFern(
     const by = y + (endY - y) * t
     const spread = 0.85 + rand() * 0.28 // ~49°–65° crystalline ice angle
     const subLen = length * (0.48 - t * 0.16) * (0.8 + rand() * 0.35)
-    drawIceFern(ctx, bx, by, angle + spread, subLen, depth - 1, alpha * 0.72, rand)
-    drawIceFern(ctx, bx, by, angle - spread, subLen, depth - 1, alpha * 0.72, rand)
+    drawIceFern(ctx, bx, by, angle + spread, subLen, depth - 1, alpha * 0.72, rand, strokeRgb)
+    drawIceFern(ctx, bx, by, angle - spread, subLen, depth - 1, alpha * 0.72, rand, strokeRgb)
   }
 
   if (depth >= 2 && rand() > 0.3) {
@@ -59,12 +60,13 @@ function drawIceFern(
       length * 0.56,
       depth - 1,
       alpha * 0.68,
-      rand
+      rand,
+      strokeRgb
     )
   }
 }
 
-function renderCornerFrostTexture(side: 'left' | 'right'): string {
+function renderCornerFrostTexture(side: 'left' | 'right', mode: 'light' | 'dark'): string {
   const width = side === 'right' ? 380 : 220
   const height = 100
   const dpr = 2
@@ -76,21 +78,29 @@ function renderCornerFrostTexture(side: 'left' | 'right'): string {
 
   ctx.scale(dpr, dpr)
   const rand = createPrng(side === 'right' ? 20261225 : 20260107)
+  const isLight = mode === 'light'
+  const fernRgb = isLight ? '78, 138, 214' : '226, 240, 255'
+  const mistRgb1 = isLight ? '147, 197, 253' : '220, 236, 255'
+  const mistRgb2 = isLight ? '176, 214, 254' : '202, 225, 250'
+  const mistRgb3 = isLight ? '191, 219, 254' : '186, 214, 245'
+  const dustRgb1 = isLight ? '84, 144, 218' : '232, 243, 255'
+  const dustRgb2 = isLight ? '122, 174, 236' : '191, 219, 254'
+  const alphaBoost = isLight ? 1.38 : 1
 
   if (side === 'right') {
     // Soft translucent frosted-glass mist concentrated at top-right & right edge
     const mistMain = ctx.createRadialGradient(width, 10, 4, width - 20, 30, 260)
-    mistMain.addColorStop(0, 'rgba(220, 236, 255, 0.24)')
-    mistMain.addColorStop(0.28, 'rgba(202, 225, 250, 0.11)')
-    mistMain.addColorStop(0.62, 'rgba(186, 214, 245, 0.035)')
-    mistMain.addColorStop(1, 'rgba(186, 214, 245, 0)')
+    mistMain.addColorStop(0, `rgba(${mistRgb1}, ${isLight ? 0.34 : 0.24})`)
+    mistMain.addColorStop(0.28, `rgba(${mistRgb2}, ${isLight ? 0.16 : 0.11})`)
+    mistMain.addColorStop(0.62, `rgba(${mistRgb3}, ${isLight ? 0.05 : 0.035})`)
+    mistMain.addColorStop(1, `rgba(${mistRgb3}, 0)`)
     ctx.fillStyle = mistMain
     ctx.fillRect(0, 0, width, height)
 
     const mistBottom = ctx.createRadialGradient(width, height, 2, width, height, 110)
-    mistBottom.addColorStop(0, 'rgba(214, 232, 252, 0.14)')
-    mistBottom.addColorStop(0.55, 'rgba(196, 220, 248, 0.04)')
-    mistBottom.addColorStop(1, 'rgba(196, 220, 248, 0)')
+    mistBottom.addColorStop(0, `rgba(${mistRgb1}, ${isLight ? 0.22 : 0.14})`)
+    mistBottom.addColorStop(0.55, `rgba(${mistRgb2}, ${isLight ? 0.06 : 0.04})`)
+    mistBottom.addColorStop(1, `rgba(${mistRgb2}, 0)`)
     ctx.fillStyle = mistBottom
     ctx.fillRect(0, 0, width, height)
 
@@ -108,7 +118,7 @@ function renderCornerFrostTexture(side: 'left' | 'right'): string {
       [width - 4, height - 2, Math.PI * 1.24, 34, 0.24]
     ]
     for (const [ox, oy, ang, len, alpha] of origins) {
-      drawIceFern(ctx, ox, oy, ang, len, 3, alpha, rand)
+      drawIceFern(ctx, ox, oy, ang, len, 3, Math.min(0.75, alpha * alphaBoost), rand, fernRgb)
     }
 
     // Fine crystalline frost-dust speckles with natural corner density falloff
@@ -122,22 +132,22 @@ function renderCornerFrostTexture(side: 'left' | 'right'): string {
       if (falloff <= 0.02) continue
 
       const radius = 0.32 + Math.pow(rand(), 2.4) * 1.15
-      const alpha = falloff * (0.1 + rand() * 0.55)
+      const alpha = Math.min(0.75, falloff * (0.1 + rand() * 0.55) * alphaBoost)
       ctx.beginPath()
       ctx.arc(x, y, radius, 0, Math.PI * 2)
       ctx.fillStyle =
         rand() > 0.25
-          ? `rgba(232, 243, 255, ${alpha.toFixed(3)})`
-          : `rgba(191, 219, 254, ${(alpha * 0.85).toFixed(3)})`
+          ? `rgba(${dustRgb1}, ${alpha.toFixed(3)})`
+          : `rgba(${dustRgb2}, ${(alpha * 0.85).toFixed(3)})`
       ctx.fill()
     }
   } else {
     // Left corner: subtle icy mist & delicate needles tucked into bottom-left corner
     const mistLeft = ctx.createRadialGradient(0, height - 4, 2, 14, height - 10, 145)
-    mistLeft.addColorStop(0, 'rgba(220, 236, 255, 0.22)')
-    mistLeft.addColorStop(0.35, 'rgba(198, 222, 248, 0.09)')
-    mistLeft.addColorStop(0.7, 'rgba(186, 214, 245, 0.025)')
-    mistLeft.addColorStop(1, 'rgba(186, 214, 245, 0)')
+    mistLeft.addColorStop(0, `rgba(${mistRgb1}, ${isLight ? 0.32 : 0.22})`)
+    mistLeft.addColorStop(0.35, `rgba(${mistRgb2}, ${isLight ? 0.14 : 0.09})`)
+    mistLeft.addColorStop(0.7, `rgba(${mistRgb3}, ${isLight ? 0.04 : 0.025})`)
+    mistLeft.addColorStop(1, `rgba(${mistRgb3}, 0)`)
     ctx.fillStyle = mistLeft
     ctx.fillRect(0, 0, width, height)
 
@@ -149,7 +159,7 @@ function renderCornerFrostTexture(side: 'left' | 'right'): string {
       [0, height - 48, Math.PI * 0.05, 28, 0.18]
     ]
     for (const [ox, oy, ang, len, alpha] of origins) {
-      drawIceFern(ctx, ox, oy, ang, len, 3, alpha, rand)
+      drawIceFern(ctx, ox, oy, ang, len, 3, Math.min(0.75, alpha * alphaBoost), rand, fernRgb)
     }
 
     for (let i = 0; i < 420; i++) {
@@ -162,10 +172,10 @@ function renderCornerFrostTexture(side: 'left' | 'right'): string {
       if (falloff <= 0.02) continue
 
       const radius = 0.32 + Math.pow(rand(), 2.4) * 1.05
-      const alpha = falloff * (0.1 + rand() * 0.5)
+      const alpha = Math.min(0.75, falloff * (0.1 + rand() * 0.5) * alphaBoost)
       ctx.beginPath()
       ctx.arc(x, y, radius, 0, Math.PI * 2)
-      ctx.fillStyle = `rgba(232, 243, 255, ${alpha.toFixed(3)})`
+      ctx.fillStyle = `rgba(${dustRgb1}, ${alpha.toFixed(3)})`
       ctx.fill()
     }
   }
@@ -173,16 +183,16 @@ function renderCornerFrostTexture(side: 'left' | 'right'): string {
   return canvas.toDataURL('image/png')
 }
 
-let cachedFrostTextures: { left: string; right: string } | null = null
+const cachedFrostTextures: Partial<Record<'light' | 'dark', { left: string; right: string }>> = {}
 
-function getFrostTextures(): { left: string; right: string } {
-  if (!cachedFrostTextures && typeof document !== 'undefined') {
-    cachedFrostTextures = {
-      left: renderCornerFrostTexture('left'),
-      right: renderCornerFrostTexture('right')
+function getFrostTextures(mode: 'light' | 'dark'): { left: string; right: string } {
+  if (!cachedFrostTextures[mode] && typeof document !== 'undefined') {
+    cachedFrostTextures[mode] = {
+      left: renderCornerFrostTexture('left', mode),
+      right: renderCornerFrostTexture('right', mode)
     }
   }
-  return cachedFrostTextures ?? { left: '', right: '' }
+  return cachedFrostTextures[mode] ?? { left: '', right: '' }
 }
 
 export function SeasonalSearchFrost({
@@ -192,11 +202,15 @@ export function SeasonalSearchFrost({
   frostOnly?: boolean
   pillInset?: boolean
 } = {}): React.JSX.Element | null {
-  const { seasonalTouches } = useTheme()
+  const { seasonalTouches, resolvedColorMode } = useTheme()
+  const isLight = resolvedColorMode === 'light'
   const idPrefix = useId().replace(/:/g, '')
   const active = seasonalTouches && isWinterHolidaySeason()
 
-  const textures = useMemo(() => (active ? getFrostTextures() : { left: '', right: '' }), [active])
+  const textures = useMemo(
+    () => (active ? getFrostTextures(resolvedColorMode) : { left: '', right: '' }),
+    [active, resolvedColorMode]
+  )
 
   if (!active) return null
 
@@ -210,7 +224,11 @@ export function SeasonalSearchFrost({
           aria-hidden="true"
           viewBox={pillInset ? '0 0 240 10' : '0 0 800 12'}
           preserveAspectRatio="none"
-          className={`pointer-events-none absolute z-20 drop-shadow-[0_-1px_2px_rgba(191,219,254,0.22)] ${
+          className={`pointer-events-none absolute z-20 ${
+            isLight
+              ? 'drop-shadow-[0_1px_1px_rgba(147,197,253,0.35)]'
+              : 'drop-shadow-[0_-1px_2px_rgba(191,219,254,0.22)]'
+          } ${
             pillInset
               ? '-top-[4.5px] left-5 right-5 h-[5.5px] w-[calc(100%-2.5rem)]'
               : '-top-[5.5px] left-3 right-3 h-[6.5px] w-[calc(100%-1.5rem)]'
@@ -218,9 +236,19 @@ export function SeasonalSearchFrost({
         >
           <defs>
             <linearGradient id={snowId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#f4f9ff" stopOpacity="0.96" />
-              <stop offset="55%" stopColor="#dceafa" stopOpacity="0.95" />
-              <stop offset="100%" stopColor="#b9d1ee" stopOpacity="0.92" />
+              {isLight ? (
+                <>
+                  <stop offset="0%" stopColor="#e6f2ff" stopOpacity="0.98" />
+                  <stop offset="55%" stopColor="#c8e1fd" stopOpacity="0.96" />
+                  <stop offset="100%" stopColor="#a7ccf8" stopOpacity="0.92" />
+                </>
+              ) : (
+                <>
+                  <stop offset="0%" stopColor="#f4f9ff" stopOpacity="0.96" />
+                  <stop offset="55%" stopColor="#dceafa" stopOpacity="0.95" />
+                  <stop offset="100%" stopColor="#b9d1ee" stopOpacity="0.92" />
+                </>
+              )}
             </linearGradient>
           </defs>
           <path

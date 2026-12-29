@@ -20,7 +20,7 @@ app.whenReady().then(() => {
     const profile = path.resolve(process.argv[profileIndex + 1])
     const database = new Database(path.join(profile, 'polyhedron.db'), { readonly: true })
     for (const row of database.prepare('SELECT key,value FROM config').all()) {
-      if (/^(openai|deepl|google|anthropic|gemini|grok)_key$/.test(row.key) && row.value) values.push(decode(row.value))
+      if (/^(openai|deepl|google|anthropic|gemini|grok|deepseek|openrouter)_key$/.test(row.key) && row.value) values.push(decode(row.value))
     }
     database.close()
     for (const name of ['google-drive-token.json', 'google-drive-token.secure.json']) {

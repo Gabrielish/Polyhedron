@@ -1,12 +1,8 @@
-import { AlertTriangle, FolderPlus, Pencil, Search, Trash2, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { FolderPlus, Search, X } from 'lucide-react'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
 import { cn } from '@/lib/utils'
 import type { ModInfo } from '@/types'
 import { formatRelativeDate } from '../utils/relativeDate'
-import { RenameModModal } from './RenameModModal'
-import { ModalShell } from '@/components/shared/ModalShell'
 
 interface ModSelectionCardProps {
   showHeader?: boolean
@@ -23,8 +19,6 @@ interface ModSelectionCardProps {
   onNewModNameChange: (value: string) => void
   onModSearchChange: (value: string) => void
   onModSelect: (mod: ModInfo) => void
-  onModRename: (mod: ModInfo, nextName: string) => Promise<void>
-  onModDelete: (mod: ModInfo) => Promise<void>
 }
 
 export function ModSelectionCard({
@@ -41,9 +35,7 @@ export function ModSelectionCard({
   onNewMode,
   onNewModNameChange,
   onModSearchChange,
-  onModSelect,
-  onModRename,
-  onModDelete
+  onModSelect
 }: ModSelectionCardProps): React.JSX.Element {
   const { t, currentLanguage } = useAppTranslation(['translate', 'common'])
   const shouldHighlightNewMode = mods.length === 0 && isNewMod
@@ -145,8 +137,6 @@ export function ModSelectionCard({
                   selected={selectedMod === mod.name}
                   onSelect={() => onModSelect(mod)}
                   currentLanguage={currentLanguage}
-                  onRename={onModRename}
-                  onDelete={onModDelete}
                 />
               ))
             )}
@@ -221,73 +211,23 @@ function ModOption({
   mod,
   selected,
   onSelect,
-  currentLanguage,
-  onRename,
-  onDelete
+  currentLanguage
 }: {
   mod: ModInfo
   selected: boolean
   onSelect: () => void
   currentLanguage: string
-  onRename: (mod: ModInfo, nextName: string) => Promise<void>
-  onDelete: (mod: ModInfo) => Promise<void>
 }): React.JSX.Element {
   const pct =
     mod.totalStrings > 0 ? Math.min((mod.translatedStrings / mod.totalStrings) * 100, 100) : 0
   const { t } = useAppTranslation('translate')
   const rel = formatRelativeDate(mod.updatedAt, currentLanguage)
-  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null)
-  const [editing, setEditing] = useState(false)
-  const [deleteOpen, setDeleteOpen] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const close = () => setMenuPosition(null)
-    window.addEventListener('polyhedron:close-mod-context-menu', close)
-    if (!menuPosition) {
-      return () => window.removeEventListener('polyhedron:close-mod-context-menu', close)
-    }
-    document.addEventListener('click', close)
-    return () => {
-      document.removeEventListener('click', close)
-      window.removeEventListener('polyhedron:close-mod-context-menu', close)
-    }
-  }, [menuPosition])
-
-  const editName = async () => {
-    setEditing(true)
-  }
-
-  const deleteProject = () => {
-    setDeleteError(null)
-    setDeleteOpen(true)
-  }
-
-  const confirmDelete = async () => {
-    setDeleting(true)
-    setDeleteError(null)
-    try {
-      await onDelete(mod)
-      setDeleteOpen(false)
-    } catch (cause) {
-      setDeleteError(cause instanceof Error ? cause.message : 'Unable to delete project.')
-    } finally {
-      setDeleting(false)
-    }
-  }
 
   return (
     <div className="relative">
       <button
         type="button"
         onClick={onSelect}
-        onContextMenu={(event) => {
-          event.preventDefault()
-          event.stopPropagation()
-          window.dispatchEvent(new Event('polyhedron:close-mod-context-menu'))
-          setMenuPosition({ x: event.clientX, y: event.clientY })
-        }}
         className={cn(
           'grid w-full items-center gap-3 rounded-lg border px-3.5 py-3 text-left transition-all',
           'grid-cols-[20px_1fr_140px]',
@@ -314,78 +254,21 @@ function ModOption({
           </div>
         </div>
 
-        <div className="mod-progress flex min-w-28 flex-col gap-1.5">
-          <div className="mod-progress-track h-2.5 overflow-hidden rounded-full">
+        <div className="flex min-w-28 flex-col gap-1.5">
+          <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
             <div
-              className="mod-progress-fill h-full rounded-full transition-all duration-300"
-              style={{ width: `${pct}%` }}
+              className="h-full rounded-full transition-[width] duration-300"
+              style={{
+                width: `${pct}%`,
+                backgroundColor: 'var(--poly-accent, #2F71E3)'
+              }}
             />
           </div>
-          <div className="text-right font-mono text-[10px] font-semibold tabular-nums text-neutral-500">
+          <div className="text-right font-mono text-[11px] font-semibold tabular-nums text-[var(--poly-fg,#f1f1f1)]">
             {pct.toFixed(2)}%
           </div>
         </div>
       </button>
-      {menuPosition &&
-        createPortal(
-          <div
-            className="fixed z-[9999] w-36 overflow-hidden rounded-lg border border-neutral-600 bg-[#131518] p-1 shadow-2xl"
-            style={{ left: menuPosition.x, top: menuPosition.y }}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-neutral-300 transition-colors hover:bg-neutral-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40"
-              onClick={() => {
-                setMenuPosition(null)
-                void editName()
-              }}
-            >
-              <Pencil size={13} /> Edit
-            </button>
-            <button
-              type="button"
-              className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs text-red-300 transition-colors hover:bg-neutral-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40"
-              onClick={() => {
-                setMenuPosition(null)
-                deleteProject()
-              }}
-            >
-              <Trash2 size={13} /> Delete
-            </button>
-          </div>,
-          document.body
-        )}
-      <RenameModModal
-        mod={editing ? mod : null}
-        onClose={() => setEditing(false)}
-        onRename={onRename}
-      />
-      <ModalShell
-        open={deleteOpen}
-        title="Delete project"
-        description="This action cannot be undone."
-        icon={<AlertTriangle size={16} />}
-        sizeClassName="max-w-md"
-        onClose={() => !deleting && setDeleteOpen(false)}
-        footer={
-          <button
-            type="button"
-            onClick={() => void confirmDelete()}
-            disabled={deleting}
-            className="accent-solid-button inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold text-[color:var(--poly-accent-foreground)] transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Trash2 size={13} aria-hidden="true" />
-            {deleting ? 'Deleting…' : 'Delete'}
-          </button>
-        }
-      >
-        <p className="text-sm text-neutral-300">
-          Are you sure you want to delete{' '}
-          <span className="font-semibold text-neutral-100">{mod.name}</span>?
-        </p>
-        {deleteError && <p className="mt-3 text-xs text-red-400">{deleteError}</p>}
-      </ModalShell>
     </div>
   )
 }

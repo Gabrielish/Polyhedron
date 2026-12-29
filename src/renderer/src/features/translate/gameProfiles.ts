@@ -11,20 +11,20 @@ export const GAME_PROFILES: GameProfile[] = [
   {
     id: 'bg3',
     name: "Baldur's Gate 3",
-    description: 'BG3 localization XML, PAK, and ZIP files.',
-    extensions: ['xml', 'pak', 'zip']
+    description: 'BG3 localization XML, LOCA, PAK, and ZIP files.',
+    extensions: ['xml', 'loca', 'pak', 'zip']
   },
   {
     id: 'dos1',
     name: 'Divinity: Original Sin',
-    description: 'Divinity localization XML files.',
-    extensions: ['xml']
+    description: 'Divinity localization XML and LOCA files.',
+    extensions: ['xml', 'loca']
   },
   {
     id: 'dos2',
     name: 'Divinity: Original Sin 2',
-    description: 'Divinity localization XML files.',
-    extensions: ['xml']
+    description: 'Divinity localization XML and LOCA files.',
+    extensions: ['xml', 'loca']
   }
 ]
 

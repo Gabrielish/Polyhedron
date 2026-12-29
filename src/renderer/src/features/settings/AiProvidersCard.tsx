@@ -1,5 +1,6 @@
-import { BrainCircuit, Check, Eye, EyeOff, KeyRound, Languages, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { BrainCircuit, Check, Eye, EyeOff, KeyRound, Languages, Pencil, RefreshCw, Trash2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { ThemedSelect } from '@/components/shared/ThemedSelect'
 import { useAISettings } from '@/hooks/useAISettings'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
@@ -290,14 +291,74 @@ function ProviderRow({
 export function AiProvidersCard({ embedded = false }: { embedded?: boolean } = {}): React.JSX.Element {
   const { t } = useAppTranslation(['ai'])
   const { set, provider, modelFor, keyFor } = useAISettings()
+  const [liveModels, setLiveModels] = useState<Partial<Record<AiProviderId, string[]>>>({})
+  const [refreshingModels, setRefreshingModels] = useState(false)
+  const [editingCustomModel, setEditingCustomModel] = useState(false)
+  const [customModelDraft, setCustomModelDraft] = useState('')
+  const customModelInputRef = useRef<HTMLInputElement>(null)
 
   const selectProvider = (id: AiProviderId): void => {
+    setEditingCustomModel(false)
     void set('ai_provider', id)
   }
 
-  if (embedded) {
-    const activeMeta = getProviderMeta(provider)
+  const activeMeta = getProviderMeta(provider)
+  const activeModel = modelFor(provider)
+  const activeHasKey = keyFor(provider).trim().length > 6
 
+  const modelOptionsFor = (id: AiProviderId): string[] => {
+    const meta = getProviderMeta(id)
+    const saved = modelFor(id)
+    const fetched = liveModels[id] ?? []
+    const merged = new Set<string>()
+    if (saved) merged.add(saved)
+    for (const m of meta.models) merged.add(m)
+    for (const m of fetched) merged.add(m)
+    return [...merged]
+  }
+
+  const activeModelOptions = useMemo(
+    () => modelOptionsFor(provider),
+    [provider, activeModel, liveModels]
+  )
+
+  useEffect(() => {
+    if (editingCustomModel) {
+      setCustomModelDraft(activeModel)
+      requestAnimationFrame(() => customModelInputRef.current?.focus())
+    }
+  }, [editingCustomModel, activeModel])
+
+  const handleRefreshModels = async (): Promise<void> => {
+    if (typeof window.api?.ai?.listModels !== 'function') {
+      toast.error('Restart the app to enable live model discovery.')
+      return
+    }
+    setRefreshingModels(true)
+    try {
+      const models = await window.api.ai.listModels(provider)
+      if (models.length === 0) {
+        toast.info(`No additional chat models returned by ${activeMeta.name}.`)
+        return
+      }
+      setLiveModels((prev) => ({ ...prev, [provider]: models }))
+      toast.success(`Loaded ${models.length} models from ${activeMeta.name}`)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : `Could not fetch models from ${activeMeta.name}`)
+    } finally {
+      setRefreshingModels(false)
+    }
+  }
+
+  const commitCustomModel = async (): Promise<void> => {
+    const trimmed = customModelDraft.trim()
+    if (!trimmed) return
+    await set(activeMeta.modelConfigKey, trimmed)
+    setEditingCustomModel(false)
+    toast.success(`Model set to ${trimmed}`)
+  }
+
+  if (embedded) {
     return (
       <div className="space-y-7">
         <div>
@@ -318,27 +379,87 @@ export function AiProvidersCard({ embedded = false }: { embedded?: boolean } = {
                 value={provider}
                 onChange={(val) => selectProvider(val as AiProviderId)}
                 options={AI_PROVIDERS.map((p) => ({ value: p.id, label: p.name }))}
-                className="w-44 shrink-0"
+                className="w-48 shrink-0"
                 triggerClassName="!h-8.5 !rounded-full border-[var(--poly-border-strong,#26262e)] bg-[var(--poly-surface,#17171c)] px-3.5 text-[13px] text-[var(--poly-fg,#d8d9e0)] hover:bg-[var(--poly-surface-elevated,#1e1e24)]"
                 menuClassName="rounded-[14px] border-[var(--poly-border-strong,#27272e)]"
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
-              <div className="min-w-0 flex-1">
-                <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">Model</div>
-                <p className="mt-0.5 text-[12px] text-[#83858f]">
-                  Model selected for {activeMeta.name}.
-                </p>
+            <div className="px-4 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">Model</div>
+                  <p className="mt-0.5 text-[12px] text-[#83858f]">
+                    Model selected for {activeMeta.name}.
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={!activeHasKey || refreshingModels}
+                    onClick={() => void handleRefreshModels()}
+                    title={
+                      activeHasKey
+                        ? `Fetch live models from ${activeMeta.name}`
+                        : `Set a ${activeMeta.name} API key first to fetch live models`
+                    }
+                    aria-label={`Fetch live models from ${activeMeta.name}`}
+                    className="inline-flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-full border border-[var(--poly-border-strong,#26262e)] bg-[var(--poly-surface,#17171c)] text-[#9b9da7] transition-colors hover:bg-[var(--poly-surface-elevated,#1e1e24)] hover:text-[var(--poly-fg,#f1f1f1)] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <RefreshCw size={13} className={refreshingModels ? 'animate-spin' : undefined} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingCustomModel((v) => !v)}
+                    title="Enter a custom model ID"
+                    aria-label="Enter a custom model ID"
+                    className={`inline-flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-full border transition-colors ${
+                      editingCustomModel
+                        ? 'border-[var(--poly-fg,#f1f1f1)]/35 bg-[var(--poly-surface-elevated,#23232a)] text-[var(--poly-fg,#f1f1f1)]'
+                        : 'border-[var(--poly-border-strong,#26262e)] bg-[var(--poly-surface,#17171c)] text-[#9b9da7] hover:bg-[var(--poly-surface-elevated,#1e1e24)] hover:text-[var(--poly-fg,#f1f1f1)]'
+                    }`}
+                  >
+                    <Pencil size={12} />
+                  </button>
+                  <ThemedSelect
+                    value={activeModel}
+                    onChange={(value) => void set(activeMeta.modelConfigKey, value)}
+                    options={activeModelOptions.map((m) => ({ value: m, label: m }))}
+                    className="w-56 shrink-0"
+                    triggerClassName="!h-8.5 !rounded-full border-[var(--poly-border-strong,#26262e)] bg-[var(--poly-surface,#17171c)] px-3.5 text-[13px] text-[var(--poly-fg,#d8d9e0)] hover:bg-[var(--poly-surface-elevated,#1e1e24)]"
+                    menuClassName="max-h-72 overflow-y-auto rounded-[14px] border-[var(--poly-border-strong,#27272e)]"
+                  />
+                </div>
               </div>
-              <ThemedSelect
-                value={modelFor(provider)}
-                onChange={(value) => void set(activeMeta.modelConfigKey, value)}
-                options={activeMeta.models.map((m) => ({ value: m, label: m }))}
-                className="w-48 shrink-0"
-                triggerClassName="!h-8.5 !rounded-full border-[var(--poly-border-strong,#26262e)] bg-[var(--poly-surface,#17171c)] px-3.5 text-[13px] text-[var(--poly-fg,#d8d9e0)] hover:bg-[var(--poly-surface-elevated,#1e1e24)]"
-                menuClassName="rounded-[14px] border-[var(--poly-border-strong,#27272e)]"
-              />
+
+              {editingCustomModel && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--poly-border,#15151a)] pt-3">
+                  <div className="flex h-8.5 min-w-[200px] flex-1 items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#121216)] px-3.5 transition-colors focus-within:border-[var(--poly-fg,#f1f1f1)]/40">
+                    <input
+                      ref={customModelInputRef}
+                      type="text"
+                      value={customModelDraft}
+                      aria-label={`Custom ${activeMeta.name} model ID`}
+                      placeholder={`e.g. ${activeMeta.models[0]}`}
+                      onChange={(e) => setCustomModelDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && customModelDraft.trim()) void commitCustomModel()
+                        if (e.key === 'Escape') setEditingCustomModel(false)
+                      }}
+                      className="min-w-0 flex-1 bg-transparent font-mono text-[12px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#656772] focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!customModelDraft.trim()}
+                    onClick={() => void commitCustomModel()}
+                    className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface-elevated,#23232a)] px-3.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Check size={12} />
+                    <span>Save</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -376,7 +497,7 @@ export function AiProvidersCard({ embedded = false }: { embedded?: boolean } = {
         {AI_PROVIDERS.map((meta) => (
           <ProviderRow
             key={meta.id}
-            meta={meta}
+            meta={{ ...meta, models: modelOptionsFor(meta.id) }}
             active={provider === meta.id}
             keyValue={keyFor(meta.id)}
             model={modelFor(meta.id)}
@@ -390,8 +511,8 @@ export function AiProvidersCard({ embedded = false }: { embedded?: boolean } = {
         <span className="flex items-center gap-1.5">
           <Check size={12} className="text-amber-500" />
           {t('providers.activeHint', {
-            provider: getProviderMeta(provider).name,
-            model: modelFor(provider)
+            provider: activeMeta.name,
+            model: activeModel
           })}
         </span>
         <span>{t('providers.autoSaved')}</span>

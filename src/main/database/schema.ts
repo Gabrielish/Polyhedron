@@ -18,6 +18,7 @@ export const mod = sqliteTable('mod', {
   name: text('name').unique().notNull(),
   totalStrings: integer('total_strings').default(0),
   lastFilePath: text('last_file_path'),
+  gameProfile: text('game_profile').notNull().default('bg3'),
   priority: integer('priority'),
   ...timestamps
 })

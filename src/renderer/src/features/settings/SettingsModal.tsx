@@ -5,13 +5,10 @@ import {
   BarChart2,
   BookOpen,
   Boxes,
-  Bug,
   Check,
   ChevronDown,
   ChevronRight,
   CircleAlert,
-  CircleArrowDown,
-  CircleArrowUp,
   CircleCheck,
   CircleDashed,
   CircleX,
@@ -25,14 +22,15 @@ import {
   Folder,
   FolderOpen,
   FolderSync,
+  GitBranch,
   HardDriveDownload,
   Hash,
   Highlighter,
   History,
+  Languages,
+  ListChecks,
   LoaderCircle,
-  LogIn,
-  LogOut,
-  Mail,
+  MessageSquare,
   Monitor,
   Moon,
   NotebookPen,
@@ -48,8 +46,11 @@ import {
   Sparkles,
   SquareDashed,
   Sun,
+  Swords,
   Trash2,
-  UserRound,
+  Upload,
+  User,
+  WandSparkles,
   X
 } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -63,9 +64,11 @@ import { AppIconBadge } from '@/components/shared/PolyhedronMark'
 import { RELEASE_NOTES, type ReleaseChangeTag } from '@/data/releases'
 import {
   type AppIconStyle,
+  type ColorMode,
   type ContrastMode,
   DARK_THEME_PRESETS,
   type EditorWidthMode,
+  LIGHT_THEME_PRESETS,
   SOURCE_FONT_OPTIONS,
   type SourceFontId,
   UI_FONT_OPTIONS,
@@ -73,18 +76,27 @@ import {
   type UiFontId,
   useTheme
 } from '@/context/ThemeContext'
-import { useTranslationSession } from '@/context/TranslationSession'
+import { isDeveloperNote, useTranslationSession } from '@/context/TranslationSession'
 import { AiProvidersCard, MachineProvidersCard } from '@/features/settings/AiProvidersCard'
+import {
+  CLOUD_PROVIDER_META,
+  CloudProviderIcon,
+  CloudProviderSettingsCard,
+  resolveCloudProvider
+} from '@/features/settings/CloudProviderPanel'
+import { FeedbackPanel } from '@/features/settings/FeedbackPanel'
 import { PromptSlotsCard } from '@/features/settings/PromptSlotsCard'
 import { SimilaritySettingsCard } from '@/features/settings/SimilaritySettingsCard'
 import { RenameModModal } from '@/features/translate/components/RenameModModal'
 import {
   DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION,
+  NAV_BAR_ITEMS,
   ROW_TOOLBAR_ITEMS,
   SEARCH_TOOLBAR_ITEMS,
   readTranslateToolbarCustomization,
   saveTranslateToolbarCustomization,
   subscribeToTranslateToolbarCustomization,
+  type NavBarItemId,
   type RowToolbarItemId,
   type SearchToolbarItemId,
   type ToolbarListPreference
@@ -98,10 +110,10 @@ import { InjectLocalizationPage } from '@/pages/InjectLocalizationPage'
 import { MetricsPage } from '@/pages/MetricsPage'
 import { ModsPage } from '@/pages/ModsPage'
 import { WorkspacePage } from '@/pages/WorkspacePage'
-import type { ConfigKey, DeleteModResult, ModInfo, ModWithPriority } from '@/types'
+import type { ConfigKey, DeleteModResult, ModInfo } from '@/types'
 import { formatSyncDate } from '@/utils/formatSyncDate'
 import { normalizeSearchText } from '@/utils/search'
-import type { UpdateState } from '../../../../preload/api-types'
+import type { CloudAccountInfo, CloudProviderId, UpdateState } from '../../../../preload/api-types'
 
 const LOGO_PATH = logoSvg.match(/<path\b[^>]*\bd="([^"]+)"/)?.[1] ?? ''
 
@@ -112,22 +124,18 @@ type BuiltInSectionId =
   | 'providers'
   | 'prompts'
   | 'metrics'
+  | 'projects'
   | 'workspace'
   | 'injection'
   | 'mod-tools'
   | 'cloud'
   | 'updates'
-  | 'debug'
+  | 'feedback'
+  | 'account'
 
-type ActiveSection = BuiltInSectionId | `project:${string}`
+type ActiveSection = BuiltInSectionId
 
-type CloudAccount = {
-  connected: boolean
-  displayName?: string
-  emailAddress?: string
-  photoLink?: string
-  photoDataUrl?: string
-}
+type CloudAccount = CloudAccountInfo
 
 interface SectionMeta {
   id: BuiltInSectionId
@@ -163,9 +171,9 @@ const SECTIONS: SectionMeta[] = [
     group: 'PREFERENCES',
     label: 'Toolbar',
     title: 'Toolbar',
-    subtitle: 'Reorder or hide search controls and translation row actions.',
+    subtitle: 'Customize the navigation bar, search tools, and translation row actions.',
     icon: SlidersHorizontal,
-    keywords: 'toolbar customization search row controls drag reorder hide show'
+    keywords: 'toolbar navigation dock pagination outer border ring customization search row controls drag reorder hide show'
   },
   {
     id: 'providers',
@@ -174,7 +182,7 @@ const SECTIONS: SectionMeta[] = [
     title: 'Models & Providers',
     subtitle: 'Configure AI models, API keys, and machine translation services.',
     icon: Sparkles,
-    keywords: 'ai models providers openai anthropic gemini grok deepl google api key'
+    keywords: 'ai models providers openai anthropic gemini grok deepseek openrouter deepl google api key'
   },
   {
     id: 'prompts',
@@ -195,6 +203,15 @@ const SECTIONS: SectionMeta[] = [
     keywords: 'metrics usage tokens stats runs activity history'
   },
   {
+    id: 'projects',
+    group: 'WORKSPACE',
+    label: 'Projects',
+    title: 'Projects',
+    subtitle: 'Manage localization projects, inspect translation progress, and clean up workspace files.',
+    icon: Folder,
+    keywords: 'projects mods workspace rename delete progress bg3 divinity dos1 dos2'
+  },
+  {
     id: 'workspace',
     group: 'WORKSPACE',
     label: 'Import & Export',
@@ -208,27 +225,27 @@ const SECTIONS: SectionMeta[] = [
     group: 'WORKSPACE',
     label: 'Game Injection',
     title: 'Game Injection',
-    subtitle: "Install the current translation directly into Baldur's Gate 3 English.pak.",
+    subtitle: "Install translations directly into Baldur's Gate 3 or Divinity: Original Sin.",
     icon: HardDriveDownload,
-    keywords: 'inject localization game english pak windows macos bg3 install'
+    keywords: 'inject localization game english pak mod mods modsettings divinity dos1 dos2 windows macos bg3 install'
   },
   {
     id: 'mod-tools',
     group: 'WORKSPACE',
     label: 'Mod Tools',
     title: 'Mod Tools',
-    subtitle: 'Manage projects, merge translations, extract mods, build packages, and review suggestions.',
+    subtitle: 'Merge translations, extract mods, build packages, and review suggestions.',
     icon: Boxes,
-    keywords: 'mods tools manage merge extract package suggestions projects'
+    keywords: 'mods tools merge extract package suggestions'
   },
   {
     id: 'cloud',
     group: 'SYSTEM',
     label: 'Cloud Sync',
     title: 'Cloud Sync',
-    subtitle: 'Connect Google Drive and manage automatic workspace backups.',
+    subtitle: 'Sync your workspace with Google Drive, Sync Folder, WebDAV, or GitHub.',
     icon: Cloud,
-    keywords: 'cloud sync google drive backup upload download account automatic interval'
+    keywords: 'cloud sync google drive folder icloud onedrive dropbox webdav nextcloud koofr github backup upload download account automatic interval'
   },
   {
     id: 'updates',
@@ -238,15 +255,6 @@ const SECTIONS: SectionMeta[] = [
     subtitle: 'View installed version details, release notes, and check for new builds.',
     icon: RefreshCw,
     keywords: 'updates version release whats new github download install force'
-  },
-  {
-    id: 'debug',
-    group: 'SYSTEM',
-    label: 'Debug Logs',
-    title: 'Debug Logs',
-    subtitle: 'Inspect, copy, or clear local diagnostic logs.',
-    icon: Bug,
-    keywords: 'debug logs diagnostics troubleshoot path'
   }
 ]
 
@@ -456,8 +464,10 @@ function PillSelect({
                     onChange(opt.value)
                     setOpen(false)
                   }}
-                  className={`flex h-9 w-full cursor-pointer items-center justify-between gap-4 rounded-[9px] px-3 text-left text-[13.5px] transition-colors hover:bg-[#25252b] hover:text-white ${
-                    selected ? 'font-normal text-white' : 'text-[#bcbdc5]'
+                  className={`flex h-9 w-full cursor-pointer items-center justify-between gap-4 rounded-[9px] px-3 text-left text-[13.5px] transition-colors hover:bg-[var(--poly-surface-elevated,#25252b)] hover:text-white ${
+                    selected
+                      ? 'bg-[var(--poly-surface-elevated,#25252b)]/75 font-normal text-white'
+                      : 'text-[#bcbdc5]'
                   }`}
                 >
                   <span>{opt.label}</span>
@@ -604,9 +614,9 @@ function OverlayScrollArea({
             top: thumb.top,
             height: thumb.height
           }}
-          className={`absolute right-[3px] z-20 w-[5px] rounded-full transition-opacity duration-200 ${
+          className={`poly-overlay-scroll-thumb absolute right-[3px] z-20 w-[5px] rounded-full transition-opacity duration-200 ${
             dragging
-              ? 'cursor-grabbing bg-white/40 opacity-100'
+              ? 'is-dragging cursor-grabbing bg-white/40 opacity-100'
               : showThumb
                 ? 'cursor-grab bg-white/22 opacity-100 hover:bg-white/35'
                 : 'pointer-events-none bg-white/20 opacity-0'
@@ -700,12 +710,12 @@ function InlineTextSetting({
               if (event.key === 'Enter') void handleSave()
             }}
             placeholder={placeholder}
-            className="h-8.5 w-full rounded-full border border-[#24242b] bg-[#141418] pl-3.5 pr-20 text-[13px] text-neutral-100 placeholder:text-[#62636d] transition-colors focus:border-[var(--poly-accent)] focus:outline-none"
+            className="h-8.5 w-full rounded-full border border-[var(--poly-border,#24242b)] bg-[var(--poly-surface,#141418)] pl-3.5 pr-20 text-[13px] text-neutral-100 placeholder:text-[#62636d] transition-colors focus:border-[var(--poly-accent)] focus:outline-none"
           />
           <button
             type="button"
             onClick={() => void handleSave()}
-            className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-6.5 cursor-pointer items-center gap-1 rounded-full border border-[#30303a] bg-[#212128] px-2.5 text-[11px] font-medium text-neutral-200 transition-colors hover:bg-[#2a2a33] hover:text-white"
+            className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-6.5 cursor-pointer items-center gap-1 rounded-full border border-[var(--poly-border-strong,#30303a)] bg-[var(--poly-surface-elevated,#212128)] px-2.5 text-[11px] font-medium text-neutral-200 transition-colors hover:bg-[var(--poly-surface-elevated,#2a2a33)] hover:text-white"
           >
             {saved ? <Check size={11} /> : <Save size={11} />}
             <span>{saved ? savedLabel : saveLabel}</span>
@@ -720,33 +730,52 @@ function ToolbarPreferenceList<Id extends string>({
   items,
   preference,
   onChange,
-  kind
+  kind,
+  floatingOuterBorder = true
 }: {
   items: readonly { id: Id; label: string }[]
   preference: ToolbarListPreference<Id>
   onChange: (preference: ToolbarListPreference<Id>) => void
-  kind: 'search' | 'row'
+  kind: 'nav' | 'search' | 'row'
+  floatingOuterBorder?: boolean
 }): React.JSX.Element {
   const itemById = new Map(items.map((item) => [item.id, item]))
   const [dragging, setDragging] = useState<Id | null>(null)
   const [dropTarget, setDropTarget] = useState<{ id: Id; side: 'before' | 'after' } | null>(null)
   const icons: Record<string, React.ReactNode> = {
-    match: <Equal size={15} />, 'starts-ends': <ArrowRightToLine size={14} />, repeat: <ArrowDownUp size={14} />,
-    length: <ArrowDownWideNarrow size={14} />, 'edge-spaces': <SquareDashed size={14} />, 'content-id': <Hash size={14} />,
-    highlight: <Highlighter size={15} />, suggestions: <Sparkles size={15} />, replace: <Replace size={15} />,
-    'gender-default': <Check size={12} />, 'gender-female': <Check size={12} />, 'gender-neutral': <Check size={12} />,
-    ai: <Sparkles size={15} />, similarity: <BookOpen size={15} />, history: <History size={15} />,
-    'apply-tag': <Code2 size={15} />, 'review-note': <Flag size={15} />,
-    'reveal-in-translate': <Eye size={15} />,
-    notes: <NotebookPen size={15} />,
-    'status-untranslated': <CircleDashed size={15} />, 'status-not-verified': <CircleX size={15} />,
-    'status-needs-review': <CircleAlert size={15} />, 'status-verified': <CircleCheck size={15} />
+    translate: <Languages size={16} />,
+    consistency: <ListChecks size={16} />,
+    dialogues: <GitBranch size={16} />,
+    'game-data': <Swords size={16} />,
+    spells: <WandSparkles size={16} />,
+    match: <Equal size={14} />,
+    'starts-ends': <ArrowRightToLine size={13.5} />,
+    repeat: <ArrowDownUp size={13.5} />,
+    length: <ArrowDownWideNarrow size={13.5} />,
+    'edge-spaces': <SquareDashed size={13.5} />,
+    'content-id': <Hash size={13.5} />,
+    highlight: <Highlighter size={14} />,
+    suggestions: <Sparkles size={14} />,
+    replace: <Replace size={14} />,
+    ai: <Sparkles size={13.5} strokeWidth={1.75} />,
+    similarity: <BookOpen size={13.5} strokeWidth={1.75} />,
+    history: <History size={13.5} strokeWidth={1.75} />,
+    'apply-tag': <Code2 size={13.5} strokeWidth={1.75} />,
+    'review-note': <Flag size={13} strokeWidth={1.75} />,
+    'reveal-in-translate': <Eye size={13.5} strokeWidth={1.75} />,
+    notes: <NotebookPen size={13.5} strokeWidth={1.75} />,
+    'status-untranslated': <CircleDashed size={13} strokeWidth={1.75} />,
+    'status-not-verified': <CircleX size={13} strokeWidth={1.75} />,
+    'status-needs-review': <CircleAlert size={13} strokeWidth={2.0} />,
+    'status-verified': <CircleCheck size={13} strokeWidth={1.75} />
   }
+  const visibleCount = preference.order.filter((id) => !preference.hidden.includes(id)).length
   const toggle = (id: Id) => {
-    const hidden = preference.hidden.includes(id)
+    const isHidden = preference.hidden.includes(id)
+    if (!isHidden && kind === 'nav' && visibleCount <= 1) return
     onChange({
       ...preference,
-      hidden: hidden ? preference.hidden.filter((item) => item !== id) : [...preference.hidden, id]
+      hidden: isHidden ? preference.hidden.filter((item) => item !== id) : [...preference.hidden, id]
     })
   }
   const move = (from: Id, to: Id, side: 'before' | 'after') => {
@@ -757,66 +786,166 @@ function ToolbarPreferenceList<Id extends string>({
     order.splice(targetIndex + (side === 'after' ? 1 : 0), 0, from)
     onChange({ ...preference, order })
   }
-  const section = (id: Id) =>
+  const sectionOf = (id: Id): 'actions' | 'gender' | 'statuses' =>
     typeof id === 'string' && id.startsWith('gender-')
       ? 'gender'
       : typeof id === 'string' && id.startsWith('status-')
         ? 'statuses'
         : 'actions'
-  const controlClass = (id: Id) => {
+
+  const firstVisibleNavId =
+    kind === 'nav' ? preference.order.find((id) => !preference.hidden.includes(id)) : undefined
+
+  const controlClass = (id: Id, visible: boolean): string => {
     const key = String(id)
-    if (kind === 'search') return 'h-8 w-8 rounded-md border-0 bg-transparent text-neutral-400 hover:bg-[#232326] hover:text-white'
+    if (kind === 'nav') {
+      if (visible && id === firstVisibleNavId) {
+        return 'h-9 w-10 rounded-full border-0 bg-transparent text-[var(--poly-accent,#89cff0)] [&_svg]:drop-shadow-[0_0_6px_color-mix(in_srgb,var(--poly-accent,#89cff0)_70%,transparent)]'
+      }
+      return 'h-9 w-10 rounded-full border-0 bg-transparent text-[#9298a4] hover:text-white'
+    }
+    if (kind === 'search') {
+      return 'h-7 w-7 rounded-full border-0 bg-transparent text-[#8b8d98] hover:bg-[var(--poly-surface-elevated,#23232b)] hover:text-white'
+    }
     if (key.startsWith('gender-')) {
       return key === 'gender-default'
-        ? 'h-[19px] rounded-full border border-emerald-500/30 bg-emerald-500/10 px-1.5 text-[9px] uppercase text-emerald-300'
-        : 'h-[19px] rounded-full border border-[#30343a] bg-transparent px-1.5 text-[9px] uppercase text-neutral-500'
+        ? 'h-[22px] rounded-full border-0 bg-[var(--poly-surface-elevated,#24242b)] px-2.5 text-[10.5px] font-medium text-[var(--poly-fg,#f1f1f1)]'
+        : 'h-[22px] rounded-full border-0 bg-transparent px-2.5 text-[10.5px] font-medium text-[#7b7d89] hover:text-[var(--poly-fg-soft,#d4d4d8)]'
     }
-    if (key === 'status-untranslated') return 'h-6 w-6 rounded-full border border-neutral-500/30 bg-transparent text-neutral-400/70'
-    if (key === 'status-not-verified') return 'h-6 w-6 rounded-full border border-red-500/25 bg-transparent text-red-400/70'
-    if (key === 'status-needs-review') return 'h-6 w-6 rounded-full border border-yellow-500/25 bg-transparent text-yellow-400/70'
-    if (key === 'status-verified') return 'h-6 w-6 rounded-full border border-emerald-500/25 bg-transparent text-emerald-400/70'
-    return 'h-6 w-6 rounded-full border border-[#23242c] bg-[#16171d] text-neutral-300'
+    if (key === 'status-untranslated') return 'h-[22px] w-[22px] rounded-full border-0 bg-transparent text-[#6f717d] hover:bg-white/[0.07] hover:text-neutral-200'
+    if (key === 'status-not-verified') return 'h-[22px] w-[22px] rounded-full border-0 bg-transparent text-[#6f717d] hover:bg-red-500/12 hover:text-red-400'
+    if (key === 'status-needs-review') return 'h-[22px] w-[22px] rounded-full border-0 bg-yellow-500/18 text-yellow-300'
+    if (key === 'status-verified') return 'h-[22px] w-[22px] rounded-full border-0 bg-transparent text-[#6f717d] hover:bg-emerald-500/12 hover:text-emerald-400'
+    return 'h-[26px] w-[26px] rounded-lg border-0 bg-transparent text-[#8b8d98] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
   }
+
+  const renderControlButton = (id: Id) => {
+    const item = itemById.get(id)
+    if (!item) return null
+    const visible = !preference.hidden.includes(id)
+    const isLastVisibleNav = kind === 'nav' && visible && visibleCount <= 1
+    const markerSide = dropTarget?.id === id && dragging !== id ? dropTarget.side : null
+    const genderLabel =
+      id === 'gender-default' ? 'Default' : id === 'gender-female' ? 'Female' : 'Neutral'
+    return (
+      <div key={id} className="relative inline-flex items-center">
+        {markerSide === 'before' && (
+          <span
+            className="pointer-events-none absolute -left-0.5 top-1 bottom-1 z-10 w-0.5 rounded-full bg-[var(--poly-accent,#89cff0)] shadow-[0_0_8px_var(--poly-accent,#89cff0)]"
+            aria-hidden="true"
+          />
+        )}
+        <AppTooltip
+          label={
+            isLastVisibleNav
+              ? `${item.label} (at least one tab required)`
+              : `${item.label} · ${visible ? 'Click to hide' : 'Hidden — click to show'}`
+          }
+          focusable={false}
+        >
+          <button
+            type="button"
+            aria-label={`${item.label}: ${visible ? 'shown' : 'hidden'}`}
+            aria-pressed={visible}
+            draggable
+            onDragStart={(event) => {
+              setDragging(id)
+              event.dataTransfer.effectAllowed = 'move'
+            }}
+            onDragEnd={() => {
+              setDragging(null)
+              setDropTarget(null)
+            }}
+            onDragOver={(event) => {
+              event.preventDefault()
+              if (!dragging || dragging === id) return
+              const rect = event.currentTarget.getBoundingClientRect()
+              setDropTarget({
+                id,
+                side: event.clientX < rect.left + rect.width / 2 ? 'before' : 'after'
+              })
+            }}
+            onDrop={(event) => {
+              event.preventDefault()
+              if (dragging && dropTarget?.id === id) move(dragging, id, dropTarget.side)
+              setDragging(null)
+              setDropTarget(null)
+            }}
+            onClick={() => toggle(id)}
+            className={`relative inline-flex shrink-0 cursor-grab items-center justify-center gap-1.5 transition-all active:cursor-grabbing ${controlClass(id, visible)} ${visible ? '' : 'opacity-25 grayscale'} ${dragging === id ? 'scale-95 opacity-20' : ''}`}
+          >
+            {kind === 'row' && String(id).startsWith('gender-') ? (
+              <>
+                {id === 'gender-default' && (
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                )}
+                <span>{genderLabel}</span>
+              </>
+            ) : (
+              icons[id]
+            )}
+          </button>
+        </AppTooltip>
+        {markerSide === 'after' && (
+          <span
+            className="pointer-events-none absolute -right-0.5 top-1 bottom-1 z-10 w-0.5 rounded-full bg-[var(--poly-accent,#89cff0)] shadow-[0_0_8px_var(--poly-accent,#89cff0)]"
+            aria-hidden="true"
+          />
+        )}
+      </div>
+    )
+  }
+
+  if (kind === 'nav') {
+    return (
+      <div className="flex justify-center py-2">
+        <div
+          data-outer-border={floatingOuterBorder ? 'on' : 'off'}
+          className="poly-nav-preview-dock inline-flex flex-wrap items-center gap-1 rounded-full border border-white/15 bg-[#121318]/85 px-2.5 py-1.5 transition-shadow"
+        >
+          {preference.order.map((id) => renderControlButton(id))}
+        </div>
+      </div>
+    )
+  }
+
+  if (kind === 'search') {
+    return (
+      <div className="flex items-center">
+        <div className="inline-flex flex-wrap items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-1.5 py-1">
+          {preference.order.map((id) => renderControlButton(id))}
+        </div>
+      </div>
+    )
+  }
+
+  // Row controls: group contiguous gender variants and contiguous review statuses into
+  // matching Antigravity dark capsules, while row actions sit cleanly as ghost icons.
+  const segments: Array<{ type: 'actions' | 'gender' | 'statuses'; ids: Id[] }> = []
+  for (const id of preference.order) {
+    if (!itemById.has(id)) continue
+    const type = sectionOf(id)
+    const last = segments[segments.length - 1]
+    if (last && last.type === type) last.ids.push(id)
+    else segments.push({ type, ids: [id] })
+  }
+
   return (
-    <div className={`flex flex-wrap items-center gap-1 rounded-2xl border border-[#1a1a20] bg-[#09090b] ${kind === 'search' ? 'min-h-12 gap-0.5 p-2' : 'min-h-12 gap-1.5 px-3 py-2.5'}`}>
-      {preference.order.map((id, index) => {
-        const item = itemById.get(id)
-        if (!item) return null
-        const visible = !preference.hidden.includes(id)
-        const previous = preference.order[index - 1]
-        const markerSide = dropTarget?.id === id && dragging !== id ? dropTarget.side : null
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--poly-border,#18181f)] bg-[var(--poly-bg,#070709)] px-3 py-2">
+      {segments.map((segment, segIdx) => {
+        if (segment.type === 'actions') {
+          return (
+            <div key={`seg-${segIdx}`} className="inline-flex flex-wrap items-center gap-0.5">
+              {segment.ids.map((id) => renderControlButton(id))}
+            </div>
+          )
+        }
         return (
-          <div key={id} className="relative inline-flex items-center">
-            {markerSide === 'before' && <span className="pointer-events-none absolute -left-1 top-0 z-10 h-full w-0.5 rounded-full bg-[var(--poly-accent)] shadow-[0_0_8px_var(--poly-accent)]" aria-hidden="true" />}
-            {kind === 'row' && index > 0 && previous && section(previous) !== section(id) && <span className="mx-1 h-4 w-px bg-[#2a2f37]" aria-hidden="true" />}
-            <AppTooltip label={item.label} focusable={false}>
-              <button
-                type="button"
-                aria-label={`${item.label}: ${visible ? 'shown' : 'hidden'}`}
-                aria-pressed={visible}
-                draggable
-                onDragStart={(event) => { setDragging(id); event.dataTransfer.effectAllowed = 'move' }}
-                onDragEnd={() => { setDragging(null); setDropTarget(null) }}
-                onDragOver={(event) => {
-                  event.preventDefault()
-                  if (!dragging || dragging === id) return
-                  const rect = event.currentTarget.getBoundingClientRect()
-                  setDropTarget({ id, side: event.clientX < rect.left + rect.width / 2 ? 'before' : 'after' })
-                }}
-                onDrop={(event) => {
-                  event.preventDefault()
-                  if (dragging && dropTarget?.id === id) move(dragging, id, dropTarget.side)
-                  setDragging(null)
-                  setDropTarget(null)
-                }}
-                onClick={() => toggle(id)}
-                className={`inline-flex shrink-0 cursor-grab items-center justify-center gap-1 transition-colors active:cursor-grabbing ${controlClass(id)} ${visible ? '' : 'opacity-30'} ${dragging === id ? 'opacity-20' : ''}`}
-              >
-                {icons[id]}
-                {kind === 'row' && id.startsWith('gender-') && <span>{id === 'gender-default' ? 'default' : id.slice(7)}</span>}
-              </button>
-            </AppTooltip>
-            {markerSide === 'after' && <span className="pointer-events-none absolute -right-1 top-0 z-10 h-full w-0.5 rounded-full bg-[var(--poly-accent)] shadow-[0_0_8px_var(--poly-accent)]" aria-hidden="true" />}
+          <div
+            key={`seg-${segIdx}`}
+            className="inline-flex flex-wrap items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#111115)] p-0.5"
+          >
+            {segment.ids.map((id) => renderControlButton(id))}
           </div>
         )
       })}
@@ -837,6 +966,9 @@ export function SettingsModal({
 }): React.JSX.Element | null {
   const { config, loading, set } = useConfig()
   const {
+    colorMode,
+    setColorMode,
+    resolvedColorMode,
     accent,
     setAccent,
     accentFavorites,
@@ -849,9 +981,14 @@ export function SettingsModal({
     setThemeBackground,
     themeForeground,
     setThemeForeground,
+    lightThemeBackground,
+    setLightThemeBackground,
+    lightThemeForeground,
+    setLightThemeForeground,
     larianTagColor,
     setLarianTagColor,
     applyDarkPreset,
+    applyLightPreset,
     contrast,
     setContrast,
     seasonalTouches,
@@ -877,9 +1014,11 @@ export function SettingsModal({
   const [activeSection, setActiveSection] = useState<ActiveSection>(initialSection)
   const contentScrollRef = useRef<HTMLDivElement>(null)
   const [searchQuery, setSearchQuery] = useState('')
-  const [projects, setProjects] = useState<ModWithPriority[]>([])
+  const [projects, setProjects] = useState<ModInfo[]>([])
   const [projectsLoading, setProjectsLoading] = useState(false)
-  const [renameTarget, setRenameTarget] = useState<ModWithPriority | null>(null)
+  const [projectSearch, setProjectSearch] = useState('')
+  const [projectGameFilter, setProjectGameFilter] = useState<'all' | 'bg3' | 'dos2' | 'dos1'>('all')
+  const [renameTarget, setRenameTarget] = useState<ModInfo | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
 
   const [selectedFavoriteSlot, setSelectedFavoriteSlot] = useState<number | null>(null)
@@ -889,7 +1028,6 @@ export function SettingsModal({
   const [prefersDark, setPrefersDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
 
   const [logPath, setLogPath] = useState('')
-  const [previewClicks, setPreviewClicks] = useState(0)
   const [appVersion, setAppVersion] = useState('')
   const [updateState, setUpdateState] = useState<UpdateState | null>(null)
   const [checkingForUpdates, setCheckingForUpdates] = useState(false)
@@ -899,6 +1037,36 @@ export function SettingsModal({
   const manualUpdateCheck = useRef(false)
   const [cloudAccount, setCloudAccount] = useState<CloudAccount | null>(null)
   const [cloudAccountBusy, setCloudAccountBusy] = useState(false)
+  const [accountRefreshing, setAccountRefreshing] = useState(false)
+  const [hideIdentity, setHideIdentity] = useState(() => {
+    try {
+      return localStorage.getItem('polyhedron.hide-account-identity') === 'true'
+    } catch {
+      return false
+    }
+  })
+  const [profileDisplayName, setProfileDisplayName] = useState(() => {
+    try {
+      return localStorage.getItem('polyhedron.account-display-name') ?? ''
+    } catch {
+      return ''
+    }
+  })
+  const [profileNameDraft, setProfileNameDraft] = useState(() => {
+    try {
+      return localStorage.getItem('polyhedron.account-display-name') ?? ''
+    } catch {
+      return ''
+    }
+  })
+  const [profileAvatar, setProfileAvatar] = useState<string>(() => {
+    try {
+      return localStorage.getItem('polyhedron.account-avatar') ?? ''
+    } catch {
+      return ''
+    }
+  })
+  const avatarInputRef = useRef<HTMLInputElement>(null)
   const [lastCloudUpload, setLastCloudUpload] = useState<string | null>(null)
   const [lastCloudDownload, setLastCloudDownload] = useState<string | null>(null)
   const [toolbarCustomization, setToolbarCustomization] = useState(readTranslateToolbarCustomization)
@@ -919,7 +1087,9 @@ export function SettingsModal({
   const loadProjects = useCallback(async () => {
     setProjectsLoading(true)
     try {
-      const list = await window.api.mod.listWithPriority()
+      const lang1 = session.sourceLang || config['last_source_lang'] || 'English'
+      const lang2 = session.targetLang || config['last_target_lang'] || 'Romanian'
+      const list = await window.api.mod.getAll({ lang1, lang2 })
       setProjects(
         [...list].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
       )
@@ -928,11 +1098,18 @@ export function SettingsModal({
     } finally {
       setProjectsLoading(false)
     }
-  }, [])
+  }, [session.sourceLang, session.targetLang, config])
 
   useEffect(() => {
     if (!open) return
+    setActiveSection(initialSection)
     setSearchQuery('')
+    setProjectSearch('')
+    setProjectGameFilter('all')
+  }, [open, initialSection])
+
+  useEffect(() => {
+    if (!open) return
     void loadProjects()
     void window.api.log.getPath().then(setLogPath).catch(() => undefined)
     void window.api.app.getVersion().then(setAppVersion).catch(() => undefined)
@@ -946,10 +1123,6 @@ export function SettingsModal({
       setToolbarCustomization(readTranslateToolbarCustomization())
     })
   }, [])
-
-  useEffect(() => {
-    if (previewClicks === 10) toast.success('Debug logs enabled.')
-  }, [previewClicks])
 
   useEffect(() => {
     if (!open) return
@@ -1004,28 +1177,43 @@ export function SettingsModal({
 
   const visibleSections = useMemo(() => {
     return SECTIONS.filter((section) => {
-      if (section.id === 'debug' && previewClicks < 10) return false
       if (!query) return true
+      if (
+        section.id === 'projects' &&
+        projects.some((mod) => normalizeSearchText(mod.name).includes(query))
+      ) {
+        return true
+      }
       return normalizeSearchText(`${section.label} ${section.title} ${section.subtitle ?? ''} ${section.keywords}`).includes(query)
     })
-  }, [previewClicks, query])
-
-  const visibleProjects = useMemo(() => {
-    if (!query) return projects
-    return projects.filter((mod) => normalizeSearchText(mod.name).includes(query))
   }, [projects, query])
+
+  const filteredProjects = useMemo(() => {
+    const projectQuery = normalizeSearchText(projectSearch.trim())
+    const activeModLower = session.phase === 'loaded' ? session.modName.trim().toLowerCase() : ''
+    return projects
+      .filter((mod) => {
+        if (projectGameFilter !== 'all' && (mod.gameProfile ?? 'bg3') !== projectGameFilter) {
+          return false
+        }
+        if (!projectQuery) return true
+        return normalizeSearchText(`${mod.name} ${mod.lastFilePath ?? ''}`).includes(projectQuery)
+      })
+      .sort((a, b) => {
+        const aActive = activeModLower && a.name.trim().toLowerCase() === activeModLower ? 1 : 0
+        const bActive = activeModLower && b.name.trim().toLowerCase() === activeModLower ? 1 : 0
+        if (aActive !== bActive) return bActive - aActive
+        return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+      })
+  }, [projects, projectSearch, projectGameFilter, session.phase, session.modName])
 
   useEffect(() => {
     if (!query) return
     const activeBuiltIn = visibleSections.some((s) => s.id === activeSection)
-    const activeProject =
-      activeSection.startsWith('project:') &&
-      visibleProjects.some((p) => `project:${p.name}` === activeSection)
-    if (!activeBuiltIn && !activeProject) {
-      if (visibleSections[0]) setActiveSection(visibleSections[0].id)
-      else if (visibleProjects[0]) setActiveSection(`project:${visibleProjects[0].name}`)
+    if (!activeBuiltIn && visibleSections[0]) {
+      setActiveSection(visibleSections[0].id)
     }
-  }, [query, visibleSections, visibleProjects, activeSection])
+  }, [query, visibleSections, activeSection])
 
   useEffect(() => {
     if (contentScrollRef.current) contentScrollRef.current.scrollTop = 0
@@ -1160,13 +1348,11 @@ export function SettingsModal({
   const handleRenameProject = async (mod: ModInfo, nextName: string) => {
     await window.api.mod.rename({ modName: mod.name, nextName })
     await loadProjects()
-    setActiveSection(`project:${nextName}`)
     toast.success(`Renamed project to ${nextName}`)
   }
 
   const handleDeleteProjectConfirmed = (_result: DeleteModResult) => {
     setDeleteTarget(null)
-    setActiveSection('general')
     void loadProjects()
   }
 
@@ -1182,19 +1368,133 @@ export function SettingsModal({
     saveTranslateToolbarCustomization(next)
   }
 
+  const updateNavBar = (nav: ToolbarListPreference<NavBarItemId>) => {
+    const next = { ...toolbarCustomization, nav }
+    setToolbarCustomization(next)
+    saveTranslateToolbarCustomization(next)
+  }
+
+  const toggleFloatingOuterBorder = () => {
+    const next = {
+      ...toolbarCustomization,
+      floatingOuterBorder: !toolbarCustomization.floatingOuterBorder
+    }
+    setToolbarCustomization(next)
+    saveTranslateToolbarCustomization(next)
+  }
+
   const resetToolbar = () => {
     setToolbarCustomization(DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION)
     saveTranslateToolbarCustomization(DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION)
   }
 
-  const activeProjectName = activeSection.startsWith('project:') ? activeSection.slice('project:'.length) : null
-  const activeProject = activeProjectName ? projects.find((p) => p.name === activeProjectName) ?? null : null
-  const activeMeta = activeProjectName ? null : SECTIONS.find((s) => s.id === activeSection) ?? SECTIONS[0]!
+  const handleAvatarSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please choose an image file.')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      const src = typeof reader.result === 'string' ? reader.result : ''
+      if (!src) return
+      const img = new Image()
+      img.onload = () => {
+        const size = 128
+        const canvas = document.createElement('canvas')
+        canvas.width = size
+        canvas.height = size
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return
+        const scale = Math.max(size / img.width, size / img.height)
+        const sw = size / scale
+        const sh = size / scale
+        const sx = (img.width - sw) / 2
+        const sy = (img.height - sh) / 2
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, size, size)
+        const dataUrl = canvas.toDataURL('image/webp', 0.88)
+        setProfileAvatar(dataUrl)
+        try {
+          localStorage.setItem('polyhedron.account-avatar', dataUrl)
+        } catch {
+          toast.error('Could not save avatar locally.')
+          return
+        }
+        toast.success('Profile photo updated.')
+      }
+      img.onerror = () => toast.error('Could not read the selected image.')
+      img.src = src
+    }
+    reader.readAsDataURL(file)
+  }
 
-  const headerTitle = activeProject ? activeProject.name : activeMeta!.title
-  const headerSubtitle = activeProject
-    ? 'Manage localization project metadata, progress, and workspace files.'
-    : activeMeta!.subtitle
+  const handleRemoveAvatar = () => {
+    setProfileAvatar('')
+    try {
+      localStorage.removeItem('polyhedron.account-avatar')
+    } catch {
+      // Ignore storage errors
+    }
+    toast.success('Profile photo removed.')
+  }
+
+  const saveProfileDisplayName = () => {
+    const cleaned = profileNameDraft.trim()
+    setProfileDisplayName(cleaned)
+    setProfileNameDraft(cleaned)
+    try {
+      if (cleaned) localStorage.setItem('polyhedron.account-display-name', cleaned)
+      else localStorage.removeItem('polyhedron.account-display-name')
+    } catch {
+      // Ignore storage errors
+    }
+    toast.success(cleaned ? 'Display name saved.' : 'Display name cleared.')
+  }
+
+  const toggleHideIdentity = () => {
+    setHideIdentity((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem('polyhedron.hide-account-identity', String(next))
+      } catch {
+        // Ignore storage errors
+      }
+      return next
+    })
+  }
+
+  const handleRefreshAccount = async () => {
+    setAccountRefreshing(true)
+    try {
+      const account = await window.api.cloud.account()
+      setCloudAccount(account)
+      toast.success('Account status refreshed.')
+    } catch {
+      toast.error('Unable to refresh account status.')
+    } finally {
+      setAccountRefreshing(false)
+    }
+  }
+
+  const activeMeta =
+    activeSection === 'feedback'
+      ? {
+          id: 'feedback' as const,
+          title: 'Give Feedback',
+          subtitle: 'Report a bug, request a feature, or share suggestions to improve Polyhedron.'
+        }
+      : activeSection === 'account'
+        ? {
+            id: 'account' as const,
+            title: 'Account',
+            subtitle: 'Manage your profile privacy, connected services, and local credentials.'
+          }
+        : SECTIONS.find((s) => s.id === activeSection) ?? SECTIONS[0]!
+
+  const headerTitle = activeMeta.title
+  const headerSubtitle = activeMeta.subtitle
 
   const groups: Array<'PREFERENCES' | 'AI & TRANSLATION' | 'WORKSPACE' | 'SYSTEM'> = [
     'PREFERENCES',
@@ -1217,10 +1517,10 @@ export function SettingsModal({
         className="poly-settings-modal flex h-[min(740px,86vh)] w-[min(1060px,92vw)] overflow-hidden rounded-[20px] border border-[var(--poly-border-strong,#242429)] bg-[var(--poly-bg,#070708)] text-[var(--poly-fg,#f1f1f1)] shadow-[0_28px_80px_rgba(0,0,0,0.8)]"
       >
         {/* Left Navigation Sidebar */}
-        <aside className="flex w-[248px] shrink-0 flex-col border-r border-[var(--poly-border,#1e1e23)] bg-[var(--poly-surface-sidebar,#111114)] select-none">
-          <div className="p-3 pb-2">
-            <div className="flex h-9 items-center gap-2 rounded-full border border-[var(--poly-border,#24242a)] bg-[var(--poly-surface,#1a1a1f)] px-3.5 transition-colors focus-within:border-[var(--poly-border-strong,#3c3c46)]">
-              <Search size={14} className="shrink-0 text-[#7c7d85]" />
+        <aside className="flex w-[240px] shrink-0 flex-col border-r border-[var(--poly-border,#1e1e23)] bg-[var(--poly-surface-sidebar,#111114)] select-none">
+          <div className="px-2.5 pb-1.5 pt-2.5">
+            <div className="flex h-[34px] items-center gap-2 rounded-full border border-[var(--poly-border,#24242a)] bg-[var(--poly-surface,#1a1a1f)] px-3 transition-colors focus-within:border-[var(--poly-border-strong,#3c3c46)]">
+              <Search size={13.5} className="shrink-0 text-[#7c7d85]" />
               <input
                 type="text"
                 value={searchQuery}
@@ -1242,13 +1542,13 @@ export function SettingsModal({
             </div>
           </div>
 
-          <OverlayScrollArea as="nav" className="space-y-5 px-2.5 py-2.5">
+          <OverlayScrollArea as="nav" className="space-y-3.5 px-2 py-2">
             {groups.map((group) => {
               const items = visibleSections.filter((section) => section.group === group)
               if (!items.length) return null
               return (
                 <div key={group}>
-                  <div className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-[#7c7d85]">
+                  <div className="mb-1 px-2.5 text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[#7c7d85]">
                     {group}
                   </div>
                   <div className="space-y-0.5">
@@ -1260,7 +1560,7 @@ export function SettingsModal({
                           key={item.id}
                           type="button"
                           onClick={() => setActiveSection(item.id)}
-                          className={`flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] transition-colors ${
+                          className={`flex h-[33px] w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] transition-colors ${
                             active
                               ? 'bg-[var(--poly-surface-elevated,#25252b)] font-medium text-white'
                               : 'text-[#bcbdc5] hover:bg-[var(--poly-surface,#1b1b20)] hover:text-white'
@@ -1275,91 +1575,99 @@ export function SettingsModal({
                 </div>
               )
             })}
-
-            {/* Projects section */}
-            {(!query || visibleProjects.length > 0) && (
-              <div>
-                <div className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-[#7c7d85]">
-                  PROJECTS
-                </div>
-                <div className="space-y-0.5">
-                  {projectsLoading && projects.length === 0 ? (
-                    <div className="px-2.5 py-1.5 text-xs text-[#6f7079]">Loading projects…</div>
-                  ) : visibleProjects.length === 0 ? (
-                    <div className="px-2.5 py-1.5 text-xs text-[#6f7079]">No projects yet</div>
-                  ) : (
-                    visibleProjects.map((project) => {
-                      const sectionId: ActiveSection = `project:${project.name}`
-                      const active = activeSection === sectionId
-                      const isCurrentSession =
-                        session.phase === 'loaded' &&
-                        session.modName.trim().toLowerCase() === project.name.trim().toLowerCase()
-                      return (
-                        <button
-                          key={project.name}
-                          type="button"
-                          onClick={() => setActiveSection(sectionId)}
-                          className={`flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-[13.5px] transition-colors ${
-                            active
-                              ? 'bg-[var(--poly-surface-elevated,#25252b)] font-medium text-white'
-                              : 'text-[#bcbdc5] hover:bg-[var(--poly-surface,#1b1b20)] hover:text-white'
-                          }`}
-                        >
-                          <Folder size={15} strokeWidth={1.7} className={`shrink-0 ${active ? 'text-white' : 'text-[#9a9ba6]'}`} />
-                          <span className="min-w-0 flex-1 truncate">{project.name}</span>
-                          {isCurrentSession && (
-                            <span
-                              title="Currently open"
-                              className="h-1.5 w-1.5 shrink-0 rounded-full"
-                              style={{ backgroundColor: 'var(--poly-accent)' }}
-                            />
-                          )}
-                        </button>
-                      )
-                    })
-                  )}
-                </div>
-              </div>
-            )}
           </OverlayScrollArea>
 
-          {/* Bottom-left Account Footer */}
-          <div className="border-t border-[var(--poly-border,#1e1e23)] p-2.5">
+          {/* Pinned Give Feedback button */}
+          <div className="px-2 pb-1.5 pt-1">
             <button
               type="button"
-              onClick={() => setActiveSection('cloud')}
-              className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2 py-2 text-left transition-colors ${
-                activeSection === 'cloud'
-                  ? 'bg-[var(--poly-surface-elevated,#25252b)]'
-                  : 'hover:bg-[var(--poly-surface,#1b1b20)]'
+              onClick={() => setActiveSection('feedback')}
+              className={`flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] transition-colors ${
+                activeSection === 'feedback'
+                  ? 'bg-[var(--poly-surface-elevated,#25252b)] font-medium text-white'
+                  : 'text-[#bcbdc5] hover:bg-[var(--poly-surface,#1b1b20)] hover:text-white'
               }`}
             >
-              {cloudAccount?.photoDataUrl ? (
-                <img
-                  src={cloudAccount.photoDataUrl}
-                  alt=""
-                  className="h-8 w-8 shrink-0 rounded-full object-cover"
-                />
-              ) : (
-                <div
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
-                  style={{
-                    backgroundColor: 'color-mix(in srgb, var(--poly-accent) 18%, transparent)',
-                    color: 'var(--poly-accent)'
-                  }}
-                >
-                  {cloudAccount?.connected ? <UserRound size={15} /> : <Cloud size={15} />}
-                </div>
-              )}
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[13px] font-medium text-neutral-100">
-                  {cloudAccount?.connected ? cloudAccount.displayName || 'Google Account' : 'Google Drive'}
-                </div>
-                <div className="truncate text-[11px] text-[#7c7d85]">
-                  {cloudAccount?.connected ? cloudAccount.emailAddress || 'Connected' : 'Not connected'}
-                </div>
-              </div>
+              <MessageSquare
+                size={15}
+                strokeWidth={1.7}
+                className={`shrink-0 ${activeSection === 'feedback' ? 'text-white' : 'text-[#9a9ba6]'}`}
+              />
+              <span className="truncate">Give Feedback</span>
             </button>
+          </div>
+
+          {/* Bottom-left Account Footer */}
+          <div className="border-t border-[var(--poly-border,#1e1e23)] p-2">
+            {(() => {
+              const isGoogleConnected =
+                cloudAccount?.provider === 'google-drive' && Boolean(cloudAccount?.connected)
+              const customName = isGoogleConnected ? '' : profileDisplayName.trim()
+              const avatarSrc = isGoogleConnected ? cloudAccount?.photoDataUrl : profileAvatar
+              const footerTitle = hideIdentity
+                ? 'Account'
+                : isGoogleConnected
+                  ? cloudAccount?.displayName || 'Google Account'
+                  : customName || 'Local Profile'
+              const footerSubtitle = hideIdentity
+                ? 'Details hidden'
+                : isGoogleConnected
+                  ? cloudAccount?.emailAddress || 'Connected'
+                  : cloudAccount?.connected
+                    ? cloudAccount.providerLabel || 'Connected'
+                    : customName
+                      ? 'Local profile'
+                      : 'Set your display name'
+              const initialLetter = footerTitle.charAt(0).toUpperCase() || 'P'
+
+              return (
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('account')}
+                  className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors ${
+                    activeSection === 'account'
+                      ? 'bg-[var(--poly-surface-elevated,#25252b)]'
+                      : 'hover:bg-[var(--poly-surface,#1b1b20)]'
+                  }`}
+                >
+                  {!hideIdentity && avatarSrc ? (
+                    <img
+                      src={avatarSrc}
+                      alt=""
+                      className="h-7.5 w-7.5 shrink-0 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div
+                      className="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold"
+                      style={{
+                        backgroundColor: 'color-mix(in srgb, var(--poly-accent) 18%, transparent)',
+                        color: 'var(--poly-accent)'
+                      }}
+                    >
+                      {hideIdentity ? (
+                        <User size={14} />
+                      ) : customName ? (
+                        initialLetter
+                      ) : (
+                        <CloudProviderIcon
+                          provider={cloudAccount?.provider ?? resolveCloudProvider(config['cloud_sync_provider'])}
+                          connected={Boolean(cloudAccount?.connected)}
+                          size={14}
+                        />
+                      )}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[12.5px] font-medium text-neutral-100">
+                      {footerTitle}
+                    </div>
+                    <div className="truncate text-[10.5px] text-[#7c7d85]">
+                      {footerSubtitle}
+                    </div>
+                  </div>
+                </button>
+              )
+            })()}
           </div>
         </aside>
 
@@ -1380,9 +1688,23 @@ export function SettingsModal({
           >
             <div className="mx-auto w-full max-w-[680px]">
               <header className="mb-5 pr-10">
-                <h2 className="truncate text-[20px] font-semibold tracking-[-0.015em] text-white">
-                  {headerTitle}
-                </h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="truncate text-[20px] font-semibold tracking-[-0.015em] text-white">
+                    {headerTitle}
+                  </h2>
+                  {activeSection === 'account' && (
+                    <button
+                      type="button"
+                      onClick={() => void handleRefreshAccount()}
+                      disabled={accountRefreshing}
+                      title="Refresh account status"
+                      aria-label="Refresh account status"
+                      className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#8b8d98] transition-colors hover:bg-[var(--poly-surface,#1a1a20)] hover:text-white disabled:opacity-50"
+                    >
+                      <RefreshCw size={14} className={accountRefreshing ? 'animate-spin' : ''} />
+                    </button>
+                  )}
+                </div>
                 {headerSubtitle && (
                   <p className="mt-1 text-[13px] text-[#83858f]">{headerSubtitle}</p>
                 )}
@@ -1549,42 +1871,44 @@ export function SettingsModal({
                         <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
                           <ModalSettingRow
                             label="Theme"
+                            description={
+                              colorMode === 'system'
+                                ? `Following system (${resolvedColorMode === 'light' ? 'Light' : 'Dark'}).`
+                                : undefined
+                            }
                             control={
                               <div
                                 role="group"
                                 aria-label="Theme mode"
                                 className="inline-flex items-center gap-0.5 rounded-full border border-white/[0.09] bg-[var(--poly-surface-deep,#0e0f13)] p-[3px]"
                               >
-                                <AppTooltip label="System theme (coming soon)" focusable={false}>
-                                  <button
-                                    type="button"
-                                    disabled
-                                    aria-label="System theme (coming soon)"
-                                    className="flex h-7 w-9 cursor-not-allowed items-center justify-center rounded-full text-[#5c5d66] opacity-60"
-                                  >
-                                    <Monitor size={14} strokeWidth={1.8} />
-                                  </button>
-                                </AppTooltip>
-                                <AppTooltip label="Light theme (coming soon)" focusable={false}>
-                                  <button
-                                    type="button"
-                                    disabled
-                                    aria-label="Light theme (coming soon)"
-                                    className="flex h-7 w-9 cursor-not-allowed items-center justify-center rounded-full text-[#5c5d66] opacity-60"
-                                  >
-                                    <Sun size={14} strokeWidth={1.8} />
-                                  </button>
-                                </AppTooltip>
-                                <AppTooltip label="Dark theme" focusable={false}>
-                                  <button
-                                    type="button"
-                                    aria-label="Dark theme"
-                                    aria-pressed
-                                    className="flex h-7 w-9 cursor-pointer items-center justify-center rounded-full border border-white/[0.15] bg-[var(--poly-surface-elevated,#252730)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.09),0_1px_2px_rgba(0,0,0,0.45)]"
-                                  >
-                                    <Moon size={14} strokeWidth={1.8} />
-                                  </button>
-                                </AppTooltip>
+                                {(
+                                  [
+                                    { id: 'system', label: 'System theme', icon: Monitor },
+                                    { id: 'light', label: 'Light theme', icon: Sun },
+                                    { id: 'dark', label: 'Dark theme', icon: Moon }
+                                  ] as Array<{ id: ColorMode; label: string; icon: typeof Monitor }>
+                                ).map((opt) => {
+                                  const Icon = opt.icon
+                                  const active = colorMode === opt.id
+                                  return (
+                                    <AppTooltip key={opt.id} label={opt.label} focusable={false}>
+                                      <button
+                                        type="button"
+                                        aria-label={opt.label}
+                                        aria-pressed={active}
+                                        onClick={() => setColorMode(opt.id)}
+                                        className={`flex h-7 w-9 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                                          active
+                                            ? 'border border-white/[0.15] bg-[var(--poly-surface-elevated,#252730)] text-[var(--poly-fg,#ffffff)] shadow-[inset_0_1px_0_rgba(255,255,255,0.09),0_1px_2px_rgba(0,0,0,0.45)]'
+                                            : 'border border-transparent text-[#7b7d88] hover:text-[var(--poly-fg,#ffffff)]'
+                                        }`}
+                                      >
+                                        <Icon size={14} strokeWidth={1.8} />
+                                      </button>
+                                    </AppTooltip>
+                                  )
+                                })}
                               </div>
                             }
                           />
@@ -1673,27 +1997,60 @@ export function SettingsModal({
                         </div>
                       </div>
 
-                      {/* Dark Theme Box — 1:1 Antigravity with all 13 presets */}
+                      {/* Theme Palette Box — adapts cleanly between Dark Theme and Light Theme */}
                       <div>
-                        <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">Dark Theme</h3>
+                        <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+                          {resolvedColorMode === 'light' ? 'Light Theme' : 'Dark Theme'}
+                        </h3>
                         <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
                           <ModalSettingRow
                             label="Preset"
                             control={
-                              <PillSelect
-                                ariaLabel="Dark theme preset"
-                                value={presetValue}
-                                onChange={(value) => {
-                                  const chosen = DARK_THEME_PRESETS.find((item) => item.id === value)
-                                  if (!chosen) return
-                                  setSelectedFavoriteSlot(null)
-                                  applyDarkPreset(chosen)
-                                }}
-                                options={[
-                                  ...DARK_THEME_PRESETS.map((item) => ({ value: item.id, label: item.label })),
-                                  ...(presetValue === 'custom' ? [{ value: 'custom', label: 'Custom' }] : [])
-                                ]}
-                              />
+                              resolvedColorMode === 'light' ? (
+                                <PillSelect
+                                  ariaLabel="Light theme preset"
+                                  value={
+                                    LIGHT_THEME_PRESETS.find(
+                                      (item) =>
+                                        item.background.toUpperCase() === lightThemeBackground.toUpperCase() &&
+                                        item.foreground.toUpperCase() === lightThemeForeground.toUpperCase() &&
+                                        item.accent.toUpperCase() === accent.toUpperCase()
+                                    )?.id ?? 'custom'
+                                  }
+                                  onChange={(value) => {
+                                    const chosen = LIGHT_THEME_PRESETS.find((item) => item.id === value)
+                                    if (!chosen) return
+                                    setSelectedFavoriteSlot(null)
+                                    applyLightPreset(chosen)
+                                  }}
+                                  options={[
+                                    ...LIGHT_THEME_PRESETS.map((item) => ({ value: item.id, label: item.label })),
+                                    ...(LIGHT_THEME_PRESETS.some(
+                                      (item) =>
+                                        item.background.toUpperCase() === lightThemeBackground.toUpperCase() &&
+                                        item.foreground.toUpperCase() === lightThemeForeground.toUpperCase() &&
+                                        item.accent.toUpperCase() === accent.toUpperCase()
+                                    )
+                                      ? []
+                                      : [{ value: 'custom', label: 'Custom' }])
+                                  ]}
+                                />
+                              ) : (
+                                <PillSelect
+                                  ariaLabel="Dark theme preset"
+                                  value={presetValue}
+                                  onChange={(value) => {
+                                    const chosen = DARK_THEME_PRESETS.find((item) => item.id === value)
+                                    if (!chosen) return
+                                    setSelectedFavoriteSlot(null)
+                                    applyDarkPreset(chosen)
+                                  }}
+                                  options={[
+                                    ...DARK_THEME_PRESETS.map((item) => ({ value: item.id, label: item.label })),
+                                    ...(presetValue === 'custom' ? [{ value: 'custom', label: 'Custom' }] : [])
+                                  ]}
+                                />
+                              )
                             }
                           />
 
@@ -1702,8 +2059,10 @@ export function SettingsModal({
                             control={
                               <ColorHexPill
                                 ariaLabel="background color"
-                                value={themeBackground}
-                                onChange={setThemeBackground}
+                                value={resolvedColorMode === 'light' ? lightThemeBackground : themeBackground}
+                                onChange={
+                                  resolvedColorMode === 'light' ? setLightThemeBackground : setThemeBackground
+                                }
                               />
                             }
                           />
@@ -1713,8 +2072,10 @@ export function SettingsModal({
                             control={
                               <ColorHexPill
                                 ariaLabel="foreground color"
-                                value={themeForeground}
-                                onChange={setThemeForeground}
+                                value={resolvedColorMode === 'light' ? lightThemeForeground : themeForeground}
+                                onChange={
+                                  resolvedColorMode === 'light' ? setLightThemeForeground : setThemeForeground
+                                }
                               />
                             }
                           />
@@ -1771,7 +2132,7 @@ export function SettingsModal({
                                         style={color ? { backgroundColor: color } : undefined}
                                         className={`flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-transform hover:scale-110 ${
                                           isHighlighted
-                                            ? 'border-white ring-2 ring-white/40 ring-offset-2 ring-offset-[var(--poly-surface-deep,#09090b)]'
+                                            ? 'border-[var(--poly-fg,#ffffff)] ring-2 ring-[var(--poly-fg,#ffffff)]/35 ring-offset-2 ring-offset-[var(--poly-surface-deep,#09090b)]'
                                             : color
                                               ? 'border-white/20'
                                               : 'border-dashed border-[#444550] text-[#7c7d85] hover:border-neutral-300 hover:text-white'
@@ -1802,7 +2163,12 @@ export function SettingsModal({
                               <div className="space-y-3 border-t border-[var(--poly-border,#15151a)] px-4 py-4">
                                 <div
                                   className="rounded-xl border border-[var(--poly-border,#222229)] p-3.5"
-                                  style={{ backgroundColor: themeBackground, color: themeForeground }}
+                                  style={{
+                                    backgroundColor:
+                                      resolvedColorMode === 'light' ? lightThemeBackground : themeBackground,
+                                    color:
+                                      resolvedColorMode === 'light' ? lightThemeForeground : themeForeground
+                                  }}
                                 >
                                   <div className="text-[11px] uppercase tracking-wider opacity-55">SOURCE · EN</div>
                                   <div className="translation-source-text mt-1 text-[13px]">
@@ -1815,11 +2181,10 @@ export function SettingsModal({
                                     </span>
                                     : [1]/[2]
                                   </div>
-                                  <div className="mt-2.5 flex items-center justify-between border-t border-white/10 pt-2.5 text-[13px]">
+                                  <div className="mt-2.5 flex items-center justify-between border-t border-[var(--poly-border,#222229)] pt-2.5 text-[13px]">
                                     <span>Viteză de Mișcare: [1]/[2]</span>
                                     <button
                                       type="button"
-                                      onClick={() => setPreviewClicks((count) => Math.min(count + 1, 10))}
                                       style={{ backgroundColor: accent, color: logoForeground }}
                                       className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold transition-opacity hover:opacity-90"
                                     >
@@ -1840,20 +2205,28 @@ export function SettingsModal({
                         <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
                           <div className="flex items-center gap-4 px-4 py-4">
                             <div
-                              className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] border border-white/15 shadow-lg"
+                              className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] border border-white/12 shadow-lg"
                               style={{
-                                backgroundColor:
-                                  appIconStyle === 'accent-dragon'
+                                background:
+                                  appIconStyle === 'monochrome' || appIconStyle === 'accent-dragon'
                                     ? isMacOS && !prefersDark
-                                      ? '#F4F1ED'
-                                      : '#101010'
+                                      ? 'linear-gradient(180deg, #FAFAFC 0%, #ECEEF3 100%)'
+                                      : 'linear-gradient(180deg, #1E1E22 0%, #121215 100%)'
                                     : accent
                               }}
                             >
-                              <svg aria-hidden="true" viewBox="0 0 1551 1814" className="h-8 w-8">
+                              <svg aria-hidden="true" viewBox="0 0 1551 1814" className="h-7 w-7">
                                 <path
                                   d={LOGO_PATH}
-                                  fill={appIconStyle === 'accent-dragon' ? accent : logoForeground}
+                                  fill={
+                                    appIconStyle === 'monochrome'
+                                      ? isMacOS && !prefersDark
+                                        ? '#374151'
+                                        : '#C4C7D0'
+                                      : appIconStyle === 'accent-dragon'
+                                        ? accent
+                                        : logoForeground
+                                  }
                                 />
                               </svg>
                             </div>
@@ -1876,8 +2249,9 @@ export function SettingsModal({
                                 className="inline-flex items-center gap-0.5 rounded-full border border-white/[0.09] bg-[var(--poly-surface-deep,#0e0f13)] p-[3px]"
                               >
                                 {([
-                                  { id: 'accent-background', label: 'Filled' },
-                                  { id: 'accent-dragon', label: 'Logo' }
+                                  { id: 'monochrome', label: 'Default' },
+                                  { id: 'accent-dragon', label: 'Logo' },
+                                  { id: 'accent-background', label: 'Filled' }
                                 ] as Array<{ id: AppIconStyle; label: string }>).map((opt) => {
                                   const active = appIconStyle === opt.id
                                   return (
@@ -2048,39 +2422,112 @@ export function SettingsModal({
                   )}
 
                   {activeSection === 'toolbar' && (
-                    <div className="space-y-6">
-                      <div className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)] px-4 py-3.5">
-                        <div>
-                          <p className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">Customize controls</p>
-                          <p className="mt-0.5 text-xs text-[#83858f]">
-                            Drag to reorder. Click any control to show or hide it across Translate, Dialogues, and Game Data.
-                          </p>
+                    <div className="space-y-7">
+                      {/* Section 1: Navigation Bar & Floating Capsule Style */}
+                      <div>
+                        <div className="mb-3 flex items-center justify-between gap-3">
+                          <h3 className="text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+                            Navigation Bar
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={resetToolbar}
+                            className="shrink-0 cursor-pointer rounded-full border border-[var(--poly-border-strong,#2a2a33)] bg-[var(--poly-surface,#17171c)] px-3 py-1 text-[11.5px] font-medium text-[#b4b5be] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] hover:text-white"
+                          >
+                            Reset all
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={resetToolbar}
-                          className="shrink-0 cursor-pointer rounded-full border border-[var(--poly-border-strong,#2a2a33)] bg-[var(--poly-surface,#17171c)] px-3.5 py-1.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] hover:text-white"
-                        >
-                          Reset
-                        </button>
+                        <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+                          <div className="px-4 py-3.5">
+                            <div className="mb-2.5 flex items-center justify-between gap-3">
+                              <div>
+                                <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                                  Workspace dock
+                                </div>
+                                <p className="mt-0.5 text-[12px] text-[#83858f]">
+                                  Drag to reorder tabs or click any icon to show or hide it.
+                                </p>
+                              </div>
+                              <span className="shrink-0 rounded-full border border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131317)] px-2.5 py-0.5 font-mono text-[11px] text-[#8f919c]">
+                                {NAV_BAR_ITEMS.length - toolbarCustomization.nav.hidden.length}/
+                                {NAV_BAR_ITEMS.length}
+                              </span>
+                            </div>
+                            <ToolbarPreferenceList
+                              items={NAV_BAR_ITEMS}
+                              preference={toolbarCustomization.nav}
+                              onChange={updateNavBar}
+                              kind="nav"
+                              floatingOuterBorder={toolbarCustomization.floatingOuterBorder}
+                            />
+                          </div>
+
+                          <ModalSettingRow
+                            label="Outer border on floating bars"
+                            description="Show the extra contour ring around the navigation dock and pagination capsule."
+                            control={
+                              <ToggleSwitch
+                                ariaLabel="Outer border on floating bars"
+                                checked={toolbarCustomization.floatingOuterBorder}
+                                onToggle={toggleFloatingOuterBorder}
+                              />
+                            }
+                          />
+                        </div>
                       </div>
+
+                      {/* Section 2: Editor Toolbars */}
                       <div>
-                        <h3 className="mb-2.5 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">Search toolbar</h3>
-                        <ToolbarPreferenceList
-                          items={SEARCH_TOOLBAR_ITEMS}
-                          preference={toolbarCustomization.search}
-                          onChange={updateSearchToolbar}
-                          kind="search"
-                        />
-                      </div>
-                      <div>
-                        <h3 className="mb-2.5 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">Translation row controls</h3>
-                        <ToolbarPreferenceList
-                          items={ROW_TOOLBAR_ITEMS}
-                          preference={toolbarCustomization.row}
-                          onChange={updateRowToolbar}
-                          kind="row"
-                        />
+                        <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+                          Editor Controls
+                        </h3>
+                        <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+                          <div className="px-4 py-3.5">
+                            <div className="mb-3 flex items-center justify-between gap-3">
+                              <div>
+                                <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                                  Search toolbar
+                                </div>
+                                <p className="mt-0.5 text-[12px] text-[#83858f]">
+                                  Drag to reorder or click to toggle search filters and utilities.
+                                </p>
+                              </div>
+                              <span className="shrink-0 rounded-full border border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131317)] px-2.5 py-0.5 font-mono text-[11px] text-[#8f919c]">
+                                {SEARCH_TOOLBAR_ITEMS.length - toolbarCustomization.search.hidden.length}/
+                                {SEARCH_TOOLBAR_ITEMS.length}
+                              </span>
+                            </div>
+                            <ToolbarPreferenceList
+                              items={SEARCH_TOOLBAR_ITEMS}
+                              preference={toolbarCustomization.search}
+                              onChange={updateSearchToolbar}
+                              kind="search"
+                            />
+                          </div>
+
+                          <div className="px-4 py-3.5">
+                            <div className="mb-3 flex items-center justify-between gap-3">
+                              <div>
+                                <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                                  Translation row controls
+                                </div>
+                                <p className="mt-0.5 text-[12px] text-[#83858f]">
+                                  Applies across Translate, Dialogue Nodes, and Game Data.
+                                </p>
+                              </div>
+                              <span className="shrink-0 rounded-full border border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131317)] px-2.5 py-0.5 font-mono text-[11px] text-[#8f919c]">
+                                {ROW_TOOLBAR_ITEMS.length - toolbarCustomization.row.hidden.length}/
+                                {ROW_TOOLBAR_ITEMS.length}
+                              </span>
+                            </div>
+                            <ToolbarPreferenceList
+                              items={ROW_TOOLBAR_ITEMS}
+                              preference={toolbarCustomization.row}
+                              onChange={updateRowToolbar}
+                              kind="row"
+                            />
+                          </div>
+                        </div>
                       </div>
                     </div>
                   )}
@@ -2103,12 +2550,187 @@ export function SettingsModal({
                     <MetricsPage embedded />
                   )}
 
+                  {activeSection === 'projects' && (
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="flex h-9 min-w-[200px] flex-1 items-center gap-2 rounded-full border border-[var(--poly-border,#24242a)] bg-[var(--poly-surface,#17171c)] px-3.5 transition-colors focus-within:border-[var(--poly-border-strong,#3c3c46)]">
+                          <Search size={14} className="shrink-0 text-[#7c7d85]" />
+                          <input
+                            type="text"
+                            value={projectSearch}
+                            onChange={(event) => setProjectSearch(event.target.value)}
+                            placeholder="Search projects..."
+                            aria-label="Search projects"
+                            className="min-w-0 flex-1 bg-transparent text-[13px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#7c7d85] focus:outline-none"
+                          />
+                          {projectSearch && (
+                            <button
+                              type="button"
+                              aria-label="Clear project search"
+                              onClick={() => setProjectSearch('')}
+                              className="shrink-0 cursor-pointer text-[#7c7d85] transition-colors hover:text-[var(--poly-fg,#ffffff)]"
+                            >
+                              <X size={13} />
+                            </button>
+                          )}
+                        </div>
+                        <PillSelect
+                          ariaLabel="Filter projects by game"
+                          value={projectGameFilter}
+                          onChange={(next) => setProjectGameFilter(next as 'all' | 'bg3' | 'dos2' | 'dos1')}
+                          options={[
+                            { value: 'all', label: 'All games' },
+                            { value: 'bg3', label: "Baldur's Gate 3" },
+                            { value: 'dos2', label: 'Divinity: Original Sin 2' },
+                            { value: 'dos1', label: 'Divinity: Original Sin' }
+                          ]}
+                        />
+                      </div>
+
+                      {projectsLoading && projects.length === 0 ? (
+                        <div className="rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)] px-4 py-8 text-center text-xs text-[#83858f]">
+                          Loading projects…
+                        </div>
+                      ) : filteredProjects.length === 0 ? (
+                        <div className="rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)] px-4 py-8 text-center text-xs text-[#83858f]">
+                          {projects.length === 0
+                            ? 'No translation projects yet.'
+                            : 'No projects match the current filter.'}
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {filteredProjects.map((project) => {
+                            const isCurrentSession =
+                              session.phase === 'loaded' &&
+                              session.modName.trim().toLowerCase() === project.name.trim().toLowerCase()
+                            const hideDevNotes = config['hide_developer_notes'] !== 'false'
+                            let total = project.totalStrings || 0
+                            let translated = project.translatedStrings || 0
+                            if (isCurrentSession && session.entries.length > 0) {
+                              const visibleEntries = hideDevNotes
+                                ? session.entries.filter((entry) => !isDeveloperNote(entry.source))
+                                : session.entries
+                              total = visibleEntries.length
+                              translated = visibleEntries.reduce(
+                                (count, entry) => count + (entry.target.trim() ? 1 : 0),
+                                0
+                              )
+                            }
+                            const pctRaw = total > 0 ? Math.min(100, (translated / total) * 100) : 0
+                            const pctLabel =
+                              pctRaw === 0 || pctRaw === 100 ? `${Math.round(pctRaw)}%` : `${pctRaw.toFixed(2)}%`
+                            const gameLabel =
+                              project.gameProfile === 'dos2'
+                                ? 'Divinity: Original Sin 2'
+                                : project.gameProfile === 'dos1'
+                                  ? 'Divinity: Original Sin'
+                                  : "Baldur's Gate 3"
+
+                            return (
+                              <div
+                                key={project.name}
+                                className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]"
+                              >
+                                <div className="p-4">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex min-w-0 items-center gap-2">
+                                      <Folder size={15} className="shrink-0 text-[#8b8d98]" />
+                                      <span className="truncate text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                                        {project.name}
+                                      </span>
+                                      {isCurrentSession && (
+                                        <span
+                                          className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium"
+                                          style={{
+                                            backgroundColor: 'color-mix(in srgb, var(--poly-accent) 16%, transparent)',
+                                            color: 'var(--poly-accent)'
+                                          }}
+                                        >
+                                          Active
+                                        </span>
+                                      )}
+                                      <span className="shrink-0 rounded-full border border-[var(--poly-border,#24242c)] bg-[var(--poly-surface,#15151a)] px-2 py-0.5 text-[10px] font-medium text-[#8b8d98]">
+                                        {gameLabel}
+                                      </span>
+                                    </div>
+                                    <span className="font-mono text-xs text-neutral-300 tabular-nums">
+                                      {translated.toLocaleString()} / {total.toLocaleString()} ({pctLabel})
+                                    </span>
+                                  </div>
+                                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                                    <div
+                                      className="h-full rounded-full transition-[width] duration-300"
+                                      style={{ width: `${pctRaw}%`, backgroundColor: 'var(--poly-accent, #2F71E3)' }}
+                                    />
+                                  </div>
+                                </div>
+
+                                {project.lastFilePath && (
+                                  <div className="px-4 py-3">
+                                    <div className="text-[11px] font-medium text-[#83858f]">Source file</div>
+                                    <div className="mt-0.5 break-all font-mono text-[11.5px] text-neutral-300">
+                                      {project.lastFilePath}
+                                    </div>
+                                  </div>
+                                )}
+
+                                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                                  <div className="text-xs text-[#83858f]">
+                                    {project.updatedAt ? `Updated ${formatSyncDate(project.updatedAt)}` : 'Workspace project'}
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => setRenameTarget(project)}
+                                      className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
+                                    >
+                                      <Pencil size={12.5} />
+                                      Rename
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setDeleteTarget(project.name)}
+                                      className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/8 px-3.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/18"
+                                    >
+                                      <Trash2 size={12.5} />
+                                      Delete
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {activeSection === 'workspace' && (
-                    <WorkspacePage embedded />
+                    <WorkspacePage
+                      embedded
+                      renderGameSelect={(value, onChange, options) => (
+                        <PillSelect
+                          ariaLabel="Target game for base localization export"
+                          value={value}
+                          onChange={(next) => onChange(next as 'bg3' | 'dos1' | 'dos2')}
+                          options={options}
+                        />
+                      )}
+                    />
                   )}
 
                   {activeSection === 'injection' && (
-                    <InjectLocalizationPage embedded />
+                    <InjectLocalizationPage
+                      embedded
+                      renderGameSelect={(value, onChange, options) => (
+                        <PillSelect
+                          ariaLabel="Target game for injection"
+                          value={value}
+                          onChange={(next) => onChange(next as 'bg3' | 'dos1' | 'dos2')}
+                          options={options}
+                        />
+                      )}
+                    />
                   )}
 
                   {activeSection === 'mod-tools' && (
@@ -2116,69 +2738,42 @@ export function SettingsModal({
                   )}
 
                   {activeSection === 'cloud' && (
-                    <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
-                      <ModalSettingRow
-                        label="Automatic workspace upload"
-                        description="Periodically back up translation changes to Google Drive."
-                        control={
-                          <PillSelect
-                            ariaLabel="Automatic workspace upload interval"
-                            value={config['cloud_auto_sync_interval'] ?? '0'}
-                            onChange={(value) => void set('cloud_auto_sync_interval', value)}
-                            options={[
-                              { value: '0', label: 'Off' },
-                              { value: '10', label: 'Every 10 min' },
-                              { value: '30', label: 'Every 30 min' },
-                              { value: '60', label: 'Every hour' },
-                              { value: '120', label: 'Every 2 hours' }
-                            ]}
-                          />
-                        }
-                      />
-
-                      <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-4">
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
-                          {cloudAccount?.photoDataUrl ? (
-                            <img src={cloudAccount.photoDataUrl} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
-                          ) : (
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/5 text-neutral-300">
-                              {cloudAccount?.connected ? <UserRound size={18} /> : <Cloud size={18} />}
-                            </div>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-[14px] font-medium text-neutral-100">
-                              {cloudAccount?.connected ? cloudAccount.displayName || 'Google account' : 'Google Drive'}
-                            </p>
-                            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#83858f]">
-                              {cloudAccount?.connected && <Mail size={12} className="shrink-0" />}
-                              <span className="truncate">
-                                {cloudAccount?.connected ? cloudAccount.emailAddress || 'Account connected' : 'Connect to sync your workspace across devices.'}
-                              </span>
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => void handleCloudAccount()}
-                          disabled={cloudAccountBusy}
-                          className="inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-wait disabled:opacity-60"
-                        >
-                          {cloudAccountBusy ? <LoaderCircle size={13} className="animate-spin" /> : cloudAccount?.connected ? <LogOut size={13} /> : <LogIn size={13} />}
-                          {cloudAccountBusy ? 'Connecting…' : cloudAccount?.connected ? 'Disconnect' : 'Connect'}
-                        </button>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3 text-xs text-[#83858f]">
-                        <span className="flex items-center gap-2">
-                          <CircleArrowUp size={15} style={{ color: 'var(--poly-accent)' }} />
-                          Last upload: <span className="text-neutral-200">{formatSyncDate(lastCloudUpload)}</span>
-                        </span>
-                        <span className="flex items-center gap-2">
-                          <CircleArrowDown size={15} style={{ color: 'var(--poly-accent)' }} />
-                          Last download: <span className="text-neutral-200">{formatSyncDate(lastCloudDownload)}</span>
-                        </span>
-                      </div>
-                    </div>
+                    <CloudProviderSettingsCard
+                      config={config}
+                      setConfig={set}
+                      cloudAccount={cloudAccount}
+                      setCloudAccount={setCloudAccount}
+                      cloudAccountBusy={cloudAccountBusy}
+                      hideIdentity={hideIdentity}
+                      onToggleGoogleAccount={handleCloudAccount}
+                      lastCloudUpload={lastCloudUpload}
+                      lastCloudDownload={lastCloudDownload}
+                      renderProviderSelect={(value, onChange) => (
+                        <PillSelect
+                          ariaLabel="Cloud sync provider"
+                          value={value}
+                          onChange={(next) => onChange(next as CloudProviderId)}
+                          options={(Object.keys(CLOUD_PROVIDER_META) as CloudProviderId[]).map((id) => ({
+                            value: id,
+                            label: CLOUD_PROVIDER_META[id].label
+                          }))}
+                        />
+                      )}
+                      renderIntervalSelect={() => (
+                        <PillSelect
+                          ariaLabel="Automatic workspace upload interval"
+                          value={config['cloud_auto_sync_interval'] ?? '0'}
+                          onChange={(value) => void set('cloud_auto_sync_interval', value)}
+                          options={[
+                            { value: '0', label: 'Off' },
+                            { value: '10', label: 'Every 10 min' },
+                            { value: '30', label: 'Every 30 min' },
+                            { value: '60', label: 'Every hour' },
+                            { value: '120', label: 'Every 2 hours' }
+                          ]}
+                        />
+                      )}
+                    />
                   )}
 
                   {activeSection === 'updates' && (
@@ -2366,127 +2961,255 @@ export function SettingsModal({
                   </>
                   )}
 
-                  {activeSection === 'debug' && (
-                    <div className="rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)] p-5">
-                      <div className="rounded-xl border border-[var(--poly-border,#1f1f27)] bg-[var(--poly-bg,#070708)] p-3 font-mono text-xs text-neutral-400 break-all">
-                        {logPath}
-                      </div>
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => void window.api.log.open().catch((err) => toast.error(getLocalizedErrorMessage(err, t)))}
-                          className="inline-flex h-8.5 cursor-pointer items-center gap-2 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
-                        >
-                          <FolderOpen size={13} />
-                          {t('actions.open', { ns: 'common' })}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void navigator.clipboard
-                              .writeText(logPath)
-                              .then(() => toast.success(t('settings.logPathCopied', { ns: 'toasts' })))
-                              .catch((err) => toast.error(getLocalizedErrorMessage(err, t)))
-                          }
-                          className="inline-flex h-8.5 cursor-pointer items-center gap-2 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
-                        >
-                          <Copy size={13} />
-                          {t('actions.copyPath', { ns: 'common' })}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void window.api.log
-                              .clear()
-                              .then(() => toast.success(t('settings.logCleared', { ns: 'toasts' })))
-                              .catch((err) => toast.error(getLocalizedErrorMessage(err, t)))
-                          }
-                          className="inline-flex h-8.5 cursor-pointer items-center gap-2 rounded-full border border-red-500/25 bg-red-500/8 px-4 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/18"
-                        >
-                          <Trash2 size={13} />
-                          {t('actions.clear', { ns: 'common' })}
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                  {activeSection === 'account' && (() => {
+                    const activeProvider = resolveCloudProvider(config['cloud_sync_provider'])
+                    const providerLabel = CLOUD_PROVIDER_META[activeProvider].label
+                    const isGoogleConnected =
+                      cloudAccount?.provider === 'google-drive' && Boolean(cloudAccount?.connected)
+                    const apiKeyNames = [
+                      'openai_key',
+                      'anthropic_key',
+                      'gemini_key',
+                      'grok_key',
+                      'deepseek_key',
+                      'openrouter_key',
+                      'deepl_key',
+                      'google_key'
+                    ]
+                    const configuredApiKeys = apiKeyNames.filter((key) => Boolean(config[key]?.trim())).length
 
-                  {activeProject && (
-                    <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
-                      {(() => {
-                        const total = activeProject.totalStrings || 0
-                        const translated = activeProject.translatedStrings || 0
-                        const pct = total > 0 ? Math.min(100, Math.round((translated / total) * 100)) : 0
-                        const isCurrentSession =
-                          session.phase === 'loaded' &&
-                          session.modName.trim().toLowerCase() === activeProject.name.trim().toLowerCase()
-                        return (
-                          <>
-                            <div className="p-4">
-                              <div className="flex items-center justify-between gap-3">
-                                <div className="flex items-center gap-2.5">
-                                  <span className="text-[14px] font-medium text-neutral-100">Translation progress</span>
-                                  {isCurrentSession && (
-                                    <span
-                                      className="rounded-full px-2 py-0.5 text-[10px] font-medium"
-                                      style={{
-                                        backgroundColor: 'color-mix(in srgb, var(--poly-accent) 16%, transparent)',
-                                        color: 'var(--poly-accent)'
-                                      }}
+                    return (
+                      <div className="space-y-6">
+                        <div>
+                          <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+                            Profile
+                          </h3>
+                          <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+                            {!isGoogleConnected && (
+                              <>
+                                <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+                                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                                    {!hideIdentity && profileAvatar ? (
+                                      <img
+                                        src={profileAvatar}
+                                        alt=""
+                                        className="h-10 w-10 shrink-0 rounded-full object-cover"
+                                      />
+                                    ) : (
+                                      <div
+                                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+                                        style={{
+                                          backgroundColor: 'color-mix(in srgb, var(--poly-accent) 18%, transparent)',
+                                          color: 'var(--poly-accent)'
+                                        }}
+                                      >
+                                        {hideIdentity ? (
+                                          <User size={16} />
+                                        ) : profileDisplayName.trim() ? (
+                                          profileDisplayName.trim().charAt(0).toUpperCase()
+                                        ) : (
+                                          <User size={16} />
+                                        )}
+                                      </div>
+                                    )}
+                                    <div className="min-w-0">
+                                      <div className="text-[14px] font-medium text-neutral-100">Profile photo</div>
+                                      <p className="mt-0.5 text-[12px] text-[#83858f]">
+                                        Optional local avatar stored on this device.
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="flex shrink-0 items-center gap-2">
+                                    <input
+                                      ref={avatarInputRef}
+                                      type="file"
+                                      accept="image/*"
+                                      onChange={handleAvatarSelected}
+                                      className="hidden"
+                                    />
+                                    {profileAvatar && (
+                                      <button
+                                        type="button"
+                                        onClick={handleRemoveAvatar}
+                                        className="inline-flex h-8.5 cursor-pointer items-center rounded-full border border-[var(--poly-border,#24242b)] bg-transparent px-3.5 text-xs font-medium text-[#a3a5b0] transition-colors hover:bg-[var(--poly-surface,#17171c)] hover:text-[var(--poly-fg,#f1f1f1)]"
+                                      >
+                                        Remove
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => avatarInputRef.current?.click()}
+                                      className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
                                     >
-                                      Active
-                                    </span>
-                                  )}
+                                      <Upload size={12.5} />
+                                      Choose photo
+                                    </button>
+                                  </div>
                                 </div>
-                                <span className="font-mono text-xs text-neutral-300 tabular-nums">
-                                  {translated.toLocaleString()} / {total.toLocaleString()} ({pct}%)
-                                </span>
-                              </div>
-                              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#1a1a20]">
-                                <div
-                                  className="h-full rounded-full transition-all"
-                                  style={{ width: `${pct}%`, backgroundColor: 'var(--poly-accent)' }}
+                                <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+                                  <div className="min-w-0 flex-1">
+                                    <div className="text-[14px] font-medium text-neutral-100">Display name</div>
+                                    <p className="mt-0.5 text-[12px] text-[#83858f]">
+                                      Name shown in the sidebar profile.
+                                    </p>
+                                  </div>
+                                  <div className="flex shrink-0 items-center gap-2">
+                                    <input
+                                      type="text"
+                                      value={profileNameDraft}
+                                      onChange={(event) => setProfileNameDraft(event.target.value)}
+                                      onKeyDown={(event) => {
+                                        if (event.key === 'Enter') saveProfileDisplayName()
+                                      }}
+                                      placeholder="Your name or handle"
+                                      maxLength={60}
+                                      aria-label="Display name"
+                                      className="h-8.5 w-44 rounded-full border border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#121216)] px-3.5 text-[12.5px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#6d6e78] focus:border-[var(--poly-border-strong,#3c3c48)] focus:outline-none"
+                                    />
+                                    <button
+                                      type="button"
+                                      disabled={profileNameDraft.trim() === profileDisplayName}
+                                      onClick={saveProfileDisplayName}
+                                      className="inline-flex h-8.5 cursor-pointer items-center rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-45"
+                                    >
+                                      Save
+                                    </button>
+                                  </div>
+                                </div>
+                              </>
+                            )}
+                            <ModalSettingRow
+                              label="Hide name and email"
+                              description="Hide your profile details in Settings."
+                              control={
+                                <ToggleSwitch
+                                  ariaLabel="Hide name and email"
+                                  checked={hideIdentity}
+                                  onToggle={toggleHideIdentity}
                                 />
-                              </div>
-                            </div>
+                              }
+                            />
+                          </div>
+                        </div>
 
-                            {activeProject.lastFilePath && (
-                              <div className="px-4 py-3.5">
-                                <div className="text-xs font-medium text-[#83858f]">Source file</div>
-                                <div className="mt-1 break-all font-mono text-xs text-neutral-300">
-                                  {activeProject.lastFilePath}
+                        <div>
+                          <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+                            Account
+                          </h3>
+                          <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+                            <ModalSettingRow
+                              label={`Cloud Sync: ${providerLabel}`}
+                              description={
+                                cloudAccount?.connected
+                                  ? hideIdentity
+                                    ? 'Connected · Account details hidden'
+                                    : `Connected (${cloudAccount.emailAddress || cloudAccount.displayName || providerLabel})`
+                                  : 'Not connected. Configure backup sync in Cloud Sync.'
+                              }
+                              control={
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveSection('cloud')}
+                                  className="inline-flex h-8.5 cursor-pointer items-center rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
+                                >
+                                  Manage
+                                </button>
+                              }
+                            />
+
+                            <ModalSettingRow
+                              label="API credentials"
+                              description={
+                                configuredApiKeys > 0
+                                  ? `${configuredApiKeys} provider ${configuredApiKeys === 1 ? 'key' : 'keys'} stored locally with OS encryption.`
+                                  : 'No AI or machine translation API keys configured yet.'
+                              }
+                              control={
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveSection('providers')}
+                                  className="inline-flex h-8.5 cursor-pointer items-center rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
+                                >
+                                  Manage Keys
+                                </button>
+                              }
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+                            Local Data
+                          </h3>
+                          <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+                            <div className="p-4">
+                              <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                                    Diagnostic logs
+                                  </div>
+                                  <p className="mt-0.5 text-[12px] text-[#83858f]">
+                                    Inspect, copy, or clear local troubleshooting logs stored on this device.
+                                  </p>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void window.api.log
+                                        .open()
+                                        .catch((err) => toast.error(getLocalizedErrorMessage(err, t)))
+                                    }
+                                    className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
+                                  >
+                                    <FolderOpen size={13} />
+                                    {t('actions.open', { ns: 'common' })}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void navigator.clipboard
+                                        .writeText(logPath)
+                                        .then(() => toast.success(t('settings.logPathCopied', { ns: 'toasts' })))
+                                        .catch((err) => toast.error(getLocalizedErrorMessage(err, t)))
+                                    }
+                                    className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
+                                  >
+                                    <Copy size={13} />
+                                    {t('actions.copyPath', { ns: 'common' })}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void window.api.log
+                                        .clear()
+                                        .then(() => toast.success(t('settings.logCleared', { ns: 'toasts' })))
+                                        .catch((err) => toast.error(getLocalizedErrorMessage(err, t)))
+                                    }
+                                    className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/10 px-3.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/20"
+                                  >
+                                    <Trash2 size={13} />
+                                    {t('actions.clear', { ns: 'common' })}
+                                  </button>
                                 </div>
                               </div>
-                            )}
-
-                            {activeProject.updatedAt && (
-                              <ModalSettingRow
-                                label="Last updated"
-                                control={<span className="text-xs text-neutral-300">{formatSyncDate(activeProject.updatedAt)}</span>}
-                              />
-                            )}
-
-                            <div className="flex flex-wrap items-center justify-end gap-2 px-4 py-3.5">
-                              <button
-                                type="button"
-                                onClick={() => setRenameTarget(activeProject)}
-                                className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
-                              >
-                                <Pencil size={13} />
-                                Rename project
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setDeleteTarget(activeProject.name)}
-                                className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/8 px-4 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/18"
-                              >
-                                <Trash2 size={13} />
-                                Delete project
-                              </button>
+                              {logPath && (
+                                <div className="mt-3 rounded-xl border border-[var(--poly-border,#1f1f27)] bg-[var(--poly-bg,#070708)] px-3 py-2 font-mono text-[11.5px] text-[#83858f] break-all">
+                                  {logPath}
+                                </div>
+                              )}
                             </div>
-                          </>
-                        )
-                      })()}
-                    </div>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })()}
+
+                  {activeSection === 'feedback' && (
+                    <FeedbackPanel
+                      appVersion={appVersion}
+                      gameProfile={session.gameProfile ?? 'bg3'}
+                    />
                   )}
                 </>
               )}

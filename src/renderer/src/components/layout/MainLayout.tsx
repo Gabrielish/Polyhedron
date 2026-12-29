@@ -113,6 +113,7 @@ export function MainLayout(): React.JSX.Element {
   const [loadingPathname, setLoadingPathname] = useState<string | null>(null)
   const [whatsNewOpen, setWhatsNewOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsInitialSection, setSettingsInitialSection] = useState<'general' | 'cloud'>('general')
   const [projectModalState, setProjectModalState] = useState<{ open: boolean; mode: ProjectModalMode }>({
     open: false,
     mode: 'new'
@@ -232,11 +233,18 @@ export function MainLayout(): React.JSX.Element {
       const mode = (event as CustomEvent<{ mode?: ProjectModalMode }>).detail?.mode ?? 'new'
       setProjectModalState({ open: true, mode })
     }
+    const handleOpenSettings = (event: Event) => {
+      const section = (event as CustomEvent<{ section?: 'general' | 'cloud' }>).detail?.section ?? 'general'
+      setSettingsInitialSection(section)
+      setSettingsOpen(true)
+    }
     window.addEventListener('keydown', handleShortcuts)
     window.addEventListener('polyhedron:open-project-modal', handleOpenProjectModal)
+    window.addEventListener('polyhedron:open-settings', handleOpenSettings)
     return () => {
       window.removeEventListener('keydown', handleShortcuts)
       window.removeEventListener('polyhedron:open-project-modal', handleOpenProjectModal)
+      window.removeEventListener('polyhedron:open-settings', handleOpenSettings)
     }
   }, [])
 
@@ -292,7 +300,11 @@ export function MainLayout(): React.JSX.Element {
       <QuickSearchController />
       <SettingsModal
         open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
+        initialSection={settingsInitialSection}
+        onClose={() => {
+          setSettingsOpen(false)
+          setSettingsInitialSection('general')
+        }}
         onOpenWhatsNew={() => setWhatsNewOpen(true)}
       />
       <ProjectModal

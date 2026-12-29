@@ -39,23 +39,42 @@ function formatRemaining(milliseconds: number): string {
 export function CloudSyncMenu(): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const [connected, setConnected] = useState(false)
+  const [provider, setProvider] = useState<'google-drive' | 'folder' | 'webdav' | 'github'>('google-drive')
+  const [providerLabel, setProviderLabel] = useState('Google Drive')
   const [connecting, setConnecting] = useState(false)
   useEffect(() => {
     let active = true
-    const refresh = () => { void window.api.cloud.account().then(account => { if (active) setConnected(account.connected) }).catch(() => {}) }
+    const refresh = () => {
+      void window.api.cloud
+        .account()
+        .then((account) => {
+          if (!active) return
+          setConnected(account.connected)
+          setProvider(account.provider ?? 'google-drive')
+          setProviderLabel(account.providerLabel ?? 'Google Drive')
+        })
+        .catch(() => {})
+    }
     refresh()
     window.addEventListener('polyhedron:cloud-account-changed', refresh)
     return () => { active = false; window.removeEventListener('polyhedron:cloud-account-changed', refresh) }
   }, [open])
   const connect = async () => {
+    if (provider !== 'google-drive') {
+      setOpen(false)
+      window.dispatchEvent(new CustomEvent('polyhedron:open-settings', { detail: { section: 'cloud' } }))
+      return
+    }
     setConnecting(true)
     try {
       const account = await window.api.cloud.connect()
       setConnected(account.connected)
+      setProvider(account.provider ?? 'google-drive')
+      setProviderLabel(account.providerLabel ?? 'Google Drive')
       window.dispatchEvent(new Event('polyhedron:cloud-account-changed'))
-      if (account.connected) toast.success('Google Drive connected.')
+      if (account.connected) toast.success(`${account.providerLabel ?? 'Google Drive'} connected.`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Google Drive authentication failed.')
+      toast.error(error instanceof Error ? error.message : `${providerLabel} authentication failed.`)
     } finally { setConnecting(false) }
   }
   const [busy, setBusy] = useState(false)
@@ -479,11 +498,11 @@ export function CloudSyncMenu(): React.JSX.Element {
       void window.api.window.notifySyncComplete({ direction: 'upload', ...result.stats })
       if (automatic) {
         setAutoSyncStatus('Last automatic sync completed')
-        toast.success('Automatic Google Drive sync completed.')
+        toast.success(`Automatic ${providerLabel} sync completed.`)
       }
     } catch (error) {
       if (automatic) setAutoSyncStatus('Automatic sync failed')
-      toast.error(error instanceof Error ? error.message : 'Google Drive upload failed.')
+      toast.error(error instanceof Error ? error.message : `${providerLabel} upload failed.`)
     } finally {
       setBusy(false)
       setBusyAction(null)
@@ -536,7 +555,7 @@ export function CloudSyncMenu(): React.JSX.Element {
       setPillNotice('restart-ready')
       void window.api.window.notifySyncComplete({ direction: 'download', ...result.stats })
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Google Drive download failed.')
+      toast.error(error instanceof Error ? error.message : `${providerLabel} download failed.`)
     } finally {
       setBusy(false)
       setBusyAction(null)
@@ -637,7 +656,7 @@ export function CloudSyncMenu(): React.JSX.Element {
       ) : (
         <button
           type="button"
-          aria-label="Google Drive cloud sync"
+          aria-label={`${providerLabel} cloud sync`}
           aria-haspopup="menu"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
@@ -657,7 +676,7 @@ export function CloudSyncMenu(): React.JSX.Element {
           )}
           <span>
             {!connected
-              ? 'Google Drive'
+              ? providerLabel
               : effectiveSynced
                 ? 'Synced'
                 : 'Not synced'}
@@ -684,14 +703,20 @@ export function CloudSyncMenu(): React.JSX.Element {
                 onClick={() => void connect()}
                 className="flex h-8.5 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 text-left text-[13px] font-normal text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:opacity-60"
               >
-                <span>{connecting ? 'Connecting…' : 'Connect Google Drive'}</span>
+                <span>
+                  {connecting
+                    ? 'Connecting…'
+                    : provider === 'google-drive'
+                      ? 'Connect Google Drive'
+                      : `Configure ${providerLabel}…`}
+                </span>
                 {connecting && <LoaderCircle size={13} className="animate-spin text-[#9a9ba6]" />}
               </button>
             </div>
           ) : (
             <>
               <div className="flex items-center justify-between gap-3 border-b border-[var(--poly-border,#1f1f26)] px-3.5 py-2.5">
-                <span className="text-[12px] font-medium text-[#8b8d98]">Google Drive</span>
+                <span className="text-[12px] font-medium text-[#8b8d98]">{providerLabel}</span>
                 <span
                   className={`inline-flex items-center gap-1.5 text-[11.5px] font-medium ${
                     effectiveSynced ? 'text-emerald-400' : 'text-red-300'
@@ -868,7 +893,7 @@ export function CloudSyncMenu(): React.JSX.Element {
               <p className="m-0 text-[13px] leading-5 text-[#8b8d98]">
                 {syncResult.direction === 'download'
                   ? 'The cloud workspace was imported successfully.'
-                  : 'The current workspace was saved to Google Drive successfully.'}
+                  : `The current workspace was saved to ${providerLabel} successfully.`}
               </p>
               <div className="mt-4 rounded-xl border border-[var(--poly-border,#1f1f26)] bg-[var(--poly-surface-deep,#09090b)] px-3.5 py-2.5 text-[13px]">
                 <span className="font-semibold text-[var(--poly-fg,#f1f1f1)] tabular-nums">

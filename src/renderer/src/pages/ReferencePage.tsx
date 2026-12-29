@@ -42,7 +42,6 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { useSearchParams } from 'react-router-dom'
 import { GameDataFolderModal } from '@/components/reference/GameDataFolderModal'
 import characterCreationSourceIndex from '@/data/characterCreationSources.json'
 import { GameDataSourceModal } from '@/components/reference/GameDataSourceModal'
@@ -50,6 +49,7 @@ import { ModalShell } from '@/components/shared/ModalShell'
 import { HighlightedTextarea } from '@/components/shared/HighlightedTextarea'
 import { SessionProgressPill } from '@/features/translate/components/TranslationStats'
 import { AppTooltip } from '@/components/shared/AppTooltip'
+import { FloatingItemPager } from '@/components/shared/FloatingItemPager'
 import { StyledWebview } from '@/components/shared/StyledWebview'
 import { TextSearchInput } from '@/components/shared/TextSearchInput'
 import { AITranslateModal } from '@/components/translation/AITranslateModal'
@@ -346,7 +346,7 @@ function QuestTreeList({
       <div key={`${entry.name}:${depth}`}>
         <div className={cn(
           'group relative flex min-w-0 items-center gap-1 before:content-[\'\'] before:pointer-events-none before:absolute before:inset-0 before:rounded-md before:transition-colors',
-          selected ? 'before:bg-amber-500/10' : 'hover:before:bg-[#262626]'
+          selected ? 'before:bg-amber-500/10' : 'hover:before:bg-[var(--poly-surface-elevated,#262626)]'
         )} style={{ paddingLeft: depth * 12 }}>
           {hasChildren || hasObjectives ? (
             <button
@@ -392,7 +392,7 @@ function QuestTreeList({
                     type="button"
                     aria-label={`Add entry to ${entry.section || 'Other quests'}`}
                     onClick={() => onAddToSection(entry.section || 'Other quests')}
-                    className="game-data-folder-add relative -translate-x-1.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#343a33] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100"
+                    className="game-data-folder-add relative -translate-x-1.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100"
                   >
                     <CirclePlus size={14} className="block shrink-0" />
                   </button>
@@ -405,12 +405,12 @@ function QuestTreeList({
           })()}
         </div>
         {open && hasChildren && (
-          <div className="mt-0.5 border-l border-[#24282f]" style={{ marginLeft: depth * 12 + 13 }}>
+          <div className="mt-0.5 border-l border-[var(--poly-border,#24282f)]" style={{ marginLeft: depth * 12 + 13 }}>
             {childEntries.map((child) => renderQuest(child, depth + 1, nextAncestors))}
           </div>
         )}
         {entry.category === 'Quest' && open && hasObjectives && (
-          <div className="mt-0.5 space-y-0.5 border-l border-[#24282f] pl-1" style={{ marginLeft: depth * 12 + 28 }}>
+          <div className="mt-0.5 space-y-0.5 border-l border-[var(--poly-border,#24282f)] pl-1" style={{ marginLeft: depth * 12 + 28 }}>
               {objectiveNodes.map((objective) => {
                 const objectiveTitleRows = rowsForQuestObjectiveText(entry, `${objective.key}:title`, objective.title, rowsBySource, sourceKeysByPrefix)
                 const translatedObjectiveTitle = showTranslatedTitles
@@ -425,7 +425,7 @@ function QuestTreeList({
                 const active = selectedObjective?.questName === entry.name && selectedObjective.objective.key === objective.key
                 return <div key={objective.key} data-game-data-objective-entry-key={referenceEntryKey(entry)} data-game-data-objective-key={objective.key} className={cn(
                   'group relative flex min-w-0 items-center gap-1 before:content-[\'\'] before:pointer-events-none before:absolute before:inset-0 before:rounded-md before:transition-colors',
-                  active ? 'before:bg-amber-500/10' : 'hover:before:bg-[#262626]'
+                  active ? 'before:bg-amber-500/10' : 'hover:before:bg-[var(--poly-surface-elevated,#262626)]'
                 )} style={{ paddingLeft: Math.min(objective.depth, 5) * 10 }}>
                   <div className="group relative z-[1] flex min-w-0 flex-1 items-center gap-1 rounded-md px-1">
                     <button
@@ -448,7 +448,100 @@ function QuestTreeList({
     )
   }
 
+  type QuestPagerItem =
+    | { kind: 'entry'; entry: ReferenceCatalogEntry; section: string; ancestorNames: string[] }
+    | { kind: 'objective'; entry: ReferenceCatalogEntry; objective: FlattenedQuestObjective; section: string; ancestorNames: string[] }
+
+  const flatPagerItems = useMemo<QuestPagerItem[]>(() => {
+    const items: QuestPagerItem[] = []
+    const walkEntry = (
+      entry: ReferenceCatalogEntry,
+      section: string,
+      ancestorNames: string[],
+      visited: Set<string>
+    ) => {
+      items.push({ kind: 'entry', entry, section, ancestorNames })
+      const nextVisited = new Set(visited).add(entry.name)
+      const nextAncestors = [...ancestorNames, entry.name]
+      const childNames = entry.category === 'Location' ? entry.subLocations ?? [] : entry.subquests ?? []
+      const childEntries = childNames
+        .map((name) => byName.get(name))
+        .filter((child): child is ReferenceCatalogEntry => child !== undefined && !nextVisited.has(child.name))
+      for (const child of childEntries) {
+        walkEntry(child, section, nextAncestors, nextVisited)
+      }
+      if (entry.category === 'Quest') {
+        const objectiveNodes = flattenQuestObjectiveNodes(entry.objectives ?? [])
+        for (const objective of objectiveNodes) {
+          items.push({ kind: 'objective', entry, objective, section, ancestorNames: nextAncestors })
+        }
+      }
+    }
+    for (const [section, group] of sections) {
+      for (const rootEntry of group) {
+        walkEntry(rootEntry, section, [], new Set())
+      }
+    }
+    return items
+  }, [byName, sections])
+
+  const activePagerIndex = useMemo(() => {
+    if (selectedObjective) {
+      const idx = flatPagerItems.findIndex(
+        (item) =>
+          item.kind === 'objective' &&
+          item.entry.name === selectedObjective.questName &&
+          item.objective.key === selectedObjective.objective.key
+      )
+      if (idx >= 0) return idx
+    }
+    if (!current) return -1
+    return flatPagerItems.findIndex((item) => item.kind === 'entry' && item.entry.name === current.name)
+  }, [current, flatPagerItems, selectedObjective])
+
+  const goToPagerIndex = (index: number) => {
+    if (flatPagerItems.length === 0) return
+    const clamped = Math.max(0, Math.min(flatPagerItems.length - 1, index))
+    const target = flatPagerItems[clamped]
+    if (!target) return
+    if (collapseSectionsByDefault) {
+      setExpandedSections((previous) => new Set([...previous, target.section]))
+    } else {
+      setCollapsedSections((previous) => {
+        if (!previous.has(target.section)) return previous
+        const next = new Set(previous)
+        next.delete(target.section)
+        return next
+      })
+    }
+    if (target.ancestorNames.length > 0) {
+      setExpanded((previous) => new Set([...previous, ...target.ancestorNames]))
+    }
+    if (target.kind === 'objective') {
+      onSelectObjective(target.entry, target.objective)
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          listRef.current
+            ?.querySelector<HTMLElement>(
+              `[data-game-data-objective-key="${CSS.escape(target.objective.key)}"]`
+            )
+            ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        })
+      })
+    } else {
+      onSelect(target.entry)
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          listRef.current
+            ?.querySelector<HTMLElement>('[data-game-data-selected="true"]')
+            ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        })
+      })
+    }
+  }
+
   return (
+    <>
     <div ref={listRef} className="polyhedron-scroll min-h-0 flex-1 overflow-y-auto">
       {sections.map(([section, group]) => {
         const open = searching || (collapseSectionsByDefault
@@ -467,7 +560,7 @@ function QuestTreeList({
               <span className="min-w-0 flex-1 truncate">{section.replaceAll(' / ', ' · ')}</span>
             </button>
             {onAddToSection && <AppTooltip label="Add entry" focusable={false}>
-              <button type="button" aria-label={`Add entry to ${section}`} onClick={() => onAddToSection(section)} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#343a33] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
+              <button type="button" aria-label={`Add entry to ${section}`} onClick={() => onAddToSection(section)} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
                 <CirclePlus size={13} />
               </button>
             </AppTooltip>}
@@ -478,6 +571,16 @@ function QuestTreeList({
       )})}
       {roots.length === 0 && <p className="px-2 py-6 text-center text-xs text-neutral-500">No matching entries found.</p>}
     </div>
+    <FloatingItemPager
+      activePath="/game-data"
+      current={activePagerIndex >= 0 ? activePagerIndex + 1 : 1}
+      total={flatPagerItems.length}
+      onFirst={() => goToPagerIndex(0)}
+      onPrev={() => goToPagerIndex((activePagerIndex >= 0 ? activePagerIndex : 0) - 1)}
+      onNext={() => goToPagerIndex((activePagerIndex >= 0 ? activePagerIndex : -1) + 1)}
+      onLast={() => goToPagerIndex(flatPagerItems.length - 1)}
+    />
+    </>
   )
 }
 
@@ -542,13 +645,13 @@ function CharacterCreationTreeList({
     const open = expanded.has(path)
     const folderCount = count(node)
     return <section key={path} className="mb-1">
-      <div className="game-data-folder-row group sticky top-0 z-10 flex items-center rounded bg-[#0c0d0f] px-2 py-1.5" style={{ paddingLeft: 8 + depth * 12 }}>
+      <div className="game-data-folder-row group sticky top-0 z-10 flex items-center rounded bg-[var(--poly-bg,#0c0d0f)] px-2 py-1.5" style={{ paddingLeft: 8 + depth * 12 }}>
         <button type="button" aria-expanded={open} onClick={() => toggle(path)} className="game-data-folder-toggle flex min-w-0 flex-1 items-center gap-1.5 text-left text-[9px] font-semibold uppercase tracking-[0.1em] text-neutral-500 hover:text-neutral-300">
           {open ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
           <span className="min-w-0 flex-1 truncate">{label}</span>
         </button>
-        <AppTooltip label="Add subfolder" focusable={false}><button type="button" aria-label={`Add subfolder to ${path}`} onClick={() => onAddToFolder(path, 'folder')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#343a33] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100"><FolderPlus size={13} /></button></AppTooltip>
-        <AppTooltip label="Add entry" focusable={false}><button type="button" aria-label={`Add entry to ${path}`} onClick={() => onAddToFolder(path, 'entry')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#343a33] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100"><CirclePlus size={13} /></button></AppTooltip>
+        <AppTooltip label="Add subfolder" focusable={false}><button type="button" aria-label={`Add subfolder to ${path}`} onClick={() => onAddToFolder(path, 'folder')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100"><FolderPlus size={13} /></button></AppTooltip>
+        <AppTooltip label="Add entry" focusable={false}><button type="button" aria-label={`Add entry to ${path}`} onClick={() => onAddToFolder(path, 'entry')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100"><CirclePlus size={13} /></button></AppTooltip>
         <span className="ml-1 min-w-4 text-right text-[9px] font-normal normal-case tracking-normal text-neutral-600">{folderCount}</span>
       </div>
       {open && <div>
@@ -561,7 +664,7 @@ function CharacterCreationTreeList({
             : undefined
           return <div key={referenceEntryKey(entry)} className={cn(
             'group relative flex min-w-0 items-center gap-1 before:content-[\'\'] before:pointer-events-none before:absolute before:inset-0 before:rounded-md before:transition-colors',
-            selected ? 'before:bg-amber-500/10' : 'hover:before:bg-[#262626]'
+            selected ? 'before:bg-amber-500/10' : 'hover:before:bg-[var(--poly-surface-elevated,#262626)]'
           )} style={{ paddingLeft: 9 + depth * 12 }}>
             <button type="button" onClick={() => onSelect(entry)} data-game-data-selected={selected ? 'true' : undefined} data-game-data-entry-key={referenceEntryKey(entry)} data-game-data-group-path={path} className={cn('game-data-character-title relative z-[1] min-w-0 flex-1 truncate rounded-md border-0 px-2 py-1.5 text-left text-[11px] transition-colors', selected ? 'text-amber-300' : 'text-neutral-300 hover:text-neutral-100')}>
               {entry.name}{translatedTitle && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{stripGameMarkup(translatedTitle)}</span></>}
@@ -573,7 +676,55 @@ function CharacterCreationTreeList({
       </div>}
     </section>
   }
-  return <div ref={listRef} className="polyhedron-scroll min-h-0 flex-1 overflow-y-auto">{[...tree.children].sort(([a], [b]) => compareCharacterCreationLabel(a, b)).map(([label, node]) => renderNode(label, node, '', 0))}{entries.length === 0 && <p className="px-2 py-4 text-xs text-neutral-600">No character creation entries found in the loaded localization.</p>}</div>
+  const flatCharItems = useMemo(() => {
+    const items: Array<{ entry: ReferenceCatalogEntry; ancestorPaths: string[] }> = []
+    const walk = (node: CharacterCreationFolderNode, parentPath: string, ancestors: string[]) => {
+      for (const [childLabel, child] of [...node.children].sort(([a], [b]) => compareCharacterCreationLabel(a, b))) {
+        const path = parentPath ? `${parentPath} / ${childLabel}` : childLabel
+        walk(child, path, [...ancestors, path])
+      }
+      for (const entry of [...node.entries].sort((a, b) => compareCharacterCreationLabel(a.name, b.name))) {
+        items.push({ entry, ancestorPaths: ancestors })
+      }
+    }
+    walk(tree, '', [])
+    return items
+  }, [tree])
+  const activeCharIndex = useMemo(
+    () => (current ? flatCharItems.findIndex((item) => item.entry.name === current.name) : -1),
+    [current, flatCharItems]
+  )
+  const goToCharIndex = (index: number) => {
+    if (flatCharItems.length === 0) return
+    const clamped = Math.max(0, Math.min(flatCharItems.length - 1, index))
+    const target = flatCharItems[clamped]
+    if (!target) return
+    if (target.ancestorPaths.length > 0) {
+      setExpanded((previous) => new Set([...previous, ...target.ancestorPaths]))
+    }
+    onSelect(target.entry)
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        listRef.current
+          ?.querySelector<HTMLElement>('[data-game-data-selected="true"]')
+          ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      })
+    })
+  }
+  return (
+    <>
+      <div ref={listRef} className="polyhedron-scroll min-h-0 flex-1 overflow-y-auto">{[...tree.children].sort(([a], [b]) => compareCharacterCreationLabel(a, b)).map(([label, node]) => renderNode(label, node, '', 0))}{entries.length === 0 && <p className="px-2 py-4 text-xs text-neutral-600">No character creation entries found in the loaded localization.</p>}</div>
+      <FloatingItemPager
+        activePath="/game-data"
+        current={activeCharIndex >= 0 ? activeCharIndex + 1 : 1}
+        total={flatCharItems.length}
+        onFirst={() => goToCharIndex(0)}
+        onPrev={() => goToCharIndex((activeCharIndex >= 0 ? activeCharIndex : 0) - 1)}
+        onNext={() => goToCharIndex((activeCharIndex >= 0 ? activeCharIndex : -1) + 1)}
+        onLast={() => goToCharIndex(flatCharItems.length - 1)}
+      />
+    </>
+  )
 }
 
 const NPC_GROUP_ORDER: Record<string, string[]> = {
@@ -731,7 +882,7 @@ function NpcTreeList({
     const open = searching || (depth === 0 ? !collapsed.has(path) : expanded.has(path))
     const addSubfolder = node.children.size > 0 && node.entries.length === 0
     const headerClass = depth === 0
-      ? 'sticky top-0 z-10 bg-[#0c0d0f] px-2 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-neutral-500'
+      ? 'sticky top-0 z-10 bg-[var(--poly-bg,#0c0d0f)] px-2 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-neutral-500'
       : 'px-3 py-1.5 text-[11px] text-neutral-400'
     return (
       <div key={path}>
@@ -753,7 +904,7 @@ function NpcTreeList({
             type="button"
             aria-label={`${addSubfolder ? 'Add subfolder to' : 'Add entry to'} ${label}`}
             onClick={() => onAddToFolder(path, addSubfolder ? 'folder' : 'entry')}
-            className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#343a33] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100"
+            className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100"
           >
             {addSubfolder
               ? <FolderPlus size={14} className="block shrink-0" />
@@ -763,7 +914,7 @@ function NpcTreeList({
         <span className="mr-1 min-w-4 text-right text-[9px] font-normal normal-case tracking-normal text-neutral-600">{countEntries(node)}</span>
         </div>
         {open && (
-          <div className={depth === 0 ? '' : 'ml-2 border-l border-[#24282f]'}>
+          <div className={depth === 0 ? '' : 'ml-2 border-l border-[var(--poly-border,#24282f)]'}>
             {sortNpcGroups(path, [...node.children.keys()]).map((childLabel) => {
               const child = node.children.get(childLabel)!
               return (
@@ -779,7 +930,53 @@ function NpcTreeList({
     )
   }
 
+  const flatNpcItems = useMemo(() => {
+    const items: Array<{ entry: ReferenceCatalogEntry; rootLabel: string; subPaths: string[] }> = []
+    const walk = (node: NpcGroupNode, path: string, rootLabel: string, subPaths: string[]) => {
+      for (const childLabel of sortNpcGroups(path, [...node.children.keys()])) {
+        const child = node.children.get(childLabel)!
+        const nextPath = `${path}/${childLabel}`
+        walk(child, nextPath, rootLabel, [...subPaths, nextPath])
+      }
+      for (const entry of [...node.entries].sort((a, b) => a.name.localeCompare(b.name))) {
+        items.push({ entry, rootLabel, subPaths })
+      }
+    }
+    for (const rootLabel of sortNpcGroups('', [...groups.keys()])) {
+      walk(groups.get(rootLabel)!, rootLabel, rootLabel, [])
+    }
+    return items
+  }, [groups])
+  const activeNpcIndex = useMemo(
+    () => (current ? flatNpcItems.findIndex((item) => item.entry.name === current.name) : -1),
+    [current, flatNpcItems]
+  )
+  const goToNpcIndex = (index: number) => {
+    if (flatNpcItems.length === 0) return
+    const clamped = Math.max(0, Math.min(flatNpcItems.length - 1, index))
+    const target = flatNpcItems[clamped]
+    if (!target) return
+    setCollapsed((previous) => {
+      if (!previous.has(target.rootLabel)) return previous
+      const next = new Set(previous)
+      next.delete(target.rootLabel)
+      return next
+    })
+    if (target.subPaths.length > 0) {
+      setExpanded((previous) => new Set([...previous, ...target.subPaths]))
+    }
+    onSelect(target.entry)
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        listRef.current
+          ?.querySelector<HTMLElement>('[data-game-data-selected="true"]')
+          ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      })
+    })
+  }
+
   return (
+    <>
     <div ref={listRef} className="polyhedron-scroll min-h-0 flex-1 overflow-y-auto">
       {sortNpcGroups('', [...groups.keys()]).map((label) => {
         const node = groups.get(label)!
@@ -787,6 +984,16 @@ function NpcTreeList({
       })}
       {entries.length === 0 && <p className="px-2 py-4 text-xs text-neutral-600">No NPCs found.</p>}
     </div>
+    <FloatingItemPager
+      activePath="/game-data"
+      current={activeNpcIndex >= 0 ? activeNpcIndex + 1 : 1}
+      total={flatNpcItems.length}
+      onFirst={() => goToNpcIndex(0)}
+      onPrev={() => goToNpcIndex((activeNpcIndex >= 0 ? activeNpcIndex : 0) - 1)}
+      onNext={() => goToNpcIndex((activeNpcIndex >= 0 ? activeNpcIndex : -1) + 1)}
+      onLast={() => goToNpcIndex(flatNpcItems.length - 1)}
+    />
+    </>
   )
 }
 
@@ -860,14 +1067,49 @@ function AlchemyTreeList({
     </>
   }
   const renderCategoryEditButton = (name: string) => <AppTooltip label={`Translate ${name}`} focusable={false}>
-    <button type="button" aria-label={`Translate ${name}`} onClick={() => onSelect(categoryLabelEntry(name))} className="game-data-folder-add mr-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-neutral-500 opacity-0 transition hover:bg-[#1c1f24] hover:text-[var(--poly-accent)] group-hover:opacity-100 focus:opacity-100">
+    <button type="button" aria-label={`Translate ${name}`} onClick={() => onSelect(categoryLabelEntry(name))} className="game-data-folder-add mr-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-neutral-500 opacity-0 transition hover:bg-[var(--poly-surface-elevated,#1c1f24)] hover:text-[var(--poly-accent)] group-hover:opacity-100 focus:opacity-100">
       <ArrowRight size={12} className="block shrink-0" />
     </button>
   </AppTooltip>
   const entryIcon = (entry?: ReferenceCatalogEntry, className = 'h-4 w-4') => entry?.icon
     ? <img src={entry.icon} alt="" loading="lazy" className={cn('shrink-0 object-contain', className)} />
     : <FlaskConical aria-hidden="true" className={cn('shrink-0 text-amber-300/70', className)} />
-  return <div ref={listRef} data-game-data-scroll-target="list" className="polyhedron-scroll min-h-0 flex-1 overflow-y-auto">
+  const flatAlchemyItems = useMemo(() => {
+    const items: Array<{ entry: ReferenceCatalogEntry; expandKeys: string[] }> = []
+    const sortedParents = [...groups].sort(([a], [b]) => {
+      const ai = order.indexOf(a); const bi = order.indexOf(b)
+      return (ai < 0 ? order.length : ai) - (bi < 0 ? order.length : bi) || a.localeCompare(b)
+    })
+    for (const [parent, children] of sortedParents) {
+      for (const [child, rows] of [...children].sort(([a], [b]) => a.localeCompare(b))) {
+        const expandKeys = child ? [parent, `${parent}/${child}`] : [parent]
+        for (const entry of rows) {
+          items.push({ entry, expandKeys })
+        }
+      }
+    }
+    return items
+  }, [groups])
+  const activeAlchemyIndex = useMemo(
+    () => (current ? flatAlchemyItems.findIndex((item) => item.entry.name === current.name) : -1),
+    [current, flatAlchemyItems]
+  )
+  const goToAlchemyIndex = (index: number) => {
+    if (flatAlchemyItems.length === 0) return
+    const clamped = Math.max(0, Math.min(flatAlchemyItems.length - 1, index))
+    const target = flatAlchemyItems[clamped]
+    if (!target) return
+    setExpanded((previous) => new Set([...previous, ...target.expandKeys]))
+    onSelect(target.entry)
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        listRef.current
+          ?.querySelector<HTMLElement>('[data-game-data-selected="true"]')
+          ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      })
+    })
+  }
+  return <><div ref={listRef} data-game-data-scroll-target="list" className="polyhedron-scroll min-h-0 flex-1 overflow-y-auto">
     {[...groups].sort(([a], [b]) => {
       const ai = order.indexOf(a); const bi = order.indexOf(b)
       return (ai < 0 ? order.length : ai) - (bi < 0 ? order.length : bi) || a.localeCompare(b)
@@ -884,7 +1126,7 @@ function AlchemyTreeList({
           : undefined
         return <div key={referenceEntryKey(entry)} className={cn(
           'group relative flex min-w-0 items-center gap-1 before:content-[\'\'] before:pointer-events-none before:absolute before:inset-0 before:rounded-md before:transition-colors',
-          selected ? 'before:bg-amber-500/10' : 'hover:before:bg-[#262626]'
+          selected ? 'before:bg-amber-500/10' : 'hover:before:bg-[var(--poly-surface-elevated,#262626)]'
         )} style={{ paddingLeft: depth * 10 }}>
           <button type="button" onClick={() => onSelect(entry)} data-game-data-selected={selected ? 'true' : undefined} data-game-data-entry-key={referenceEntryKey(entry)} data-game-data-group-path={entry.alchemyGroup ?? parent} className={cn('game-data-alchemy-title relative z-[1] min-w-0 flex-1 truncate rounded-md border-0 px-2 py-1.5 text-left text-[11px] transition-colors', selected ? 'text-amber-300' : 'text-neutral-300 hover:text-neutral-100')}>
             <span className="inline-flex min-w-0 items-center gap-1.5">{entryIcon(entry, 'h-4 w-4')}<span className="truncate">{entry.name}</span>{translation && <><span className="shrink-0 text-neutral-500"> · </span><span className="truncate text-[var(--poly-accent)]">{stripGameMarkup(translation)}</span></>}</span>
@@ -894,7 +1136,7 @@ function AlchemyTreeList({
         </div>
       }
       return <section key={parent} className="mb-2">
-        <div className="game-data-folder-row group sticky top-0 z-10 flex items-center rounded bg-[#0c0d0f] px-2 py-1.5">
+        <div className="game-data-folder-row group sticky top-0 z-10 flex items-center rounded bg-[var(--poly-bg,#0c0d0f)] px-2 py-1.5">
           <button type="button" aria-expanded={parentOpen} onClick={() => toggle(parent)} className="game-data-folder-toggle flex min-w-0 flex-1 items-center gap-1.5 text-left text-[9px] font-semibold uppercase tracking-[0.1em] text-neutral-500 hover:text-neutral-300">
             {parentOpen ? <ChevronDown size={11} /> : <ChevronRight size={11} />}{entryIcon(parentIconEntry, 'h-4 w-4')}
             {['Ingredients', 'Extracts', 'Potions', 'Elixirs', 'Grenades', 'Coatings'].includes(parent)
@@ -910,7 +1152,7 @@ function AlchemyTreeList({
         {parentOpen && <div className="space-y-0.5">
           {[...children].sort(([a], [b]) => a.localeCompare(b)).map(([child, rows]) => child
             ? <div key={child}>
-                {hasNested && <div className="group ml-4 flex h-7 w-[calc(100%-1rem)] items-center rounded text-[10px] text-neutral-400 hover:bg-[#1c1f24] hover:text-neutral-200">
+                {hasNested && <div className="group ml-4 flex h-7 w-[calc(100%-1rem)] items-center rounded text-[10px] text-neutral-400 hover:bg-[var(--poly-surface-elevated,#1c1f24)] hover:text-neutral-200">
                   <button type="button" aria-expanded={searching || expanded.has(`${parent}/${child}`)} onClick={() => toggle(`${parent}/${child}`)} className="game-data-folder-toggle flex h-full min-w-0 flex-1 items-center gap-1.5 rounded px-2 text-left">
                     {searching || expanded.has(`${parent}/${child}`) ? <ChevronDown size={11} /> : <ChevronRight size={11} />}{entryIcon(rows[0], 'h-4 w-4')}
                     {parent === 'Extracts'
@@ -923,7 +1165,7 @@ function AlchemyTreeList({
                   </>}
                   <span className="mr-2 text-[9px] text-neutral-600">{rows.length}</span>
                 </div>}
-                {(searching || expanded.has(`${parent}/${child}`)) && <div className="space-y-0.5 border-l border-[#24282f] ml-6 pl-1">{rows.map((entry) => renderEntry(entry))}</div>}
+                {(searching || expanded.has(`${parent}/${child}`)) && <div className="space-y-0.5 border-l border-[var(--poly-border,#24282f)] ml-6 pl-1">{rows.map((entry) => renderEntry(entry))}</div>}
               </div>
             : rows.map((entry) => renderEntry(entry)))}
         </div>}
@@ -931,6 +1173,16 @@ function AlchemyTreeList({
     })}
     {entries.length === 0 && <p className="px-2 py-4 text-xs text-neutral-600">No alchemy entries found.</p>}
   </div>
+  <FloatingItemPager
+    activePath="/game-data"
+    current={activeAlchemyIndex >= 0 ? activeAlchemyIndex + 1 : 1}
+    total={flatAlchemyItems.length}
+    onFirst={() => goToAlchemyIndex(0)}
+    onPrev={() => goToAlchemyIndex((activeAlchemyIndex >= 0 ? activeAlchemyIndex : 0) - 1)}
+    onNext={() => goToAlchemyIndex((activeAlchemyIndex >= 0 ? activeAlchemyIndex : -1) + 1)}
+    onLast={() => goToAlchemyIndex(flatAlchemyItems.length - 1)}
+  />
+  </>
 }
 
 function ItemTreeList({
@@ -1152,7 +1404,7 @@ function ItemTreeList({
       data-game-data-group-path={groupPath}
       className={cn(
         'game-data-list-entry game-data-item-entry ml-5 flex min-h-8 w-[calc(100%-1.25rem)] items-center rounded pl-2 pr-0 text-left text-[11px] transition-colors',
-        current?.name === entry.name ? 'bg-amber-500/10' : 'hover:bg-[#262626]'
+        current?.name === entry.name ? 'bg-amber-500/10' : 'hover:bg-[var(--poly-surface-elevated,#262626)]'
       )}
     >
       <span className={cn('min-w-0 flex-1 truncate', rarityColor(entry.rarity))} style={entry.rarity?.toLowerCase() === 'story item' ? { color: '#fb923c' } : undefined}>
@@ -1176,18 +1428,80 @@ function ItemTreeList({
           <span className="text-[9px] text-neutral-600">{countFolderEntries(node)}</span>
         </button>
         <AppTooltip label={addSubfolder ? 'Add subfolder' : 'Add entry'} focusable={false}>
-          <button type="button" aria-label={`${addSubfolder ? 'Add subfolder to' : 'Add entry to'} ${label}`} onClick={() => onAddToFolder(path, addSubfolder ? 'folder' : 'entry')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#343a33] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
+          <button type="button" aria-label={`${addSubfolder ? 'Add subfolder to' : 'Add entry to'} ${label}`} onClick={() => onAddToFolder(path, addSubfolder ? 'folder' : 'entry')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
             {addSubfolder ? <FolderPlus size={13} /> : <CirclePlus size={13} />}
           </button>
         </AppTooltip>
       </div>
-      {open && <div className="ml-2 border-l border-[#24282f]">
+      {open && <div className="ml-2 border-l border-[var(--poly-border,#24282f)]">
         {[...node.children].sort(([a], [b]) => a.localeCompare(b)).map(([childLabel, child]) => renderCustomFolder(childLabel, child, `${path} / ${childLabel}`, depth + 1))}
         {node.entries.map((entry) => renderItemEntry(entry, `${path}/${entry.name}`, path))}
       </div>}
     </div>
   }
+  const flatItemEntries = useMemo(() => {
+    const list: Array<{ entry: ReferenceCatalogEntry; section: string; expandTypeKeys: string[] }> = []
+    const walkCustom = (section: string, node: ItemFolderNode, path: string, keys: string[]) => {
+      for (const [childLabel, child] of [...node.children].sort(([a], [b]) => a.localeCompare(b))) {
+        const nextPath = `${path} / ${childLabel}`
+        const nextKey = `custom:${nextPath.replaceAll(' / ', '/')}`
+        walkCustom(section, child, nextPath, [...keys, nextKey])
+      }
+      for (const entry of node.entries) {
+        list.push({ entry, section, expandTypeKeys: keys })
+      }
+    }
+    for (const [section, types] of groups) {
+      for (const [type, typeGroup] of types) {
+        const typeKey = `${section}/${type}`
+        if (typeGroup.subtypes.size === 0) {
+          for (const entry of typeGroup.items) {
+            list.push({ entry, section, expandTypeKeys: [typeKey] })
+          }
+        } else {
+          for (const [subtype, items] of typeGroup.subtypes) {
+            const subtypeKey = `${typeKey}/${subtype}`
+            for (const entry of items) {
+              list.push({ entry, section, expandTypeKeys: [typeKey, subtypeKey] })
+            }
+          }
+        }
+      }
+      const sectionCustom = customGroups.get(section)
+      if (sectionCustom) {
+        for (const [label, node] of [...sectionCustom].sort(([a], [b]) => a.localeCompare(b))) {
+          const path = `${section} / ${label}`
+          const key = `custom:${path.replaceAll(' / ', '/')}`
+          walkCustom(section, node, path, [key])
+        }
+      }
+    }
+    return list
+  }, [customGroups, groups])
+  const activeItemIndex = useMemo(
+    () => (current ? flatItemEntries.findIndex((item) => item.entry.name === current.name) : -1),
+    [current, flatItemEntries]
+  )
+  const goToItemIndex = (index: number) => {
+    if (flatItemEntries.length === 0) return
+    const clamped = Math.max(0, Math.min(flatItemEntries.length - 1, index))
+    const target = flatItemEntries[clamped]
+    if (!target) return
+    setExpandedSections((previous) => new Set([...previous, target.section]))
+    if (target.expandTypeKeys.length > 0) {
+      setExpandedTypes((previous) => new Set([...previous, ...target.expandTypeKeys]))
+    }
+    onSelect(target.entry)
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        listRef.current
+          ?.querySelector<HTMLElement>('[data-game-data-selected="true"]')
+          ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      })
+    })
+  }
   return (
+    <>
     <div ref={listRef} className="polyhedron-scroll min-h-0 flex-1 overflow-y-auto">
       {[...groups].map(([section, types]) => {
         const sectionOpen = searching || expandedSections.has(section)
@@ -1197,7 +1511,7 @@ function ItemTreeList({
         ) + [...(customGroups.get(section)?.values() ?? [])].reduce((total, node) => total + countFolderEntries(node), 0)
         return (
           <section key={section} className="mb-1">
-            <div className="game-data-folder-row group sticky top-0 z-10 flex items-center gap-1.5 rounded bg-[#0c0d0f] px-2 py-2">
+            <div className="game-data-folder-row group sticky top-0 z-10 flex items-center gap-1.5 rounded bg-[var(--poly-bg,#0c0d0f)] px-2 py-2">
               <button
                 type="button"
                 aria-expanded={sectionOpen}
@@ -1208,7 +1522,7 @@ function ItemTreeList({
                 <span className="flex-1">{section}</span>
               </button>
               <AppTooltip label="Add subfolder" focusable={false}>
-                <button type="button" aria-label={`Add subfolder to ${section}`} onClick={() => onAddToFolder(section, 'folder')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#343a33] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
+                <button type="button" aria-label={`Add subfolder to ${section}`} onClick={() => onAddToFolder(section, 'folder')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
                   <FolderPlus size={13} />
                 </button>
               </AppTooltip>
@@ -1232,7 +1546,7 @@ function ItemTreeList({
                       <span className="flex-1">{type}</span>
                     </button>
                     <AppTooltip label="Add entry" focusable={false}>
-                      <button type="button" aria-label={`Add entry to ${type}`} onClick={() => onAddToFolder(`${section} / ${type}`, 'entry')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#343a33] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
+                      <button type="button" aria-label={`Add entry to ${type}`} onClick={() => onAddToFolder(`${section} / ${type}`, 'entry')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
                         <CirclePlus size={14} className="block shrink-0" />
                       </button>
                     </AppTooltip>
@@ -1255,7 +1569,7 @@ function ItemTreeList({
                             <span className="flex-1">{subtype}</span>
                           </button>
                           <AppTooltip label="Add entry" focusable={false}>
-                            <button type="button" aria-label={`Add entry to ${subtype}`} onClick={() => onAddToFolder(`${section} / ${type} / ${subtype}`, 'entry')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#343a33] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
+                            <button type="button" aria-label={`Add entry to ${subtype}`} onClick={() => onAddToFolder(`${section} / ${type} / ${subtype}`, 'entry')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
                               <CirclePlus size={14} className="block shrink-0" />
                             </button>
                           </AppTooltip>
@@ -1275,6 +1589,16 @@ function ItemTreeList({
       })}
       {entries.length === 0 && <p className="px-2 py-4 text-xs text-neutral-600">No items found.</p>}
     </div>
+    <FloatingItemPager
+      activePath="/game-data"
+      current={activeItemIndex >= 0 ? activeItemIndex + 1 : 1}
+      total={flatItemEntries.length}
+      onFirst={() => goToItemIndex(0)}
+      onPrev={() => goToItemIndex((activeItemIndex >= 0 ? activeItemIndex : 0) - 1)}
+      onNext={() => goToItemIndex((activeItemIndex >= 0 ? activeItemIndex : -1) + 1)}
+      onLast={() => goToItemIndex(flatItemEntries.length - 1)}
+    />
+    </>
   )
 }
 function normalize(value: string): string {
@@ -2236,7 +2560,6 @@ function GameDataList({
 }
 export function ReferencePage(): React.JSX.Element {
   const session = useTranslationSession()
-  const [searchParams] = useSearchParams()
   const [userOverrides, setUserOverrides] = useState(loadGameDataOverrides)
   const sourceEntries = useSessionStructure(session.entries)
   const sourceNameByUid = useMemo(
@@ -2400,22 +2723,6 @@ export function ReferencePage(): React.JSX.Element {
   useEffect(() => {
     saveGameDataOverrides(userOverrides)
   }, [userOverrides])
-  useEffect(() => {
-    if (session.phase !== 'loaded') return
-    const spellName = searchParams.get('spell')?.trim()
-    if (!spellName) return
-    const spellCatalog = getReferenceCatalog('Spell')
-    const normalizedSpellName = normalize(spellName)
-    const spell =
-      spellCatalog.find((entry) => normalize(entry.name) === normalizedSpellName) ??
-      spellCatalog.find((entry) => normalize(entry.name).includes(normalizedSpellName))
-    if (spell) {
-      setCategory('Spell')
-      setSelected(spell)
-      setSelectedByCategory((previous) => ({ ...previous, Spell: spell.name }))
-      setQuery('')
-    }
-  }, [searchParams, session.phase])
   const categoryCounts = useMemo(() => {
     const counts = new Map<ReferenceCategory, number>()
     for (const entry of catalogEntries) {
@@ -2520,17 +2827,10 @@ export function ReferencePage(): React.JSX.Element {
     if (!untranslatedOnly) return matched
     return matched.filter((entry) => entryHasUntranslated.get(referenceEntryKey(entry)))
   }, [allEntries, entryHasUntranslated, matchCase, query, searchableEntries, untranslatedOnly, wholeWord])
-  const requestedSpell = searchParams.get('spell')?.trim()
-  const requestedEntry = requestedSpell
-    ? (getReferenceCatalog('Spell').find(
-        (entry) => normalize(entry.name) === normalize(requestedSpell)
-      ) ?? null)
-    : null
   const current =
-    requestedEntry ??
-    (selected && (!category || selected.category === category || (category === 'Item' && selected.itemGroups?.length))
+    selected && (!category || selected.category === category || (category === 'Item' && selected.itemGroups?.length))
       ? selected
-      : (filtered[0] ?? null))
+      : (filtered[0] ?? null)
   const linkedTitleUnsorted = current
     ? (referenceTitleRows(current, rowsBySource))
     : []
@@ -3268,7 +3568,7 @@ export function ReferencePage(): React.JSX.Element {
                     )}
                   </div>
                   {!activeQuestObjective && (current.category === 'Character Creation' && showCharacterCreationUncompletedOnly && linkedTitle.length === 0
-                    ? <div className="rounded border border-[#252a31] bg-[#0c0d0f] px-3 py-4 text-xs text-neutral-500">No uncompleted title translations found for this entry.</div>
+                    ? <div className="rounded border border-[#252a31] bg-[var(--poly-bg,#0c0d0f)] px-3 py-4 text-xs text-neutral-500">No uncompleted title translations found for this entry.</div>
                     : <TranslationField
                     label={current.category === 'NPC' ? 'Source' : 'Title EN'}
                     source={referenceTitleSource(current)}

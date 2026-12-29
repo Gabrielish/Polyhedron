@@ -100,14 +100,15 @@ export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {
   }, [configLoading, slots, selectedId, activePromptSlotId, defaultSlot])
 
   const current = slots.find((s) => s.id === selectedId) ?? null
+  const isReady = selectedId !== null && current !== null
   const isLocked = current?.isDefault ?? false
-  const missing = missingPromptVars(draft)
-  const unknown = unknownPromptVars(draft)
-  const reserved = reservedPromptHeadings(draft)
-  // Live validation: the alert, the editor's red border and the disabled save button all
-  // react to every keystroke instead of waiting for a save attempt.
+  const missing = isReady ? missingPromptVars(draft) : []
+  const unknown = isReady ? unknownPromptVars(draft) : []
+  const reserved = isReady ? reservedPromptHeadings(draft) : []
+  // Live validation: only validate once the active slot has loaded so switching tabs
+  // never flashes an empty-draft red error border.
   const varsInvalid = missing.length > 0 || unknown.length > 0 || reserved.length > 0
-  const showVarsError = !isLocked && varsInvalid
+  const showVarsError = isReady && !isLocked && varsInvalid
 
   const selectSlot = (id: number, prompt: string): void => {
     setSelectedId(id)
@@ -260,9 +261,11 @@ export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {
               <span
                 className={`text-[11.5px] ${showVarsError ? 'text-red-400' : 'text-[#7c7d85]'}`}
               >
-                {showVarsError
-                  ? 'Invalid placeholders'
-                  : `${validVarCount}/${REQUIRED_PROMPT_VARS.length} variables valid`}
+                {!isReady
+                  ? ''
+                  : showVarsError
+                    ? 'Invalid placeholders'
+                    : `${validVarCount}/${REQUIRED_PROMPT_VARS.length} variables valid`}
               </span>
             </div>
 

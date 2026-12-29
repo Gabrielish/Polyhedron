@@ -116,7 +116,7 @@ export function TranslateIdleScreen({ session }: TranslateIdleScreenProps): Reac
   return (
     <div className="flex h-full min-h-0 flex-1 items-center justify-center bg-[var(--poly-bg,#0c0c0f)] p-6">
       <div className="flex w-full max-w-md flex-col items-center text-center">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--poly-border,#23232b)] bg-[var(--poly-surface,#121216)] text-[#8b8d98]">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--poly-border,#23232b)] bg-[var(--poly-surface,#121216)] text-[#bcbdc5]">
           <svg
             aria-hidden="true"
             className="h-5 w-5"

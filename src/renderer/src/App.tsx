@@ -9,14 +9,12 @@ import { ConsistencyPage } from './pages/ConsistencyPage'
 import { EntryEditPage } from './pages/EntryEditPage'
 import { ReferencePage } from './pages/ReferencePage'
 import { TranslatePage } from './pages/TranslatePage'
-import { UpdateNotifier } from './components/layout/UpdateNotifier'
 import { SpellsPage } from './pages/SpellsPage'
 
 function App(): React.JSX.Element {
   return (
     <HashRouter>
       <Toaster position="bottom-right" theme="dark" />
-      <UpdateNotifier />
       <Routes>
         <Route
           element={

@@ -5,7 +5,7 @@ import { config } from '../database/schema'
 import { isSecretConfigKey, STORED_SECRET_MARKER } from '../../shared/secret-config'
 import { encryptSecret } from '../services/secret-storage.service'
 
-const GEMINI_MODEL_DEFAULT = 'gemini-3.6-flash'
+const GEMINI_MODEL_DEFAULT = 'gemini-3.8-flash'
 
 function migrateGeminiModel(value: string | null | undefined): string | null | undefined {
   return value && /^models\/?gemini-2\./i.test(value) ? GEMINI_MODEL_DEFAULT : value

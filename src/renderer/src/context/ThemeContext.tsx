@@ -2,7 +2,9 @@ import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useStat
 import { ACCENT_FAVORITES_STORAGE_KEY, parseAccentFavorites } from '@/utils/accentFavorites'
 
 export type ThemeId = 'liquid-glass'
-export type AppIconStyle = 'accent-background' | 'accent-dragon'
+export type ColorMode = 'system' | 'light' | 'dark'
+export type ResolvedColorMode = 'light' | 'dark'
+export type AppIconStyle = 'monochrome' | 'accent-background' | 'accent-dragon'
 export type UiFontId = 'inter' | 'google-sans'
 export type SourceFontId = 'cascadia-code' | 'system-mono' | 'google-sans' | 'inter'
 export type ContrastMode = 'default' | 'strong'
@@ -31,6 +33,14 @@ export const DARK_THEME_PRESETS: DarkThemePreset[] = [
   { id: 'tokyo-night', label: 'Tokyo Night', background: '#1A1B26', foreground: '#C0CAF5', accent: '#7AA2F7', buttonForeground: 'black' },
   { id: 'solarized-dark', label: 'Solarized Dark', background: '#002B36', foreground: '#93A1A1', accent: '#268BD2', buttonForeground: 'white' },
   { id: 'vesper', label: 'Vesper', background: '#101010', foreground: '#FFFFFF', accent: '#FFC799', buttonForeground: 'black' }
+]
+
+export const LIGHT_THEME_PRESETS: DarkThemePreset[] = [
+  { id: 'default-light', label: 'Default Light', background: '#FFFFFF', foreground: '#111318', accent: '#2F71E3', buttonForeground: 'white' },
+  { id: 'soft-paper', label: 'Soft Paper', background: '#FAFAFB', foreground: '#16181D', accent: '#2563EB', buttonForeground: 'white' },
+  { id: 'catppuccin-latte', label: 'Catppuccin Latte', background: '#EFF1F5', foreground: '#4C4F69', accent: '#8839EF', buttonForeground: 'white' },
+  { id: 'nord-light', label: 'Nord Light', background: '#ECEFF4', foreground: '#2E3440', accent: '#5E81AC', buttonForeground: 'white' },
+  { id: 'solarized-light', label: 'Solarized Light', background: '#FDF6E3', foreground: '#586E75', accent: '#268BD2', buttonForeground: 'white' }
 ]
 
 export const UI_FONT_OPTIONS: Array<{ id: UiFontId; label: string; stack: string }> = [
@@ -76,7 +86,7 @@ export const THEMES: Array<{ id: ThemeId; name: string; description: string; swa
     {
       id: 'liquid-glass',
       name: 'Dark',
-      description: 'Dark interface with a custom accent.',
+      description: 'Adaptive light & dark interface with a custom accent.',
       swatches: ['#8c52ff', '#0a0d12']
     }
   ]
@@ -84,6 +94,9 @@ export const THEMES: Array<{ id: ThemeId; name: string; description: string; swa
 interface ThemeContextValue {
   theme: ThemeId
   setTheme: (theme: ThemeId) => void
+  colorMode: ColorMode
+  setColorMode: (mode: ColorMode) => void
+  resolvedColorMode: ResolvedColorMode
   accent: string
   setAccent: (accent: string) => void
   accentFavorites: Array<string | null>
@@ -96,9 +109,14 @@ interface ThemeContextValue {
   setThemeBackground: (hex: string) => void
   themeForeground: string
   setThemeForeground: (hex: string) => void
+  lightThemeBackground: string
+  setLightThemeBackground: (hex: string) => void
+  lightThemeForeground: string
+  setLightThemeForeground: (hex: string) => void
   larianTagColor: string
   setLarianTagColor: (hex: string) => void
   applyDarkPreset: (preset: DarkThemePreset) => void
+  applyLightPreset: (preset: DarkThemePreset) => void
   contrast: ContrastMode
   setContrast: (mode: ContrastMode) => void
   seasonalTouches: boolean
@@ -123,11 +141,14 @@ export type TranslateLayoutMode = 'side' | 'stacked'
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 const STORAGE_KEY = 'polyhedron-theme'
+const COLOR_MODE_STORAGE_KEY = 'polyhedron-color-mode'
 const ACCENT_STORAGE_KEY = 'polyhedron-accent'
 const ACCENT_FOREGROUND_STORAGE_KEY = 'polyhedron-accent-foreground'
 const APP_ICON_STYLE_STORAGE_KEY = 'polyhedron-app-icon-style'
 const THEME_BG_STORAGE_KEY = 'polyhedron-theme-bg'
 const THEME_FG_STORAGE_KEY = 'polyhedron-theme-fg'
+const LIGHT_THEME_BG_STORAGE_KEY = 'polyhedron-light-theme-bg'
+const LIGHT_THEME_FG_STORAGE_KEY = 'polyhedron-light-theme-fg'
 const LARIAN_TAG_COLOR_STORAGE_KEY = 'polyhedron-larian-tag-color'
 const CONTRAST_STORAGE_KEY = 'polyhedron-contrast'
 const SEASONAL_STORAGE_KEY = 'polyhedron-seasonal-touches'
@@ -144,6 +165,8 @@ export const DEFAULT_ACCENT = '#8C52FF'
 export const RED_ACCENT = '#ED1C24'
 export const DEFAULT_THEME_BG = '#050505'
 export const DEFAULT_THEME_FG = '#F1F1F1'
+export const DEFAULT_LIGHT_THEME_BG = '#FFFFFF'
+export const DEFAULT_LIGHT_THEME_FG = '#111318'
 export const DEFAULT_LARIAN_TAG_COLOR = '#A855F7'
 
 function normalizeHex(value: string, fallback: string): string {
@@ -176,6 +199,23 @@ function readTheme(): ThemeId {
   return 'liquid-glass'
 }
 
+function readColorMode(): ColorMode {
+  const raw = window.localStorage.getItem(COLOR_MODE_STORAGE_KEY)
+  return raw === 'system' || raw === 'light' || raw === 'dark' ? raw : 'dark'
+}
+
+function getSystemColorMode(): ResolvedColorMode {
+  return typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light'
+}
+
+function resolveColorMode(mode: ColorMode, systemMode: ResolvedColorMode): ResolvedColorMode {
+  return mode === 'system' ? systemMode : mode
+}
+
 function readStorageValue(key: string, legacyKey: string): string | null {
   return window.localStorage.getItem(key) ?? window.localStorage.getItem(legacyKey)
 }
@@ -200,6 +240,20 @@ function readThemeBackground(): string {
 
 function readThemeForeground(): string {
   return normalizeHex(window.localStorage.getItem(THEME_FG_STORAGE_KEY) || '', DEFAULT_THEME_FG)
+}
+
+function readLightThemeBackground(): string {
+  return normalizeHex(
+    window.localStorage.getItem(LIGHT_THEME_BG_STORAGE_KEY) || '',
+    DEFAULT_LIGHT_THEME_BG
+  )
+}
+
+function readLightThemeForeground(): string {
+  return normalizeHex(
+    window.localStorage.getItem(LIGHT_THEME_FG_STORAGE_KEY) || '',
+    DEFAULT_LIGHT_THEME_FG
+  )
 }
 
 function readLarianTagColor(): string {
@@ -245,6 +299,9 @@ export function applyTypography(font: UiFontId, sourceFont: SourceFontId, fontSi
 export function applyDisplayPreferences(
   themeBackground: string,
   themeForeground: string,
+  lightThemeBackground: string,
+  lightThemeForeground: string,
+  resolvedColorMode: ResolvedColorMode,
   larianTagColor: string,
   contrast: ContrastMode,
   seasonalTouches: boolean,
@@ -252,23 +309,54 @@ export function applyDisplayPreferences(
   compactRows: boolean,
   reducedMotion: boolean
 ): void {
-  const bg = normalizeHex(themeBackground, DEFAULT_THEME_BG)
-  const fg = normalizeHex(themeForeground, DEFAULT_THEME_FG)
+  const darkBg = normalizeHex(themeBackground, DEFAULT_THEME_BG)
+  const darkFg = normalizeHex(themeForeground, DEFAULT_THEME_FG)
+  const lightBg = normalizeHex(lightThemeBackground, DEFAULT_LIGHT_THEME_BG)
+  const lightFg = normalizeHex(lightThemeForeground, DEFAULT_LIGHT_THEME_FG)
   const tagColor = normalizeHex(larianTagColor, DEFAULT_LARIAN_TAG_COLOR)
   const strong = contrast === 'strong'
   const root = document.documentElement
 
-  root.style.setProperty('--poly-bg', bg)
-  root.style.setProperty('--poly-fg', fg)
-  root.style.setProperty('--poly-larian-tag-color', tagColor)
-  root.style.setProperty('--poly-larian-tag-bg', `rgb(${hexToRgb(tagColor)} / ${strong ? '22%' : '16%'})`)
-  root.style.setProperty('--poly-larian-tag-fg', mixHex(tagColor, '#ffffff', 0.42))
-  root.style.setProperty('--poly-surface-deep', mixHex(bg, '#ffffff', strong ? 0.04 : 0.025))
-  root.style.setProperty('--poly-surface', mixHex(bg, '#ffffff', strong ? 0.075 : 0.055))
-  root.style.setProperty('--poly-surface-sidebar', mixHex(bg, '#ffffff', strong ? 0.06 : 0.04))
-  root.style.setProperty('--poly-surface-elevated', mixHex(bg, '#ffffff', strong ? 0.12 : 0.09))
-  root.style.setProperty('--poly-border', mixHex(bg, '#ffffff', strong ? 0.22 : 0.11))
-  root.style.setProperty('--poly-border-strong', mixHex(bg, '#ffffff', strong ? 0.29 : 0.15))
+  root.dataset.colorMode = resolvedColorMode
+  root.style.colorScheme = resolvedColorMode
+
+  if (resolvedColorMode === 'light') {
+    root.style.setProperty('--poly-bg', lightBg)
+    root.style.setProperty('--poly-fg', lightFg)
+    root.style.setProperty('--poly-fg-soft', mixHex(lightFg, lightBg, 0.22))
+    root.style.setProperty('--poly-muted', mixHex(lightFg, lightBg, 0.42))
+    root.style.setProperty('--poly-larian-tag-color', tagColor)
+    root.style.setProperty(
+      '--poly-larian-tag-bg',
+      `rgb(${hexToRgb(tagColor)} / ${strong ? '16%' : '11%'})`
+    )
+    root.style.setProperty('--poly-larian-tag-fg', mixHex(tagColor, '#000000', 0.28))
+    root.style.setProperty('--poly-surface-deep', mixHex(lightBg, '#0f172a', strong ? 0.04 : 0.025))
+    root.style.setProperty('--poly-surface', mixHex(lightBg, '#0f172a', strong ? 0.065 : 0.045))
+    root.style.setProperty('--poly-surface-sidebar', mixHex(lightBg, '#0f172a', strong ? 0.048 : 0.03))
+    root.style.setProperty('--poly-surface-hover', mixHex(lightBg, '#0f172a', strong ? 0.09 : 0.06))
+    root.style.setProperty('--poly-surface-elevated', mixHex(lightBg, '#0f172a', strong ? 0.115 : 0.08))
+    root.style.setProperty('--poly-border', mixHex(lightBg, '#0f172a', strong ? 0.19 : 0.105))
+    root.style.setProperty('--poly-border-strong', mixHex(lightBg, '#0f172a', strong ? 0.28 : 0.165))
+  } else {
+    root.style.setProperty('--poly-bg', darkBg)
+    root.style.setProperty('--poly-fg', darkFg)
+    root.style.setProperty('--poly-fg-soft', mixHex(darkFg, darkBg, 0.18))
+    root.style.setProperty('--poly-muted', '#8f919c')
+    root.style.setProperty('--poly-larian-tag-color', tagColor)
+    root.style.setProperty(
+      '--poly-larian-tag-bg',
+      `rgb(${hexToRgb(tagColor)} / ${strong ? '22%' : '16%'})`
+    )
+    root.style.setProperty('--poly-larian-tag-fg', mixHex(tagColor, '#ffffff', 0.42))
+    root.style.setProperty('--poly-surface-deep', mixHex(darkBg, '#ffffff', strong ? 0.04 : 0.025))
+    root.style.setProperty('--poly-surface', mixHex(darkBg, '#ffffff', strong ? 0.075 : 0.055))
+    root.style.setProperty('--poly-surface-sidebar', mixHex(darkBg, '#ffffff', strong ? 0.06 : 0.04))
+    root.style.setProperty('--poly-surface-hover', mixHex(darkBg, '#ffffff', strong ? 0.1 : 0.075))
+    root.style.setProperty('--poly-surface-elevated', mixHex(darkBg, '#ffffff', strong ? 0.12 : 0.09))
+    root.style.setProperty('--poly-border', mixHex(darkBg, '#ffffff', strong ? 0.22 : 0.11))
+    root.style.setProperty('--poly-border-strong', mixHex(darkBg, '#ffffff', strong ? 0.29 : 0.15))
+  }
 
   root.dataset.contrast = contrast
   root.dataset.seasonal = seasonalTouches ? 'true' : 'false'
@@ -276,8 +364,10 @@ export function applyDisplayPreferences(
   root.dataset.compactRows = compactRows ? 'true' : 'false'
   root.dataset.reducedMotion = reducedMotion ? 'true' : 'false'
 
-  window.localStorage.setItem(THEME_BG_STORAGE_KEY, bg)
-  window.localStorage.setItem(THEME_FG_STORAGE_KEY, fg)
+  window.localStorage.setItem(THEME_BG_STORAGE_KEY, darkBg)
+  window.localStorage.setItem(THEME_FG_STORAGE_KEY, darkFg)
+  window.localStorage.setItem(LIGHT_THEME_BG_STORAGE_KEY, lightBg)
+  window.localStorage.setItem(LIGHT_THEME_FG_STORAGE_KEY, lightFg)
   window.localStorage.setItem(LARIAN_TAG_COLOR_STORAGE_KEY, tagColor)
   window.localStorage.setItem(CONTRAST_STORAGE_KEY, contrast)
   window.localStorage.setItem(SEASONAL_STORAGE_KEY, String(seasonalTouches))
@@ -286,7 +376,12 @@ export function applyDisplayPreferences(
   window.localStorage.setItem(REDUCED_MOTION_STORAGE_KEY, String(reducedMotion))
 }
 
-export function applyTheme(theme: ThemeId, accent: string, accentForeground: 'white' | 'black'): void {
+export function applyTheme(
+  theme: ThemeId,
+  accent: string,
+  accentForeground: 'white' | 'black',
+  resolvedColorMode: ResolvedColorMode = 'dark'
+): void {
   document.documentElement.dataset.theme = theme
   window.localStorage.setItem(STORAGE_KEY, theme)
   document.documentElement.style.setProperty('--poly-accent', accent)
@@ -295,13 +390,23 @@ export function applyTheme(theme: ThemeId, accent: string, accentForeground: 'wh
     accentForeground === 'black' ? '#101010' : '#ffffff'
   )
   document.documentElement.style.setProperty('--poly-accent-rgb', hexToRgb(accent))
-  document.documentElement.style.setProperty('--color-amber-300', mixHex(accent, '#ffffff', 0.55))
-  document.documentElement.style.setProperty('--color-amber-400', mixHex(accent, '#ffffff', 0.3))
-  document.documentElement.style.setProperty('--color-amber-500', accent)
-  document.documentElement.style.setProperty('--color-amber-600', mixHex(accent, '#000000', 0.18))
-  document.documentElement.style.setProperty('--color-amber-700', mixHex(accent, '#000000', 0.38))
-  document.documentElement.style.setProperty('--color-amber-800', mixHex(accent, '#000000', 0.55))
-  document.documentElement.style.setProperty('--color-amber-900', mixHex(accent, '#000000', 0.68))
+  if (resolvedColorMode === 'light') {
+    document.documentElement.style.setProperty('--color-amber-300', mixHex(accent, '#000000', 0.16))
+    document.documentElement.style.setProperty('--color-amber-400', mixHex(accent, '#000000', 0.08))
+    document.documentElement.style.setProperty('--color-amber-500', accent)
+    document.documentElement.style.setProperty('--color-amber-600', mixHex(accent, '#000000', 0.22))
+    document.documentElement.style.setProperty('--color-amber-700', mixHex(accent, '#000000', 0.36))
+    document.documentElement.style.setProperty('--color-amber-800', mixHex(accent, '#000000', 0.5))
+    document.documentElement.style.setProperty('--color-amber-900', mixHex(accent, '#000000', 0.64))
+  } else {
+    document.documentElement.style.setProperty('--color-amber-300', mixHex(accent, '#ffffff', 0.55))
+    document.documentElement.style.setProperty('--color-amber-400', mixHex(accent, '#ffffff', 0.3))
+    document.documentElement.style.setProperty('--color-amber-500', accent)
+    document.documentElement.style.setProperty('--color-amber-600', mixHex(accent, '#000000', 0.18))
+    document.documentElement.style.setProperty('--color-amber-700', mixHex(accent, '#000000', 0.38))
+    document.documentElement.style.setProperty('--color-amber-800', mixHex(accent, '#000000', 0.55))
+    document.documentElement.style.setProperty('--color-amber-900', mixHex(accent, '#000000', 0.68))
+  }
   window.localStorage.setItem(ACCENT_STORAGE_KEY, accent)
   window.localStorage.setItem(ACCENT_FOREGROUND_STORAGE_KEY, accentForeground)
 }
@@ -311,8 +416,13 @@ export function applyTheme(theme: ThemeId, accent: string, accentForeground: 'wh
 export async function initializeTheme(): Promise<void> {
   try {
     const config = await window.api.config.getAll()
-    window.localStorage.setItem(APP_ICON_STYLE_STORAGE_KEY,
-      config.theme_app_icon_style === 'accent-dragon' ? 'accent-dragon' : 'accent-background')
+    const rawStyle = config.theme_app_icon_style
+    window.localStorage.setItem(
+      APP_ICON_STYLE_STORAGE_KEY,
+      rawStyle === 'accent-dragon' || rawStyle === 'accent-background' || rawStyle === 'monochrome'
+        ? rawStyle
+        : 'monochrome'
+    )
     if (config.theme_accent) {
       window.localStorage.setItem(ACCENT_STORAGE_KEY, normalizeAccent(config.theme_accent))
     }
@@ -328,17 +438,22 @@ export async function initializeTheme(): Promise<void> {
   } catch {
     // Keep the cached appearance when the config service is unavailable.
   }
+  const resolved = resolveColorMode(readColorMode(), getSystemColorMode())
   applyTheme(
     readTheme(),
     normalizeAccent(readStorageValue(ACCENT_STORAGE_KEY, LEGACY_ACCENT_STORAGE_KEY) || DEFAULT_ACCENT),
     readStorageValue(ACCENT_FOREGROUND_STORAGE_KEY, LEGACY_ACCENT_FOREGROUND_STORAGE_KEY) === 'black'
       ? 'black'
-      : 'white'
+      : 'white',
+    resolved
   )
   applyTypography(readUiFont(), readSourceFont(), readUiFontSize())
   applyDisplayPreferences(
     readThemeBackground(),
     readThemeForeground(),
+    readLightThemeBackground(),
+    readLightThemeForeground(),
+    resolved,
     readLarianTagColor(),
     readContrast(),
     readSeasonalTouches(),
@@ -349,10 +464,16 @@ export async function initializeTheme(): Promise<void> {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
-  const [appIconStyle, setAppIconStyleState] = useState<AppIconStyle>(() =>
-    window.localStorage.getItem(APP_ICON_STYLE_STORAGE_KEY) === 'accent-dragon'
-      ? 'accent-dragon' : 'accent-background'
-  )
+  const [appIconStyle, setAppIconStyleState] = useState<AppIconStyle>(() => {
+    const raw = window.localStorage.getItem(APP_ICON_STYLE_STORAGE_KEY)
+    return raw === 'accent-dragon' || raw === 'accent-background' || raw === 'monochrome'
+      ? raw
+      : 'monochrome'
+  })
+  const [colorMode, setColorModeState] = useState<ColorMode>(readColorMode)
+  const [systemColorMode, setSystemColorMode] = useState<ResolvedColorMode>(getSystemColorMode)
+  const resolvedColorMode = resolveColorMode(colorMode, systemColorMode)
+
   const [uiFont, setUiFontState] = useState<UiFontId>(readUiFont)
   const [sourceFont, setSourceFontState] = useState<SourceFontId>(readSourceFont)
   const [uiFontSize, setUiFontSizeState] = useState<number>(readUiFontSize)
@@ -361,6 +482,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }): Reac
   )
   const [themeBackground, setThemeBackgroundState] = useState<string>(readThemeBackground)
   const [themeForeground, setThemeForegroundState] = useState<string>(readThemeForeground)
+  const [lightThemeBackground, setLightThemeBackgroundState] = useState<string>(readLightThemeBackground)
+  const [lightThemeForeground, setLightThemeForegroundState] = useState<string>(readLightThemeForeground)
   const [larianTagColor, setLarianTagColorState] = useState<string>(readLarianTagColor)
   const [contrast, setContrastState] = useState<ContrastMode>(readContrast)
   const [seasonalTouches, setSeasonalTouchesState] = useState<boolean>(readSeasonalTouches)
@@ -374,21 +497,35 @@ export function ThemeProvider({ children }: { children: React.ReactNode }): Reac
     )
   )
   const [accentForeground, setAccentForegroundState] = useState<'white' | 'black'>(() =>
-    readStorageValue(ACCENT_FOREGROUND_STORAGE_KEY, LEGACY_ACCENT_FOREGROUND_STORAGE_KEY) ===
-    'black'
+    readStorageValue(ACCENT_FOREGROUND_STORAGE_KEY, LEGACY_ACCENT_FOREGROUND_STORAGE_KEY) === 'black'
       ? 'black'
       : 'white'
   )
   const [accentFavorites, setAccentFavoritesState] = useState(() =>
     parseAccentFavorites(window.localStorage.getItem(ACCENT_FAVORITES_STORAGE_KEY))
   )
+
+  useEffect(() => {
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)')
+    if (!media) return
+    const onChange = (event: MediaQueryListEvent) => {
+      setSystemColorMode(event.matches ? 'dark' : 'light')
+    }
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [])
+
+  useEffect(() => {
+    window.localStorage.setItem(COLOR_MODE_STORAGE_KEY, colorMode)
+  }, [colorMode])
+
   useEffect(() => {
     window.localStorage.setItem(ACCENT_FAVORITES_STORAGE_KEY, JSON.stringify(accentFavorites))
   }, [accentFavorites])
 
   useLayoutEffect(() => {
-    applyTheme(theme, accent, accentForeground)
-  }, [accent, accentForeground, theme])
+    applyTheme(theme, accent, accentForeground, resolvedColorMode)
+  }, [accent, accentForeground, theme, resolvedColorMode])
 
   useLayoutEffect(() => {
     applyTypography(uiFont, sourceFont, uiFontSize)
@@ -398,6 +535,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }): Reac
     applyDisplayPreferences(
       themeBackground,
       themeForeground,
+      lightThemeBackground,
+      lightThemeForeground,
+      resolvedColorMode,
       larianTagColor,
       contrast,
       seasonalTouches,
@@ -405,7 +545,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }): Reac
       compactRows,
       reducedMotion
     )
-  }, [themeBackground, themeForeground, larianTagColor, contrast, seasonalTouches, editorWidth, compactRows, reducedMotion])
+  }, [
+    themeBackground,
+    themeForeground,
+    lightThemeBackground,
+    lightThemeForeground,
+    resolvedColorMode,
+    larianTagColor,
+    contrast,
+    seasonalTouches,
+    editorWidth,
+    compactRows,
+    reducedMotion
+  ])
 
   const value = useMemo<ThemeContextValue>(
     () => ({
@@ -414,6 +566,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }): Reac
         setThemeState(nextTheme)
         void window.api.config.set({ key: 'theme_id', value: nextTheme })
       },
+      colorMode,
+      setColorMode: (nextMode) => {
+        setColorModeState(nextMode)
+        window.localStorage.setItem(COLOR_MODE_STORAGE_KEY, nextMode)
+      },
+      resolvedColorMode,
       accent,
       accentFavorites,
       setAccentFavorites: (favorites) => {
@@ -447,6 +605,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }): Reac
         const normalized = normalizeHex(hex, DEFAULT_THEME_FG)
         setThemeForegroundState(normalized)
       },
+      lightThemeBackground,
+      setLightThemeBackground: (hex) => {
+        const normalized = normalizeHex(hex, DEFAULT_LIGHT_THEME_BG)
+        setLightThemeBackgroundState(normalized)
+      },
+      lightThemeForeground,
+      setLightThemeForeground: (hex) => {
+        const normalized = normalizeHex(hex, DEFAULT_LIGHT_THEME_FG)
+        setLightThemeForegroundState(normalized)
+      },
       larianTagColor,
       setLarianTagColor: (hex) => {
         const normalized = normalizeHex(hex, DEFAULT_LARIAN_TAG_COLOR)
@@ -455,6 +623,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }): Reac
       applyDarkPreset: (preset) => {
         setThemeBackgroundState(preset.background)
         setThemeForegroundState(preset.foreground)
+        setAccentState(preset.accent)
+        setAccentForegroundState(preset.buttonForeground)
+        void window.api.config.set({ key: 'theme_accent', value: preset.accent })
+        void window.api.config.set({ key: 'theme_accent_foreground', value: preset.buttonForeground })
+      },
+      applyLightPreset: (preset) => {
+        setLightThemeBackgroundState(preset.background)
+        setLightThemeForegroundState(preset.foreground)
         setAccentState(preset.accent)
         setAccentForegroundState(preset.buttonForeground)
         void window.api.config.set({ key: 'theme_accent', value: preset.accent })
@@ -497,11 +673,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }): Reac
       accentFavorites,
       accentForeground,
       appIconStyle,
+      colorMode,
       compactRows,
       contrast,
       editorWidth,
       larianTagColor,
+      lightThemeBackground,
+      lightThemeForeground,
       reducedMotion,
+      resolvedColorMode,
       seasonalTouches,
       sourceFont,
       theme,

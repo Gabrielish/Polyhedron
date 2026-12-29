@@ -2,6 +2,7 @@ export interface TermGlossaryEntry {
   id: string
   source: string
   translation: string
+  createdAt?: number
 }
 
 export const TERM_GLOSSARY_CHANGED_EVENT = 'polyhedron:term-glossary-changed'

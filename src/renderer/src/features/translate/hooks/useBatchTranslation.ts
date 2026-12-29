@@ -36,6 +36,8 @@ export function useBatchTranslation(session: TranslationSession) {
   const [pendingDecision, setPendingDecision] = useState(false)
   const [pendingTranslatedCount, setPendingTranslatedCount] = useState(0)
   const [pendingUntranslatedCount, setPendingUntranslatedCount] = useState(0)
+  const [pendingTotalChars, setPendingTotalChars] = useState(0)
+  const [pendingProvider, setPendingProvider] = useState<BatchProvider>('deepl')
   const [quotaExceeded, setQuotaExceeded] = useState<QuotaExceededState | null>(null)
   const batchCleanupRef = useRef<(() => void) | null>(null)
   const activeJobIdRef = useRef<string | null>(null)
@@ -322,6 +324,7 @@ export function useBatchTranslation(session: TranslationSession) {
     setPendingDecision(false)
     setPendingTranslatedCount(0)
     setPendingUntranslatedCount(0)
+    setPendingTotalChars(0)
     pendingAllEntriesRef.current = []
     pendingUntranslatedEntriesRef.current = []
   }, [])
@@ -350,11 +353,14 @@ export function useBatchTranslation(session: TranslationSession) {
       }
 
       // some entries already translated - gate with warning dialog
-      pendingAllEntriesRef.current = materialized.map(toEntry)
+      const allBatchEntries = materialized.map(toEntry)
+      pendingAllEntriesRef.current = allBatchEntries
       pendingUntranslatedEntriesRef.current = untranslated.map(toEntry)
       pendingProviderRef.current = provider
+      setPendingProvider(provider)
       setPendingTranslatedCount(translated.length)
       setPendingUntranslatedCount(untranslated.length)
+      setPendingTotalChars(allBatchEntries.reduce((sum, entry) => sum + entry.source.length, 0))
       setPendingDecision(true)
     },
     [isBatchTranslating, session, checkQuotaAndDispatch]
@@ -395,8 +401,10 @@ export function useBatchTranslation(session: TranslationSession) {
     cancelBatch,
     activeJobId,
     pendingDecision,
+    pendingProvider,
     pendingTranslatedCount,
     pendingUntranslatedCount,
+    pendingTotalChars,
     confirmProceedAll,
     confirmSendOnlyUntranslated,
     cancelPending,

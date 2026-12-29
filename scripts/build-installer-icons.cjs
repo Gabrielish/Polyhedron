@@ -61,8 +61,8 @@ async function run() {
   nativeTheme.themeSource = 'dark'
   const window = new BrowserWindow({ show: false })
   await window.loadURL('data:text/html,<meta http-equiv="Content-Security-Policy" content="default-src %27self%27; img-src data:">')
-  const macSvg = service.exports.createAppIconSvg('#A7F175', 'accent-dragon', 'black', 'darwin')
-  const winSvg = service.exports.createAppIconSvg('#A7F175', 'accent-dragon', 'black', 'win32')
+  const macSvg = service.exports.createAppIconSvg('#8C52FF', 'monochrome', 'white', 'darwin')
+  const winSvg = service.exports.createAppIconSvg('#8C52FF', 'monochrome', 'white', 'win32')
   const render = async svg => window.webContents.executeJavaScript(`(async () => {
     const image = new Image();
     image.src = 'data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}';
@@ -77,11 +77,11 @@ async function run() {
   assert.deepEqual(image.getSize(), { width: 1024, height: 1024 })
   assert.deepEqual(windowsImage.getSize(), { width: 1024, height: 1024 })
   const bitmap = image.toBitmap()
-  let greenPixels = 0
+  let logoPixels = 0
   for (let i = 0; i < bitmap.length; i += 4) {
-    if (bitmap[i] === 117 && bitmap[i + 1] === 241 && bitmap[i + 2] === 167 && bitmap[i + 3] === 255) greenPixels++
+    if (bitmap[i] > 150 && bitmap[i + 1] > 150 && bitmap[i + 2] > 150 && bitmap[i + 3] === 255) logoPixels++
   }
-  assert.ok(greenPixels > 60000, 'Polyhedron P logo must be solid #A7F175')
+  assert.ok(logoPixels > 45000, 'Polyhedron P logo must be bright monochrome silver-gray')
   const centerTop = (160 * 1024 + 512) * 4
   assert.ok(bitmap[centerTop] < 60 && bitmap[centerTop + 1] < 60 && bitmap[centerTop + 2] < 60, 'Background must stay dark')
 
@@ -130,7 +130,7 @@ async function run() {
   await fs.writeFile(path.join(root, 'resources/installer', 'icon.png'), image.toPNG())
   await fs.writeFile(path.join(root, 'resources/installer', 'icon.icns'), icnsBytes)
   await fs.writeFile(path.join(root, 'resources/installer', 'icon.ico'), ico)
-  console.log('Generated and verified resources/installer/icon.png, resources/installer/icon.icns, resources/installer/icon.ico: #A7F175 Polyhedron P mark, dark macOS-style background.')
+  console.log('Generated and verified resources/installer/icon.png, resources/installer/icon.icns, resources/installer/icon.ico: monochrome silver-gray Polyhedron P mark, matte macOS squircle.')
   window.destroy()
   app.quit()
 }

@@ -31,6 +31,7 @@ export function ExportControls({
         menuClassName="border-neutral-700"
         options={[
           { value: 'xml', label: 'xml' },
+          { value: 'loca', label: 'loca' },
           ...(packageExportEnabled
             ? [{ value: 'pak', label: 'pak' }, { value: 'zip', label: 'zip' }]
             : [])

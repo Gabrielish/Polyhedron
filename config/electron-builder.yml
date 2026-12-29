@@ -67,20 +67,16 @@ win:
   requestedExecutionLevel: asInvoker
 nsis:
   artifactName: ${productName}-${version}-windows-${arch}-setup.${ext}
-  oneClick: false
+  oneClick: true
   perMachine: false
   allowElevation: false
-  allowToChangeInstallationDirectory: true
   installerIcon: resources/installer/icon.ico
   uninstallerIcon: resources/installer/icon.ico
-  installerSidebar: resources/installer/installerSidebar.bmp
-  uninstallerSidebar: resources/installer/installerSidebar.bmp
-  installerHeader: resources/installer/installerHeader.bmp
   include: resources/installer/native-installer.nsh
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
-  runAfterFinish: false
+  runAfterFinish: true
   deleteAppDataOnUninstall: false
 mac:
   icon: resources/installer/icon.icns

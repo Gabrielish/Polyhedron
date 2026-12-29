@@ -34,7 +34,11 @@ export function useTranslateSetup(session: TranslationSession) {
     if (session.gameProfile !== gameProfile) setGameProfileLocal(session.gameProfile)
   }, [gameProfile, session.gameProfile])
 
-  const filteredMods = mods.filter((mod) =>
+  const gameMods = mods.filter(
+    (mod) => (mod.gameProfile ?? DEFAULT_GAME_PROFILE) === gameProfile
+  )
+
+  const filteredMods = gameMods.filter((mod) =>
     normalizeSearchText(mod.name).includes(normalizeSearchText(modSearch))
   )
 
@@ -68,14 +72,13 @@ export function useTranslateSetup(session: TranslationSession) {
 
   useEffect(() => {
     if (hasUserChosenMode || !savedProjectsLoaded) return
-    if (mods.length === 0) {
-      setIsNewMod(true)
+    if (gameMods.length === 0) {
       setSelectedMod(null)
       return
     }
     const rememberedProject = savedProjectNames[gameProfile]
     const rememberedMod = rememberedProject
-      ? mods.find((mod) => mod.name === rememberedProject)
+      ? gameMods.find((mod) => mod.name === rememberedProject)
       : undefined
     if (rememberedMod) {
       setIsNewMod(false)
@@ -87,23 +90,16 @@ export function useTranslateSetup(session: TranslationSession) {
       return
     }
 
-    // Projects are shared in the database and do not carry a game profile,
-    // so never auto-select the first (often BG3) project for DOS.
-    if (gameProfile !== DEFAULT_GAME_PROFILE) {
-      setIsNewMod(false)
-      setSelectedMod(null)
-      return
-    }
     setIsNewMod(false)
-    if (!selectedMod || !mods.some((mod) => mod.name === selectedMod)) {
-      const defaultMod = mods[0] ?? null
+    if (!selectedMod || !gameMods.some((mod) => mod.name === selectedMod)) {
+      const defaultMod = gameMods[0] ?? null
       setSelectedMod(defaultMod?.name ?? null)
       if (defaultMod?.lastFilePath) {
         setFilePath(defaultMod.lastFilePath)
         setFileName(fileNameFromPath(defaultMod.lastFilePath))
       }
     }
-  }, [gameProfile, hasUserChosenMode, mods, savedProjectNames, savedProjectsLoaded, selectedMod])
+  }, [gameMods, gameProfile, hasUserChosenMode, savedProjectNames, savedProjectsLoaded, selectedMod])
 
   const handleSourceChange = (lang: string) => {
     setSourceLangLocal(lang)
@@ -216,6 +212,7 @@ export function useTranslateSetup(session: TranslationSession) {
     fileName,
     isDragging,
     mods,
+    gameMods,
     languages,
     modSearch,
     filteredMods,

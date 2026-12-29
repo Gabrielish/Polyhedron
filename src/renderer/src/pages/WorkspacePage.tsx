@@ -1,16 +1,62 @@
 import { Archive, Download, FileDown, FileUp, FolderSync, Loader2, RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
+import { ThemedSelect } from '@/components/shared/ThemedSelect'
 import { useTranslationSession } from '@/context/TranslationSession'
 import { ExportControls } from '@/features/translate/components/ExportControls'
 import { PackageExportModal } from '@/features/translate/components/PackageExportModal'
+import type { GameProfileId } from '@/features/translate/gameProfiles'
 import { useTranslationExport } from '@/features/translate/hooks/useTranslationExport'
 import type { Language } from '@/types'
 import { InjectLocalizationPage } from './InjectLocalizationPage'
 import { ModsPage } from './ModsPage'
-import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 
-export function WorkspacePage({ embedded = false }: { embedded?: boolean } = {}): React.JSX.Element {
+const QUICK_EXPORT_GAMES: Array<{
+  id: GameProfileId
+  label: string
+  winDescription: string
+  macDescription: string
+  winButton: string
+  macButton: string
+}> = [
+  {
+    id: 'bg3',
+    label: "Baldur's Gate 3",
+    winDescription: 'Builds a standalone English.pak for the base game without mod metadata (meta.lsx). Drop into Data\\Localization\\ or share directly.',
+    macDescription: 'Builds a standalone English.pak for the base game without mod metadata (meta.lsx). Drop into Data/Localization/ or share directly.',
+    winButton: 'Export English.pak',
+    macButton: 'Export English.pak'
+  },
+  {
+    id: 'dos2',
+    label: 'Divinity: Original Sin 2',
+    winDescription: 'Builds a base-game localization package (english.xml & english.loca) for DOS2 Definitive Edition without mod metadata.',
+    macDescription: 'Builds a ready-to-extract .zip (Data/Localization/English/english.xml & english.loca) for DOS2 Definitive Edition.',
+    winButton: 'Export English.pak',
+    macButton: 'Export Localization .zip'
+  },
+  {
+    id: 'dos1',
+    label: 'Divinity: Original Sin',
+    winDescription: 'Builds a base-game localization package (english.xml) for DOS1 Enhanced Edition without mod metadata.',
+    macDescription: 'Builds a ready-to-extract .zip (Data/Localization/English/english.xml) for DOS1 Enhanced Edition.',
+    winButton: 'Export English.pak',
+    macButton: 'Export Localization .zip'
+  }
+]
+
+export function WorkspacePage({
+  embedded = false,
+  renderGameSelect
+}: {
+  embedded?: boolean
+  renderGameSelect?: (
+    value: GameProfileId,
+    onChange: (next: GameProfileId) => void,
+    options: Array<{ value: string; label: string }>
+  ) => React.ReactNode
+} = {}): React.JSX.Element {
   const TitleIcon = FolderSync
   const session = useTranslationSession()
   const [running, setRunning] = useState<'import' | 'export' | null>(null)
@@ -19,7 +65,13 @@ export function WorkspacePage({ embedded = false }: { embedded?: boolean } = {})
     null
   )
   const [languages, setLanguages] = useState<Language[]>([])
+  const [quickGame, setQuickGame] = useState<GameProfileId>(session.gameProfile ?? 'bg3')
   const exportFlow = useTranslationExport(session, languages)
+  const isMacOS = navigator.platform.toLowerCase().includes('mac')
+
+  useEffect(() => {
+    if (session.gameProfile) setQuickGame(session.gameProfile)
+  }, [session.gameProfile])
   useEffect(() => {
     if (!importedStats) return
     const handleEscape = (event: KeyboardEvent) => {
@@ -80,8 +132,9 @@ export function WorkspacePage({ embedded = false }: { embedded?: boolean } = {})
   }
 
   if (embedded) {
-    const formatOptions: Array<{ id: 'xml' | 'pak' | 'zip'; label: string }> = [
+    const formatOptions: Array<{ id: 'xml' | 'loca' | 'pak' | 'zip'; label: string }> = [
       { id: 'xml', label: 'XML' },
+      { id: 'loca', label: 'LOCA' },
       ...(exportFlow.packageExportEnabled
         ? ([
             { id: 'pak', label: 'PAK' },
@@ -193,26 +246,14 @@ export function WorkspacePage({ embedded = false }: { embedded?: boolean } = {})
                 </div>
                 <p className="mt-0.5 text-[12px] text-[#83858f]">
                   {canExport
-                    ? 'Build a ready-to-use localization file or English.pak package.'
-                    : 'Load a localization XML in Translate first.'}
+                    ? 'Export as XML, binary LOCA, or a full mod package (PAK/ZIP) with meta.lsx.'
+                    : 'Load a localization file in Translate first.'}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                {exportFlow.packageExportEnabled && (
-                  <button
-                    type="button"
-                    disabled={!canExport}
-                    onClick={() => void exportFlow.exportPak()}
-                    title="Create English.pak"
-                    className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <Archive size={13} aria-hidden="true" />
-                    Quick .pak
-                  </button>
-                )}
                 <button
                   type="button"
-                  disabled={!canExport}
+                  disabled={!canExport || exportFlow.isExporting}
                   onClick={() => void exportFlow.openExport()}
                   className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-45"
                 >
@@ -223,6 +264,69 @@ export function WorkspacePage({ embedded = false }: { embedded?: boolean } = {})
             </div>
           </div>
         </div>
+
+        {(() => {
+          const activeQuickGame =
+            QUICK_EXPORT_GAMES.find((item) => item.id === quickGame) ?? QUICK_EXPORT_GAMES[0]!
+          const quickGameOptions = QUICK_EXPORT_GAMES.map((item) => ({ value: item.id, label: item.label }))
+          return (
+            <div>
+              <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+                Quick Base Game Package
+              </h3>
+              <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+                <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">Target game</div>
+                    <p className="mt-0.5 text-[12px] text-[#83858f]">
+                      Choose which game to package the base localization for.
+                    </p>
+                  </div>
+                  <div className="shrink-0">
+                    {renderGameSelect ? (
+                      renderGameSelect(quickGame, setQuickGame, quickGameOptions)
+                    ) : (
+                      <ThemedSelect
+                        value={quickGame}
+                        onChange={(value) => setQuickGame(value as GameProfileId)}
+                        options={quickGameOptions}
+                        className="w-56"
+                      />
+                    )}
+                  </div>
+                </div>
+
+                <div className={`flex flex-wrap items-center justify-between gap-4 px-4 py-3.5 ${!canExport ? 'opacity-50' : ''}`}>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                      {activeQuickGame.label} base localization
+                    </div>
+                    <p className="mt-0.5 text-[12px] text-[#83858f]">
+                      {canExport
+                        ? isMacOS
+                          ? activeQuickGame.macDescription
+                          : activeQuickGame.winDescription
+                        : 'Load a localization file in Translate first.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!canExport || exportFlow.isExporting}
+                    onClick={() => void exportFlow.exportPak(quickGame)}
+                    className="inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {exportFlow.isExporting ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      <Archive size={13} aria-hidden="true" />
+                    )}
+                    {isMacOS ? activeQuickGame.macButton : activeQuickGame.winButton}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )
+        })()}
 
         {exportFlow.exportMeta && (
           <PackageExportModal

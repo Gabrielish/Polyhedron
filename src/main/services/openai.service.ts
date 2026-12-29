@@ -43,7 +43,7 @@ export async function translateText(
   targetLang: string,
   apiKey: string,
   context: SimilarEntry[] = [],
-  model = 'gpt-4o-mini',
+  model = 'gpt-6-luna',
   signal?: AbortSignal
 ): Promise<string> {
   const response = await fetch(OPENAI_API_URL, {

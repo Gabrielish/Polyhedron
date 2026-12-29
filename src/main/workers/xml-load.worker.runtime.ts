@@ -51,7 +51,8 @@ export type XmlLoadProgress =
   | { phase: 'done'; result: XmlLoadResult }
   | { phase: 'error'; message: string }
 
-const MATCH_CHUNK = 500
+const MATCH_CHUNK = 4000
+const PROGRESS_INTERVAL_MS = 40
 
 function toUiEntry(
   entry: LocalizationEntry & { genderVariant?: XmlEntry['genderVariant'] }
@@ -82,6 +83,28 @@ function findGenderLocas(rootDir: string): string[] {
   return result.sort()
 }
 
+function findMainLocalizationLocas(dir: string, languageFolder: string): string[] {
+  const results: string[] = []
+  if (!fs.existsSync(dir)) return results
+  const targetLang = languageFolder.toLowerCase()
+  const visit = (current: string) => {
+    for (const item of fs.readdirSync(current, { withFileTypes: true })) {
+      const full = path.join(current, item.name)
+      if (item.isDirectory()) {
+        visit(full)
+      } else if (item.name.toLowerCase().endsWith('.loca')) {
+        const normalized = full.replace(/\\/g, '/').toLowerCase()
+        if (normalized.includes('/gender/')) continue
+        if (normalized.includes(`/localization/${targetLang}/`) || normalized.includes('/localization/')) {
+          results.push(full)
+        }
+      }
+    }
+  }
+  visit(dir)
+  return results.sort((a, b) => a.localeCompare(b))
+}
+
 function variantForPath(filePath: string): XmlEntry['genderVariant'] {
   const normalized = filePath.replace(/\\/g, '/').toLowerCase()
   if (normalized.includes('/gender/female/')) return 'female'
@@ -108,11 +131,11 @@ export async function runXmlLoadWorker(
     const { inputPath, sourceFolder } = input
     const ext = path.extname(inputPath).toLowerCase()
 
-    let xmlPath: string
+    let sourcePath: string
     let packageRoot: string | null = null
 
-    if (ext === '.xml') {
-      xmlPath = inputPath
+    if (ext === '.xml' || ext === '.loca') {
+      sourcePath = inputPath
     } else if (ext === '.pak') {
       post({ phase: 'unpacking' })
       const tempDir = createTempDir('polyhedron_xml')
@@ -120,9 +143,10 @@ export async function runXmlLoadWorker(
       await unpackMod(inputPath, tempDir)
       packageRoot = tempDir
       const xmlFiles = findLocalizationXmls(tempDir, sourceFolder)
-      if (xmlFiles.length === 0)
-        throw new Error(`No XML found for language "${sourceFolder}" in pak`)
-      xmlPath = xmlFiles[0]
+      const locaFiles = xmlFiles.length === 0 ? findMainLocalizationLocas(tempDir, sourceFolder) : []
+      if (xmlFiles.length === 0 && locaFiles.length === 0)
+        throw new Error(`No XML or LOCA file found for language "${sourceFolder}" in pak`)
+      sourcePath = xmlFiles[0] ?? locaFiles[0]
     } else if (ext === '.zip') {
       post({ phase: 'unpacking' })
       const archiveDir = createTempDir('polyhedron_zip')
@@ -135,17 +159,24 @@ export async function runXmlLoadWorker(
       await unpackMod(pakFiles[0], unpackedDir)
       packageRoot = unpackedDir
       const xmlFiles = findLocalizationXmls(unpackedDir, sourceFolder)
-      if (xmlFiles.length === 0)
-        throw new Error(`No XML found for language "${sourceFolder}" in pak`)
-      xmlPath = xmlFiles[0]
+      const locaFiles = xmlFiles.length === 0 ? findMainLocalizationLocas(unpackedDir, sourceFolder) : []
+      if (xmlFiles.length === 0 && locaFiles.length === 0)
+        throw new Error(`No XML or LOCA file found for language "${sourceFolder}" in pak`)
+      sourcePath = xmlFiles[0] ?? locaFiles[0]
     } else {
-      throw new Error(`Unsupported file type: ${ext}. Use .xml, .pak, or .zip`)
+      throw new Error(`Unsupported file type: ${ext}. Use .xml, .loca, .pak, or .zip`)
     }
 
     post({ phase: 'parsing' })
     const localizationEntries: Array<
       LocalizationEntry & { genderVariant?: XmlEntry['genderVariant'] }
-    > = parseLocalizationXml(xmlPath)
+    > = sourcePath.toLowerCase().endsWith('.loca')
+      ? readLoca(sourcePath).map((entry) => ({
+          contentuid: entry.key,
+          version: String(entry.version || 1),
+          text: entry.text
+        }))
+      : parseLocalizationXml(sourcePath)
     if (packageRoot) {
       for (const locaPath of findGenderLocas(packageRoot)) {
         for (const entry of readLoca(locaPath)) {
@@ -170,6 +201,7 @@ export async function runXmlLoadWorker(
       priorityMods
     )
 
+    let lastPostAt = 0
     for (let i = 0; i < total; i += MATCH_CHUNK) {
       const end = Math.min(i + MATCH_CHUNK, total)
       for (let j = i; j < end; j++) {
@@ -191,8 +223,12 @@ export async function runXmlLoadWorker(
             }
           : { ...uiEntry, target: '', matchType: 'none', needsReview: false }
       }
-      post({ phase: 'matching', processed: end, total })
-      await new Promise<void>((resolve) => setImmediate(resolve))
+      const now = Date.now()
+      if (end === total || now - lastPostAt >= PROGRESS_INTERVAL_MS) {
+        lastPostAt = now
+        post({ phase: 'matching', processed: end, total })
+        await new Promise<void>((resolve) => setTimeout(resolve, 0))
+      }
     }
 
     post({ phase: 'done', result: { entries: result } })

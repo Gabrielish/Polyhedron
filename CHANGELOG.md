@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.0.5] - 2026-12-29
+
+### Added
+
+- **Spells Overhaul & Official BG3 Patch 8 Catalog**: Replaced scraped wiki spells with 4,350 verified entries extracted directly from BG3 Patch 8 game files (505 Spells, 749 Actions, 211 Bonus Actions, 52 Rituals, 2,020 Conditions, and 813 Monster abilities) with exact XML UID linking, side-by-side Game Data–style editors, parent-icon fallback for sub-spells, and an on-demand localized BG3 in-game tooltip preview modal.
+- **Project History & GitHub-Style String Diffs**: Added a title-bar **Project History** drawer and redesigned per-entry **String History** with word-level red/green diffs, date filters (Today, Yesterday, Last 7 days, Last 30 days, All time), search with seasonal frost styling, colored Larian tags, review status indicators, and instant jump to Translate even when Content IDs are hidden.
+- **Multi-AI Provider Support**: Added Settings support for multiple AI providers (Gemini, OpenAI, Anthropic, Groq, Mistral, OpenRouter) alongside separate machine-translation cards (DeepL, Google Translate) and remembered Ask AI variant count (defaults to 1).
+- **Floating Item Pagination**: Added depth-first floating bottom-right pagination capsules to **Dialogue Nodes**, **Game Data** (including subquests, sublocations, and objectives), and **Spells**, matching the Translate page capsule.
+- **Multi-Language Diacritics**: Expanded the Romanian diacritics toolbar into a dynamic multi-language diacritics helper supporting 20+ Latin-script languages with case toggling (`aa`/`AA`) and direct insertion into focused inputs.
+- **Has Note Special Filter**: Added a **Has Note** option under Special Filters in Translate to quickly locate all entries with attached notes.
+- **Built-in Feedback & Google Drive Profile Sync**: Added in-app feedback submission in Settings and automatic Google Drive display name/avatar sync with a privacy toggle (`Hide name and email`) across Settings and Cloud Sync.
+
+### Improved
+
+- **Unified Dialogue Nodes Header & Act Tabs**: Replaced the dual search bars in Dialogue Nodes with a single smart search bar (searching both dialogue names and source/translation text) and a category strip for `Act 1`, `Act 1B`, `Act 2`, `Act 2B`, `Act 3`, `Act 3B`, `Camp`, `Companions`, `Generics`, `Tutorial`, and `Global`—eliminating redundant root folders in the tree and matching Game Data and Spells sidebar widths and padding.
+- **Floating Selection Dock**: Replaced the extra batch-action toolbar row with a slide-in floating bottom-left selection capsule aligned with the pagination capsule, featuring 6 ordered copy formats (`IDs`, `Source`, `Translation`, `Source + IDs`, `Source + Translation`, `Source + Translation + IDs`), status changes, batch AI/DeepL/Google translate, and page-scoped Select All.
+- **Redesigned AI, Similarity & Batch Modals**: Brought Ask AI, Similar Examples, and batch translation modals in line with the clean monochrome Antigravity design, improved similarity lookup performance, removed redundant Cancel buttons, and refined singular/plural messaging.
+- **Streamlined Glossary**: Renamed to **Glossary**, removed the unused Creature Guide (and 114 bundled portraits), simplified the header to Search + Sort (`Newest`, `Oldest`, `A–Z`, `Z–A`, `Most used`), added inline row editing (pencil or double-click) and Delete Undo toast, and kept `Tab → Enter` Quick-Add.
+- **Global Light Mode & Tooltip Polish**: Audited and fixed Light Mode hover/active contrast across dropdowns, lists, glossary pills, and collapse buttons; hid tooltips immediately on click; unified Saved button tooltips across all tabs.
+
+### Fixed
+
+- Fixed double-rendered placeholder text and invisible caret in Light Mode inside syntax-highlighted translation textareas.
+- Fixed Glossary search freeze caused by a background count refresh loop.
+- Fixed `#translation-status-tabs` occasionally failing to mount after hot reloads or route transitions.
+- Fixed navbar and title-bar icon focus outlines lingering after opening and closing modals or tabs.
+- Fixed legacy `?spell=` Game Data entries duplicating the dedicated Spells tab.
+- Fixed Project History missing recent edits from sessions saved via incremental updates.
+
 ## [1.0.4] - 2026-12-26
 
 ### Added

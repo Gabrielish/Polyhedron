@@ -47,10 +47,12 @@ export type FilterMode =
   | 'tags'
   | 'brackets'
   | 'needs-review'
+  | 'has-notes'
   | 'warnings'
   | 'quote-mismatch'
 export interface FilterSpec {
   mode: FilterMode
+  notedEntryKeys?: ReadonlySet<string>
   warningSubfilter?: 'all' | 'english-residue' | 'tag-mismatch' | 'capitalization'
   referenceTag: ReferenceTag | 'all'
   dialogueFilters: DialogueFilter[]
@@ -253,6 +255,7 @@ export function entryMatchesFilter(entry: TranslationSessionEntry, filter: Filte
   if (filter.mode === 'tags' && !hasXmlTags(entry)) return false
   if (filter.mode === 'brackets' && !/\[[^\]\r\n]+\]/.test(entry.source)) return false
   if (filter.mode === 'needs-review' && !entry.needsReview) return false
+  if (filter.mode === 'has-notes' && !filter.notedEntryKeys?.has(entry.uid || entry.rowId)) return false
   if (filter.mode === 'warnings') {
     if (isFilterWarningApproved(entry, 'danger')) return false
     const hasTagMismatch = hasLarianTagMismatch(entry.source, entry.target)
@@ -431,7 +434,8 @@ function reducer(state: TranslationSessionState, action: Action): TranslationSes
       return {
         ...state,
         phase: action.phase,
-        loadingLabel: action.phase === 'loading' ? (action.loadingLabel ?? state.loadingLabel) : ''
+        loadingLabel: action.phase === 'loading' ? (action.loadingLabel ?? state.loadingLabel) : '',
+        loadingProgress: action.phase === 'loading' && !action.loadingLabel ? state.loadingProgress : null
       }
     case 'SET_LOADING_PROGRESS':
       return { ...state, loadingProgress: action.progress }
@@ -938,15 +942,21 @@ export function TranslationSessionProvider({
       })
       let entries: TranslationSessionEntry[]
       try {
-        const [loaded, saved] = await Promise.all([
-          window.api.xml.load({ inputPath: storedPath, sourceLang, targetLang, modName }),
-          window.api.session.load({ key: `${storedPath}|${sourceLang}|${targetLang}` })
-        ])
+        const loaded = await window.api.xml.load({ inputPath: storedPath, sourceLang, targetLang, modName })
+        unsub()
+        dispatch({
+          type: 'SET_PHASE',
+          phase: 'loading',
+          loadingLabel: i18n.t('setup.loadingModData', { ns: 'translate' })
+        })
+        const saved = await window.api.session.load({ key: `${storedPath}|${sourceLang}|${targetLang}` })
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
         entries = prepareSessionEntries(loaded, saved)
       } finally {
         unsub()
       }
       if (modName) {
+        const activeProfile = options?.gameProfile ?? sessionRef.current.gameProfile ?? 'bg3'
         dispatch({
           type: 'SET_PHASE',
           phase: 'loading',
@@ -955,9 +965,9 @@ export function TranslationSessionProvider({
         await window.api.mod.upsert({
           name: modName,
           totalStrings: entries.length > 0 ? entries.length : undefined,
-          lastFilePath: storedPath
+          lastFilePath: storedPath,
+          gameProfile: activeProfile
         })
-        const activeProfile = options?.gameProfile ?? sessionRef.current.gameProfile ?? 'bg3'
         void window.api.config.set({
           key: `last_project_${activeProfile}` as
             | 'last_project_bg3'

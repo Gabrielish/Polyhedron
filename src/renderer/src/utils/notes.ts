@@ -16,6 +16,28 @@ export function getNotesStorageKey(scope: string, entryKey: string): string {
   return `${NOTES_STORAGE_PREFIX}${encodeURIComponent(scope)}:${encodeURIComponent(entryKey)}`
 }
 
+export function getNotedEntryKeys(scopes: string[]): Set<string> {
+  const result = new Set<string>()
+  const scopeSet = new Set(scopes.filter(Boolean))
+  if (scopeSet.size === 0) return result
+  try {
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const key = window.localStorage.key(index)
+      if (!key?.startsWith(NOTES_STORAGE_PREFIX)) continue
+      const remainder = key.slice(NOTES_STORAGE_PREFIX.length)
+      const separator = remainder.lastIndexOf(':')
+      if (separator < 0) continue
+      const scope = decodeURIComponent(remainder.slice(0, separator))
+      if (!scopeSet.has(scope)) continue
+      if (readNotes(key).length === 0) continue
+      result.add(decodeURIComponent(remainder.slice(separator + 1)))
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return result
+}
+
 export function readNotes(key: string): UserNote[] {
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(key) ?? '[]')

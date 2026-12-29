@@ -67,7 +67,6 @@ import { TranslationHistoryDialog } from '@/components/translation/TranslationHi
 import {
   createEntrySearchMatcher,
   hasCapitalizationMismatch,
-  type FilterSpec,
   type GenderVariant,
   materializeSelectedEntries,
   type ReviewStatus,
@@ -92,6 +91,7 @@ import {
   type ReferenceLink,
   type ReferenceTag
 } from '@/data/gameReference'
+import { getProviderMeta, isAiProvider } from '@/features/settings/aiProviders'
 import { useConfig } from '@/hooks/useConfig'
 import type { TranslateEntryStats } from '@/features/translate/utils/entryStats'
 import {
@@ -117,6 +117,7 @@ import {
   wrapSelectionWithTag
 } from '@/utils/larianTags'
 import { hasQuoteStyleMismatch } from '@/utils/quoteStyle'
+import { getNotedEntryKeys, NOTES_CHANGED_EVENT } from '@/utils/notes'
 import { renderSource } from '@/utils/renderSource'
 import { SeasonalSearchFrost } from '@/components/shared/SeasonalSearchFrost'
 import { normalizeSearchText } from '@/utils/search'
@@ -132,6 +133,7 @@ type FilterMode =
   | 'tags'
   | 'brackets'
   | 'needs-review'
+  | 'has-notes'
   | 'warnings'
   | 'quote-mismatch'
 type XmlTagFilter = 'all' | 'untranslated' | 'translated'
@@ -570,9 +572,7 @@ export function TranslationGrid({
   }), [])
   const showTranslationCounters = config['show_translation_counters'] === 'true'
   const {
-    selection,
     isSelected,
-    selectAllMatching,
     toggleEntry,
     clearSelection,
     sourceLang,
@@ -722,11 +722,16 @@ export function TranslationGrid({
   ])
   useLayoutEffect(() => {
     const findStatusTabsTarget = () => {
-      setStatusTabsTarget(document.getElementById('translation-status-tabs'))
+      const next = document.getElementById('translation-status-tabs')
+      setStatusTabsTarget((prev) => (prev === next ? prev : next))
     }
     findStatusTabsTarget()
     const frame = window.requestAnimationFrame(findStatusTabsTarget)
-    return () => window.cancelAnimationFrame(frame)
+    window.addEventListener('polyhedron:status-tabs-host-ready', findStatusTabsTarget)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('polyhedron:status-tabs-host-ready', findStatusTabsTarget)
+    }
   }, [])
   useEffect(() => {
     type RevealSearchRequest = {
@@ -774,6 +779,9 @@ export function TranslationGrid({
     const reveal = (event: Event) => {
       const uid = (event as CustomEvent<{ uid?: string }>).detail?.uid
       if (!uid) return
+      setFilter('all')
+      setReviewFilter('all')
+      setSpeakerFilter('all')
       setSearch(uid)
       window.setTimeout(() => searchInputRef.current?.focus(), 0)
     }
@@ -992,6 +1000,33 @@ export function TranslationGrid({
     [counts.quoteMismatches, entries, approvedWarningCounts.quotes]
   )
 
+  const [notesVersion, setNotesVersion] = useState(0)
+  useEffect(() => {
+    const bump = () => setNotesVersion((v) => v + 1)
+    window.addEventListener(NOTES_CHANGED_EVENT, bump)
+    window.addEventListener('storage', bump)
+    return () => {
+      window.removeEventListener(NOTES_CHANGED_EVENT, bump)
+      window.removeEventListener('storage', bump)
+    }
+  }, [])
+
+  const rowNoteScope = `translate:${session.modName || 'current'}:${session.sourceLang}:${session.targetLang}`
+  const legacyRowNoteScope = `translate:${session.storedPath ?? session.inputPath ?? session.modName}:${session.sourceLang}:${session.targetLang}`
+  const notedEntryKeys = useMemo(
+    () => getNotedEntryKeys([rowNoteScope, legacyRowNoteScope]),
+    [rowNoteScope, legacyRowNoteScope, notesVersion]
+  )
+  const notedCount = useMemo(() => {
+    if (notedEntryKeys.size === 0) return 0
+    let count = 0
+    for (let i = 0; i < entries.length; i += 1) {
+      const entry = entries[i]!
+      if (notedEntryKeys.has(entry.uid || entry.rowId)) count += 1
+    }
+    return count
+  }, [entries, notedEntryKeys])
+
   // Metadata is only relevant while a concrete speaker filter is active. Keep
   // the normal "All speakers" path independent from asynchronous metadata
   // hydration so loading labels cannot re-filter the entire localization file.
@@ -1006,6 +1041,9 @@ export function TranslationGrid({
         deferredDialogueFilters.length === 0 && !dialogueScope && speakerFilter === 'all' &&
         reviewFilter === 'all' && edgeSpaceSortMode === 'default' &&
         lengthSortMode === 'default' && sortMode === 'default') return entries
+    const looksLikeContentId = /^h[0-9a-f]{8}g[0-9a-f]{4}g[0-9a-f]{4}g[0-9a-f]{4}g[0-9a-f]{12}$/i.test(
+      effectiveSearch.trim()
+    )
     const searchMatcher = effectiveSearch
       ? createEntrySearchMatcher(effectiveSearch, deferredExactMatch, deferredStartsWith, {
           matchCase: deferredMatchCase,
@@ -1013,7 +1051,7 @@ export function TranslationGrid({
           allWords: deferredAllWords,
           endsWith: deferredEndsWith,
           searchField: deferredDualSearchEnabled ? 'source' : deferredSearchField,
-          includeId: showId
+          includeId: showId || looksLikeContentId
         })
       : null
     const translationSearchMatcher = effectiveTranslationSearch
@@ -1072,6 +1110,7 @@ export function TranslationGrid({
       if (deferredFilter === 'brackets' && bracketFilter === 'translated' && !entry.target.trim())
         return false
       if (deferredFilter === 'needs-review' && !entry.needsReview) return false
+      if (deferredFilter === 'has-notes' && !notedEntryKeys.has(entry.uid || entry.rowId)) return false
       if (
         deferredFilter === 'warnings'
       ) {
@@ -1219,6 +1258,7 @@ export function TranslationGrid({
     reviewFilter,
     effectiveSearch,
     entries,
+    notedEntryKeys,
     approvedEnglishResidueVersion,
     stickyRowIds,
     editingRowId
@@ -1273,48 +1313,6 @@ export function TranslationGrid({
     bracketFilter,
     clearSelection
   ])
-
-  // single source of truth for which entries "select-all" covers
-  const currentFilter = useMemo<FilterSpec>(
-    () => ({
-      mode: deferredFilter,
-      warningSubfilter: deferredWarningSubfilter,
-      search: effectiveSearch,
-      translationSearch: effectiveTranslationSearch,
-      dualSearch: deferredDualSearchEnabled,
-      dualSearchExclude: deferredDualSearchExclude,
-      exactMatch: deferredExactMatch,
-      startsWith: deferredStartsWith,
-      endsWith: deferredEndsWith,
-      matchCase: deferredMatchCase,
-      wholeWord: deferredWholeWord,
-      allWords: deferredAllWords,
-      searchField: deferredSearchField,
-      linkNameDescription: deferredLinkNameDescription,
-      referenceTag: deferredReferenceTag,
-      dialogueFilters: deferredDialogueFilters,
-      dialogueScope
-    }),
-    [
-      deferredFilter,
-      deferredWarningSubfilter,
-      effectiveSearch,
-      effectiveTranslationSearch,
-      deferredDualSearchEnabled,
-      deferredDualSearchExclude,
-      deferredExactMatch,
-      deferredStartsWith,
-      deferredEndsWith,
-      deferredMatchCase,
-      deferredWholeWord,
-      deferredAllWords,
-      deferredSearchField,
-      deferredLinkNameDescription,
-      deferredReferenceTag,
-      deferredDialogueFilters,
-      dialogueScope
-    ]
-  )
 
   const totalPages = Math.max(1, Math.ceil(filteredEntries.length / pageSize))
 
@@ -1488,24 +1486,8 @@ export function TranslationGrid({
     setApprovedEnglishResidueVersion((version) => version + 1)
   }
 
-  const allFiltered =
-    selection.kind === 'all-matching' &&
-    selection.excluded.size === 0 &&
-    selection.filter.mode === deferredFilter &&
-    selection.filter.search === effectiveSearch &&
-    selection.filter.translationSearch === effectiveTranslationSearch &&
-    (selection.filter.dualSearch ?? false) === deferredDualSearchEnabled &&
-    selection.filter.exactMatch === deferredExactMatch &&
-    selection.filter.startsWith === deferredStartsWith &&
-    (selection.filter.endsWith ?? false) === deferredEndsWith &&
-    (selection.filter.matchCase ?? false) === deferredMatchCase &&
-    (selection.filter.wholeWord ?? false) === deferredWholeWord &&
-    (selection.filter.allWords ?? false) === deferredAllWords &&
-    (selection.filter.searchField ?? 'all') === deferredSearchField &&
-    selection.filter.linkNameDescription === deferredLinkNameDescription &&
-    selection.filter.referenceTag === deferredReferenceTag &&
-    JSON.stringify(selection.filter.dialogueFilters) === JSON.stringify(deferredDialogueFilters) &&
-    JSON.stringify(selection.filter.dialogueScope) === JSON.stringify(dialogueScope)
+  const allPageSelected =
+    pageEntries.length > 0 && pageEntries.every((entry) => isSelected(entry.rowId))
 
   const toggleFindReplace = useCallback(() => {
     setReplaceOpen((open) => !open)
@@ -1655,7 +1637,7 @@ export function TranslationGrid({
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      selectAllMatching(currentFilter)
+      session.selectRows(pageEntries.map((entry) => entry.rowId))
     } else {
       clearSelection()
     }
@@ -1884,9 +1866,11 @@ export function TranslationGrid({
   }
 
   // Per-row translation helpers use whichever AI provider is active in Settings.
+  const activeAiProviderId = isAiProvider(config['ai_provider']) ? config['ai_provider'] : 'gemini'
+  const askAiTooltip = `Ask ${getProviderMeta(activeAiProviderId).short}`
   const renderAiButton = (entry: TranslationSessionEntry) => (
       <TranslateActionTooltipButton
-        tooltip="Ask Gemini"
+        tooltip={askAiTooltip}
         onClick={(event) => {
           event.stopPropagation()
           setAiEntry(entry)
@@ -1935,7 +1919,7 @@ export function TranslationGrid({
 
   const renderHistoryButton = (entry: TranslationSessionEntry) => (
     <TranslateActionTooltipButton
-      tooltip="History of changes"
+      tooltip="String History"
       onClick={(event) => {
         event.stopPropagation()
         setHistoryEntry(entry)
@@ -2078,6 +2062,8 @@ export function TranslationGrid({
     <TranslationHistoryDialog
       source={historyEntry.source}
       history={historyEntry.history ?? []}
+      rowId={historyEntry.rowId}
+      uid={historyEntry.uid}
       onDelete={(historyId) => session.deleteHistoryEntry(historyEntry.rowId, historyId)}
       onClose={() => setHistoryEntry(null)}
     />
@@ -2727,6 +2713,7 @@ export function TranslationGrid({
     filter === 'tags' ||
     filter === 'brackets' ||
     filter === 'needs-review' ||
+    filter === 'has-notes' ||
     filter === 'warnings' ||
     filter === 'quote-mismatch'
 
@@ -2748,6 +2735,9 @@ export function TranslationGrid({
     }
     if (filter === 'needs-review') {
       return { label: 'Flagged', count: counts.needsReview }
+    }
+    if (filter === 'has-notes') {
+      return { label: 'With notes', count: notedCount }
     }
     if (filter === 'warnings') {
       return {
@@ -2825,6 +2815,7 @@ export function TranslationGrid({
         tagsCount={counts.tags}
         bracketsCount={counts.brackets}
         needsReviewCount={counts.needsReview}
+        notesCount={notedCount}
         warningCount={warningCount}
         quoteMismatchCount={quoteMismatchCount}
         xmlTagFilter={xmlTagFilter}
@@ -3422,8 +3413,9 @@ export function TranslationGrid({
             <div className="relative z-20 flex items-center justify-center border-r border-[var(--poly-border,#1b1b22)]/70 px-2.5 py-2">
               <input
                 type="checkbox"
-                checked={allFiltered}
+                checked={allPageSelected}
                 onChange={(event) => handleSelectAll(event.target.checked)}
+                title={`Select all ${pageEntries.length} strings on this page`}
                 className="translation-selection-checkbox"
               />
             </div>
@@ -3694,8 +3686,9 @@ export function TranslationGrid({
       <div className="flex shrink-0 select-none items-center gap-2 border-b border-[#1f2329] bg-[#0f1114] px-7 py-2">
         <input
           type="checkbox"
-          checked={allFiltered}
+          checked={allPageSelected}
           onChange={(event) => handleSelectAll(event.target.checked)}
+          title={`Select all ${pageEntries.length} strings on this page`}
           className="translation-selection-checkbox"
         />
         <span className="text-[11px] font-medium tabular-nums text-neutral-500">

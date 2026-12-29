@@ -2,15 +2,13 @@ import { Boxes } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ThemedSelect } from '@/components/shared/ThemedSelect'
 import { ExtractPage } from './ExtractPage'
-import { ManageModsPage } from './ManageModsPage'
 import { MergeToolPage } from './MergeToolPage'
 import { PackagePage } from './PackagePage'
 import { TranslationSuggestionsPage } from './TranslationSuggestionsPage'
 
-type ModTool = 'manage' | 'merge' | 'extract' | 'package' | 'suggestions'
+type ModTool = 'merge' | 'extract' | 'package' | 'suggestions'
 
 const TOOLS: Array<{ id: ModTool; label: string }> = [
-  { id: 'manage', label: 'Manage projects' },
   { id: 'merge', label: 'Merge translations' },
   { id: 'extract', label: 'Extract mod' },
   { id: 'package', label: 'Create package' },
@@ -18,7 +16,7 @@ const TOOLS: Array<{ id: ModTool; label: string }> = [
 ]
 
 export function ModsPage({ embedded = false }: { embedded?: boolean }): React.JSX.Element {
-  const [activeTool, setActiveTool] = useState<ModTool>('manage')
+  const [activeTool, setActiveTool] = useState<ModTool>('merge')
   const [selectionCount, setSelectionCount] = useState(0)
   const [suggestionsReady, setSuggestionsReady] = useState(false)
   const onSuggestionsReady = useCallback(() => setSuggestionsReady(true), [])
@@ -38,7 +36,6 @@ export function ModsPage({ embedded = false }: { embedded?: boolean }): React.JS
 
   if (embedded) {
     const shortLabels: Record<ModTool, string> = {
-      manage: 'Manage',
       merge: 'Merge',
       extract: 'Extract',
       package: 'Package',
@@ -77,7 +74,6 @@ export function ModsPage({ embedded = false }: { embedded?: boolean }): React.JS
           })}
         </div>
         <main ref={contentRef} className="mods-page-main space-y-6">
-          {activeTool === 'manage' && <ManageModsPage embedded />}
           {activeTool === 'merge' && <MergeToolPage embedded />}
           {activeTool === 'extract' && <ExtractPage embedded />}
           {activeTool === 'package' && <PackagePage embedded />}
@@ -106,19 +102,19 @@ export function ModsPage({ embedded = false }: { embedded?: boolean }): React.JS
               <div className="min-w-0">
                 <h1 className="text-2xl font-semibold text-neutral-100">Mods</h1>
                 <p className="mt-1 text-sm text-neutral-500">
-                  Manage, merge, extract and package your mods.
+                  Merge, extract, package, and review suggestions for your mods.
                 </p>
               </div>
             </div>
             <ThemedSelect
-              value={activeTool || 'manage'}
+              value={activeTool || 'merge'}
               onChange={(value) => {
                 if (value === 'suggestions' && activeTool !== 'suggestions') setSuggestionsReady(false)
                 setActiveTool(value as ModTool)
                 setSelectionCount(count => count + 1)
               }}
               options={TOOLS.map(({ id, label }) => ({ value: id, label }))}
-              placeholder="Manage projects"
+              placeholder="Merge translations"
               className="w-56 shrink-0"
               triggerClassName="h-9 border-neutral-700 bg-[#131518] px-3 text-xs text-neutral-200 hover:border-neutral-600"
               menuClassName="border-neutral-700"
@@ -134,7 +130,6 @@ export function ModsPage({ embedded = false }: { embedded?: boolean }): React.JS
         }
       >
         <main ref={contentRef} className={embedded ? 'mods-page-main' : 'mods-page-main min-h-0 overflow-y-auto'}>
-          {activeTool === 'manage' && <ManageModsPage />}
           {activeTool === 'merge' && <MergeToolPage />}
           {activeTool === 'extract' && <ExtractPage />}
           {activeTool === 'package' && <PackagePage />}

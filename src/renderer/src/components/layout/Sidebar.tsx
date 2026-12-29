@@ -15,29 +15,29 @@ import { SeasonalSearchFrost } from '@/components/shared/SeasonalSearchFrost'
 import { useTheme } from '@/context/ThemeContext'
 import { cn } from '@/lib/utils'
 import { useTranslationSession } from '@/context/TranslationSession'
+import {
+  NAV_BAR_ITEMS,
+  useTranslateToolbarCustomization,
+  type NavBarItemId
+} from '@/features/translate/utils/toolbarCustomization'
 
-type NavItemConfig = { to: string; icon: React.ElementType; labelKey: string }
+type NavItemConfig = { id: NavBarItemId; to: string; icon: React.ElementType; labelKey: string }
 type NavGroupConfig = { label: string; icon: React.ElementType; items: NavItemConfig[] }
 
-const NAV_GROUPS: NavGroupConfig[] = [
-  {
-    label: 'Localization',
-    icon: FolderKanban,
-    items: [
-      { to: '/translate', icon: Languages, labelKey: 'translate' },
-      { to: '/consistency', icon: ListChecks, labelKey: 'consistency' }
-    ]
-  },
-  {
-    label: 'Game Reference',
-    icon: LibraryBig,
-    items: [
-      { to: '/dialogues', icon: GitBranch, labelKey: 'dialogues' },
-      { to: '/game-data', icon: Swords, labelKey: 'gameData' },
-      { to: '/spells', icon: WandSparkles, labelKey: 'spells' }
-    ]
-  }
-]
+const NAV_ICON_BY_ID: Record<NavBarItemId, React.ElementType> = {
+  translate: Languages,
+  consistency: ListChecks,
+  dialogues: GitBranch,
+  'game-data': Swords,
+  spells: WandSparkles
+}
+
+const NAV_ITEM_BY_ID: Record<NavBarItemId, NavItemConfig> = Object.fromEntries(
+  NAV_BAR_ITEMS.map((item) => [
+    item.id,
+    { id: item.id, to: item.to, icon: NAV_ICON_BY_ID[item.id], labelKey: item.labelKey }
+  ])
+) as Record<NavBarItemId, NavItemConfig>
 
 const BG3_REFERENCE_PATHS = new Set(['/dialogues', '/game-data', '/spells'])
 
@@ -176,6 +176,9 @@ export function Sidebar({
   const { t } = useAppTranslation('sidebar')
   const { theme } = useTheme()
   const { gameProfile, phase, modName } = useTranslationSession()
+  const toolbarCustomization = useTranslateToolbarCustomization()
+  const location = useLocation()
+  const navigate = useNavigate()
   const [shouldRenderDock, setShouldRenderDock] = useState(!hidden)
   const dockRef = useRef<HTMLElement | null>(null)
   const hasActiveProject = phase === 'loaded' && modName.trim().length > 0
@@ -183,6 +186,26 @@ export function Sidebar({
   // Keep them out of the navigation on the setup screen, where no project has
   // been entered yet.
   const showBg3Reference = gameProfile === 'bg3' && hasActiveProject
+
+  const orderedNavItems = toolbarCustomization.nav.order
+    .filter((id) => !toolbarCustomization.nav.hidden.includes(id))
+    .map((id) => NAV_ITEM_BY_ID[id])
+    .filter(
+      (item): item is NavItemConfig =>
+        Boolean(item) &&
+        (item.to !== '/consistency' || hasActiveProject) &&
+        (showBg3Reference || !BG3_REFERENCE_PATHS.has(item.to))
+    )
+
+  // If the user hides the currently open tab in Toolbar settings, move cleanly to the first visible tab.
+  useEffect(() => {
+    if (!hasActiveProject || orderedNavItems.length === 0) return
+    const isManagedTab = NAV_BAR_ITEMS.some((item) => item.to === location.pathname)
+    if (!isManagedTab) return
+    if (!orderedNavItems.some((item) => item.to === location.pathname)) {
+      navigate(orderedNavItems[0].to, { replace: true })
+    }
+  }, [hasActiveProject, location.pathname, navigate, orderedNavItems])
   useLayoutEffect(() => {
     if (hidden && !shouldRenderDock) return
 
@@ -244,16 +267,31 @@ export function Sidebar({
     <aside ref={dockRef} className="sidebar-shell group/sidebar fixed top-0 left-0 z-40 flex h-screen w-16 flex-col overflow-hidden border-r border-[#1f2329] bg-[#0f1114] transition-[width] duration-200 hover:w-72">
       {theme === 'liquid-glass' && <SeasonalSearchFrost frostOnly pillInset />}
       <nav className="sidebar-nav relative z-20 flex-1 overflow-y-auto px-2 py-3">
-        {NAV_GROUPS.map((group) => {
-          const items = group.items.filter(
-            (item) =>
-              (item.to !== '/consistency' || hasActiveProject) &&
-              (showBg3Reference || !BG3_REFERENCE_PATHS.has(item.to))
-          )
-          return items.length > 0 ? (
-            <NavCapsule key={group.label} group={{ ...group, items }} translate={t} />
+        {theme === 'liquid-glass' ? (
+          orderedNavItems.length > 0 ? (
+            <NavCapsule
+              group={{ label: 'Navigation', icon: FolderKanban, items: orderedNavItems }}
+              translate={t}
+            />
           ) : null
-        })}
+        ) : (
+          [
+            {
+              label: 'Localization',
+              icon: FolderKanban,
+              items: orderedNavItems.filter((item) => !BG3_REFERENCE_PATHS.has(item.to))
+            },
+            {
+              label: 'Game Reference',
+              icon: LibraryBig,
+              items: orderedNavItems.filter((item) => BG3_REFERENCE_PATHS.has(item.to))
+            }
+          ].map((group) =>
+            group.items.length > 0 ? (
+              <NavCapsule key={group.label} group={group} translate={t} />
+            ) : null
+          )
+        )}
       </nav>
     </aside>
   )

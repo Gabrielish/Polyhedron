@@ -32,8 +32,17 @@ export const ROW_TOOLBAR_ITEMS = [
   { id: 'status-verified', label: 'Verified status' }
 ] as const
 
-export type SearchToolbarItemId = typeof SEARCH_TOOLBAR_ITEMS[number]['id']
-export type RowToolbarItemId = typeof ROW_TOOLBAR_ITEMS[number]['id']
+export const NAV_BAR_ITEMS = [
+  { id: 'translate', label: 'Translate', to: '/translate', labelKey: 'translate' },
+  { id: 'consistency', label: 'Consistency', to: '/consistency', labelKey: 'consistency' },
+  { id: 'dialogues', label: 'Dialogue Nodes', to: '/dialogues', labelKey: 'dialogues' },
+  { id: 'game-data', label: 'Game Data', to: '/game-data', labelKey: 'gameData' },
+  { id: 'spells', label: 'Spells', to: '/spells', labelKey: 'spells' }
+] as const
+
+export type SearchToolbarItemId = (typeof SEARCH_TOOLBAR_ITEMS)[number]['id']
+export type RowToolbarItemId = (typeof ROW_TOOLBAR_ITEMS)[number]['id']
+export type NavBarItemId = (typeof NAV_BAR_ITEMS)[number]['id']
 
 export interface ToolbarListPreference<Id extends string> {
   order: Id[]
@@ -43,49 +52,88 @@ export interface ToolbarListPreference<Id extends string> {
 export interface TranslateToolbarCustomization {
   search: ToolbarListPreference<SearchToolbarItemId>
   row: ToolbarListPreference<RowToolbarItemId>
+  nav: ToolbarListPreference<NavBarItemId>
+  floatingOuterBorder: boolean
 }
 
 export const DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION: TranslateToolbarCustomization = {
-  search: { order: SEARCH_TOOLBAR_ITEMS.map(item => item.id), hidden: [] },
+  search: { order: SEARCH_TOOLBAR_ITEMS.map((item) => item.id), hidden: [] },
   row: {
     order: [
-      'reveal-in-translate', 'ai', 'similarity', 'history', 'apply-tag', 'review-note', 'notes',
-      'gender-default', 'gender-female', 'gender-neutral',
-      'status-untranslated', 'status-not-verified', 'status-needs-review', 'status-verified'
+      'reveal-in-translate',
+      'ai',
+      'similarity',
+      'history',
+      'apply-tag',
+      'review-note',
+      'notes',
+      'gender-default',
+      'gender-female',
+      'gender-neutral',
+      'status-untranslated',
+      'status-not-verified',
+      'status-needs-review',
+      'status-verified'
     ],
     hidden: []
-  }
+  },
+  nav: {
+    order: NAV_BAR_ITEMS.map((item) => item.id),
+    hidden: []
+  },
+  floatingOuterBorder: true
+}
+
+export function applyFloatingOuterBorder(enabled: boolean): void {
+  if (typeof document === 'undefined') return
+  document.documentElement.dataset.floatingOuterBorder = enabled ? 'on' : 'off'
 }
 
 export function useTranslateToolbarCustomization(): TranslateToolbarCustomization {
   const [customization, setCustomization] = useState(readTranslateToolbarCustomization)
-  useEffect(() => subscribeToTranslateToolbarCustomization(() => {
-    setCustomization(readTranslateToolbarCustomization())
-  }), [])
+  useEffect(() => {
+    applyFloatingOuterBorder(customization.floatingOuterBorder)
+  }, [customization.floatingOuterBorder])
+  useEffect(
+    () =>
+      subscribeToTranslateToolbarCustomization(() => {
+        const next = readTranslateToolbarCustomization()
+        applyFloatingOuterBorder(next.floatingOuterBorder)
+        setCustomization(next)
+      }),
+    []
+  )
   return customization
 }
 
 function normalizeList<Id extends string>(
   value: unknown,
   allowed: readonly Id[],
-  fallback: ToolbarListPreference<Id>
+  fallback: ToolbarListPreference<Id>,
+  requireAtLeastOneVisible = false
 ): ToolbarListPreference<Id> {
-  const record = value && typeof value === 'object' ? value as Partial<ToolbarListPreference<Id>> : {}
+  const record =
+    value && typeof value === 'object' ? (value as Partial<ToolbarListPreference<Id>>) : {}
   const legacyExpansions: Record<string, string[]> = {
     gender: ['gender-default', 'gender-female', 'gender-neutral'],
-    'review-statuses': ['status-untranslated', 'status-not-verified', 'status-needs-review', 'status-verified']
+    'review-statuses': [
+      'status-untranslated',
+      'status-not-verified',
+      'status-needs-review',
+      'status-verified'
+    ]
   }
   const rawOrder = Array.isArray(record.order)
-    ? record.order.flatMap(id => legacyExpansions[String(id)] ?? [String(id)])
+    ? record.order.flatMap((id) => legacyExpansions[String(id)] ?? [String(id)])
     : []
-  const order = rawOrder
-      .filter((id, index, list): id is Id =>
+  const order = rawOrder.filter(
+    (id, index, list): id is Id =>
       allowed.includes(id as Id) && list.indexOf(id) === index
-    )
+  )
   if (allowed.includes('reveal-in-translate' as Id) && !rawOrder.includes('reveal-in-translate')) {
     order.unshift('reveal-in-translate' as Id)
   }
-  if (!rawOrder.includes('notes')) {
+  if (allowed.includes('notes' as Id) && !rawOrder.includes('notes')) {
     const noteIndex = order.indexOf('notes' as Id)
     const reviewIndex = order.indexOf('review-note' as Id)
     if (noteIndex >= 0 && reviewIndex >= 0) {
@@ -93,11 +141,17 @@ function normalizeList<Id extends string>(
       order.splice(reviewIndex + 1, 0, 'notes' as Id)
     }
   }
+  const fullOrder = [...order, ...fallback.order.filter((id) => !order.includes(id))]
   const hidden = Array.isArray(record.hidden)
     ? [...new Set(record.hidden.filter((id): id is Id => allowed.includes(id as Id)))]
     : []
+  if (requireAtLeastOneVisible && hidden.length >= fullOrder.length && fullOrder.length > 0) {
+    const first = fullOrder[0]
+    const idx = hidden.indexOf(first)
+    if (idx >= 0) hidden.splice(idx, 1)
+  }
   return {
-    order: [...order, ...fallback.order.filter(id => !order.includes(id))],
+    order: fullOrder,
     hidden
   }
 }
@@ -106,28 +160,43 @@ export function readTranslateToolbarCustomization(): TranslateToolbarCustomizati
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY)
     const parsed: unknown = stored ? JSON.parse(stored) : null
-    const value = parsed && typeof parsed === 'object'
-      ? parsed as Partial<TranslateToolbarCustomization>
-      : {}
+    const value =
+      parsed && typeof parsed === 'object'
+        ? (parsed as Partial<TranslateToolbarCustomization>)
+        : {}
+    const floatingOuterBorder =
+      typeof value.floatingOuterBorder === 'boolean'
+        ? value.floatingOuterBorder
+        : DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION.floatingOuterBorder
+    applyFloatingOuterBorder(floatingOuterBorder)
     return {
       search: normalizeList(
         value.search,
-        SEARCH_TOOLBAR_ITEMS.map(item => item.id),
+        SEARCH_TOOLBAR_ITEMS.map((item) => item.id),
         DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION.search
       ),
       row: normalizeList(
         value.row,
-        ROW_TOOLBAR_ITEMS.map(item => item.id),
+        ROW_TOOLBAR_ITEMS.map((item) => item.id),
         DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION.row
-      )
+      ),
+      nav: normalizeList(
+        value.nav,
+        NAV_BAR_ITEMS.map((item) => item.id),
+        DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION.nav,
+        true
+      ),
+      floatingOuterBorder
     }
   } catch {
+    applyFloatingOuterBorder(DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION.floatingOuterBorder)
     return DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION
   }
 }
 
 export function saveTranslateToolbarCustomization(value: TranslateToolbarCustomization): void {
   try {
+    applyFloatingOuterBorder(value.floatingOuterBorder)
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
     window.dispatchEvent(new Event(TRANSLATE_TOOLBAR_CUSTOMIZATION_EVENT))
   } catch {
@@ -135,9 +204,7 @@ export function saveTranslateToolbarCustomization(value: TranslateToolbarCustomi
   }
 }
 
-export function subscribeToTranslateToolbarCustomization(
-  listener: () => void
-): () => void {
+export function subscribeToTranslateToolbarCustomization(listener: () => void): () => void {
   window.addEventListener(TRANSLATE_TOOLBAR_CUSTOMIZATION_EVENT, listener)
   window.addEventListener('storage', listener)
   return () => {

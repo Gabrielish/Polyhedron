@@ -5,7 +5,7 @@ import type { SimilarEntry } from '../services/similarity.service'
 export class OpenAIPipeline extends BasePipeline {
   constructor(
     private readonly apiKey: string,
-    private readonly model = 'gpt-4o-mini'
+    private readonly model = 'gpt-6-luna'
   ) {
     super()
   }

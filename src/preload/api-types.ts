@@ -1,7 +1,13 @@
 import type { ElectronAPI } from '@electron-toolkit/preload'
 
 export type UnsubscribeFn = () => void
-export type AiProviderId = 'openai' | 'anthropic' | 'gemini' | 'grok'
+export type AiProviderId =
+  | 'openai'
+  | 'anthropic'
+  | 'gemini'
+  | 'grok'
+  | 'deepseek'
+  | 'openrouter'
 export type TranslationProvider = AiProviderId | 'deepl' | 'google' | 'manual'
 
 // The four variables every translation prompt must contain. Highlighted in the editor and
@@ -151,6 +157,7 @@ export interface ModInfo {
   totalStrings: number
   translatedStrings: number
   lastFilePath: string | null
+  gameProfile?: TranslationGameProfile
   updatedAt: string | null
 }
 
@@ -216,10 +223,14 @@ export type ConfigKey =
   | 'anthropic_key'
   | 'gemini_key'
   | 'grok_key'
+  | 'deepseek_key'
+  | 'openrouter_key'
   | 'openai_model'
   | 'anthropic_model'
   | 'gemini_model'
   | 'grok_model'
+  | 'deepseek_model'
+  | 'openrouter_model'
   | 'ai_provider'
   | 'ai_active_prompt_slot'
   | 'ai_similarity_enabled'
@@ -245,6 +256,13 @@ export type ConfigKey =
   | 'theme_accent_foreground'
   | 'theme_app_icon_style'
   | 'cloud_auto_sync_interval'
+  | 'cloud_sync_provider'
+  | 'cloud_folder_path'
+  | 'cloud_webdav_url'
+  | 'cloud_webdav_username'
+  | 'cloud_webdav_password'
+  | 'cloud_github_repo'
+  | 'cloud_github_token'
 
 export type UserErrorCode =
   | 'common.unknown'
@@ -414,6 +432,7 @@ export interface ModApi {
     name: string
     totalStrings?: number
     lastFilePath?: string
+    gameProfile?: TranslationGameProfile
   }): Promise<{ success: boolean }>
   rename(params: { modName: string; nextName: string }): Promise<{ success: boolean }>
   storeFile(params: { modName: string; filePath: string }): Promise<{ storedPath: string }>
@@ -440,12 +459,32 @@ export interface ModApi {
   }): Promise<{ outputPath: string }>
   exportLocalizationPak(params: {
     outputPath: string
+    gameProfile?: TranslationGameProfile
     entries: XmlEntry[]
   }): Promise<{ outputPath: string }>
   injectLocalizationPak(params: {
     platform: 'windows' | 'macos'
+    gameProfile?: TranslationGameProfile
     entries: XmlEntry[]
   }): Promise<{ pakPath: string; backupCreated: boolean }>
+  injectModPak(params: {
+    platform: 'windows' | 'macos'
+    gameProfile?: TranslationGameProfile
+    modName: string
+    targetLang: string
+    bg3LanguageFolder: string
+    autoEnable?: boolean
+    entries: XmlEntry[]
+  }): Promise<{
+    pakPath: string
+    modsDir: string
+    enabledInModSettings: boolean
+    backupCreated: boolean
+  }>
+  openModsFolder(params: {
+    platform: 'windows' | 'macos'
+    gameProfile?: TranslationGameProfile
+  }): Promise<{ modsDir: string }>
   delete(params: { modName: string }): Promise<DeleteModResult>
   previewDelete(params: { modName: string }): Promise<DeleteModPreview>
   setPriority(params: { modName: string; priority: number | null }): Promise<{ success: boolean }>
@@ -546,6 +585,7 @@ export interface AiApi {
   translate(payload: AiTranslatePayload): Promise<string>
   variants(payload: AiVariantsPayload): Promise<AiVariantsResult>
   translateBatch(payload: AiBatchPayload): Promise<{ jobId: string }>
+  listModels(provider: AiProviderId): Promise<string[]>
 }
 
 export interface PromptSlotApi {
@@ -660,9 +700,26 @@ export interface MetricsApi {
   }): Promise<MetricsModBucket[]>
 }
 
+export type FeedbackType = 'bug' | 'feature' | 'game-issue' | 'general'
+
+export interface FeedbackSubmissionPayload {
+  type: FeedbackType
+  description: string
+  steps?: string
+  contact?: string
+  includeSystemInfo?: boolean
+  gameProfile?: TranslationGameProfile
+}
+
+export interface FeedbackSubmissionResult {
+  deliveredVia: 'email' | 'github'
+}
+
 export interface AppApi {
   app: {
     getVersion(): Promise<string>
+    submitFeedback(payload: FeedbackSubmissionPayload): Promise<FeedbackSubmissionResult>
+    openFeedbackGitHub(payload: FeedbackSubmissionPayload): Promise<void>
   }
   translation: TranslationApi
   dictionary: DictionaryApi
@@ -760,21 +817,21 @@ export interface WorkspaceApi {
   }): Promise<{ backupPath: string; stats: { translated: number; total: number } }>
 }
 
+export type CloudProviderId = 'google-drive' | 'folder' | 'webdav' | 'github'
+
+export interface CloudAccountInfo {
+  connected: boolean
+  provider?: CloudProviderId
+  providerLabel?: string
+  displayName?: string
+  emailAddress?: string
+  photoLink?: string
+  photoDataUrl?: string
+}
+
 export interface CloudApi {
-  account(): Promise<{
-    connected: boolean
-    displayName?: string
-    emailAddress?: string
-    photoLink?: string
-    photoDataUrl?: string
-  }>
-  connect(): Promise<{
-    connected: boolean
-    displayName?: string
-    emailAddress?: string
-    photoLink?: string
-    photoDataUrl?: string
-  }>
+  account(): Promise<CloudAccountInfo>
+  connect(): Promise<CloudAccountInfo>
   disconnect(): Promise<{ connected: false }>
   upload(params?: {
     sessionKey?: string

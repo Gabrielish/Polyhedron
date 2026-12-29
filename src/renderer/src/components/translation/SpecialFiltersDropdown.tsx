@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Code2, Flag, Quote, SlidersHorizontal, TriangleAlert } from 'lucide-react'
+import { Check, ChevronDown, Code2, Flag, NotebookPen, Quote, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { memo, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
@@ -11,6 +11,7 @@ export type SpecialFilterMode =
   | 'tags'
   | 'brackets'
   | 'needs-review'
+  | 'has-notes'
   | 'warnings'
   | 'quote-mismatch'
 
@@ -23,6 +24,7 @@ interface SpecialFiltersDropdownProps {
   tagsCount: number
   bracketsCount: number
   needsReviewCount: number
+  notesCount: number
   warningCount: number
   quoteMismatchCount: number
   xmlTagFilter: SpecialSubFilter
@@ -40,6 +42,7 @@ export const SpecialFiltersDropdown = memo(function SpecialFiltersDropdown({
   tagsCount,
   bracketsCount,
   needsReviewCount,
+  notesCount,
   warningCount,
   quoteMismatchCount,
   xmlTagFilter,
@@ -259,6 +262,26 @@ export const SpecialFiltersDropdown = memo(function SpecialFiltersDropdown({
                 <span className="flex items-center gap-1.5 font-mono text-[11px] text-[#7c7d85] tabular-nums">
                   {needsReviewCount.toLocaleString()}
                   {filter === 'needs-review' && <Check size={12} className="text-white" />}
+                </span>
+              </button>
+
+              {/* Strings with notes */}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false)
+                  onSelectFilter('has-notes')
+                }}
+                className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-[12.5px] text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#202027)]"
+              >
+                <span className="flex items-center gap-2">
+                  <NotebookPen size={13} className="text-sky-400/85" />
+                  <span>Strings with notes</span>
+                </span>
+                <span className="flex items-center gap-1.5 font-mono text-[11px] text-[#7c7d85] tabular-nums">
+                  {notesCount.toLocaleString()}
+                  {filter === 'has-notes' && <Check size={12} className="text-white" />}
                 </span>
               </button>
 

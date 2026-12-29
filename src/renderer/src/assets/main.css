@@ -21,13 +21,13 @@ html[data-theme]:not([data-theme="classic"]) {
   --app-modal-inset-bg: color-mix(in srgb, var(--color-background) 78%, black);
 }
 html[data-theme="liquid-glass"]:root {
-  --app-panel-bg: #101010;
-  --app-panel-border: #292929;
+  --app-panel-bg: var(--poly-surface-deep, #101010);
+  --app-panel-border: var(--poly-border, #292929);
   --app-panel-shadow: inset 0 1px 0 rgb(255 255 255 / 7%), 0 12px 30px rgb(0 0 0 / 18%);
   --app-panel-filter: blur(18px) saturate(125%);
-  --app-modal-input-bg: #101010;
-  --app-modal-input-border: #292929;
-  --app-modal-inset-bg: #090909;
+  --app-modal-input-bg: var(--poly-surface, #101010);
+  --app-modal-input-border: var(--poly-border, #292929);
+  --app-modal-inset-bg: var(--poly-surface-deep, #090909);
 }
 html[data-theme="polyhedron-green"], html[data-theme="duolingo-dark"] {
   --app-panel-radius: 0.65rem;
@@ -242,9 +242,9 @@ input:not(:disabled):is(:not([type]), [type="text"], [type="search"], [type="ema
   flex: 0 0 auto;
   cursor: pointer;
   accent-color: var(--poly-accent, #8c52ff);
-  border: 1px solid #3a3a3a;
+  border: 1px solid var(--poly-border-strong, #3a3a3a);
   border-radius: 0.2rem;
-  background-color: #050505 !important;
+  background-color: var(--poly-surface-deep, #09090b) !important;
   background-image: none !important;
   display: inline-grid;
   place-content: center;
@@ -257,7 +257,7 @@ input:not(:disabled):is(:not([type]), [type="text"], [type="search"], [type="ema
 }
 
 .translation-selection-checkbox:not(:checked) {
-  background-color: #050505 !important;
+  background-color: var(--poly-surface-deep, #09090b) !important;
   background-image: none !important;
 }
 
@@ -1394,9 +1394,9 @@ html[data-theme="liquid-glass"] .app-content-shell main button:not(:disabled):no
     transform 160ms ease;
 }
 html[data-theme="liquid-glass"] .app-content-shell main button:not(:disabled):not(.translate-row-ghost-btn):not(.translate-gender-btn):not(.translate-status-btn):not(.translate-batch-pill):not(.translate-uid-pill):not(.translate-pagination-btn):hover {
-  background-color: #181818;
-  border-color: #454545;
-  color: #ffffff;
+  background-color: var(--poly-surface-elevated, #181818);
+  border-color: var(--poly-border-strong, #454545);
+  color: var(--poly-fg, #ffffff);
   box-shadow: none;
 }
 html[data-theme="liquid-glass"] .app-content-shell main button[class~="bg-amber-500"],
@@ -1416,9 +1416,9 @@ html[data-theme="liquid-glass"] .app-content-shell main button[class~="bg-amber-
 html[data-theme="liquid-glass"] .app-content-shell main input,
 html[data-theme="liquid-glass"] .app-content-shell main textarea,
 html[data-theme="liquid-glass"] .app-content-shell main select {
-  border-color: #292929;
-  background-color: #0b0b0b;
-  color: #eeeeee;
+  border-color: var(--poly-border, #292929);
+  background-color: var(--poly-surface-deep, #0b0b0b);
+  color: var(--poly-fg, #eeeeee);
 }
 html[data-theme="liquid-glass"] .app-content-shell main input:focus,
 html[data-theme="liquid-glass"] .app-content-shell main textarea:focus,
@@ -2085,7 +2085,8 @@ html[data-theme="liquid-glass"] .sidebar-footer {
 
 /* Align the Translate and Glossary side capsules to the dock's bottom edge. */
 @media (min-width: 701px) {
-  html[data-theme="liquid-glass"] .translation-pagination-footer {
+  html[data-theme="liquid-glass"] .translation-pagination-footer,
+  html[data-theme="liquid-glass"] .translation-batch-floating-dock {
     bottom: 24px;
   }
 }
@@ -3157,30 +3158,67 @@ html[data-theme="liquid-glass"] .translation-pagination-controls {
   display: block;
 }
 @keyframes polyDropdownIn {
-  from {
+  0% {
     opacity: 0;
-    transform: translateY(-4px) scale(0.96);
+    transform: translate3d(0, -3px, 0) scale(0.97);
   }
-  to {
+  100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 @keyframes polyDropdownInUp {
-  from {
+  0% {
     opacity: 0;
-    transform: translateY(4px) scale(0.96);
+    transform: translate3d(0, 3px, 0) scale(0.97);
   }
-  to {
+  100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes polySubmenuInRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(-4px, 0, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes polySubmenuInLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(4px, 0, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 .poly-dropdown-in {
-  animation: polyDropdownIn 85ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+  animation: polyDropdownIn 115ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .poly-dropdown-in-up {
-  animation: polyDropdownInUp 85ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+  animation: polyDropdownInUp 115ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.poly-submenu-in-right {
+  will-change: transform, opacity;
+  animation: polySubmenuInRight 110ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.poly-submenu-in-left {
+  will-change: transform, opacity;
+  animation: polySubmenuInLeft 110ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Subtle Antigravity elevation on floating menus & dropdowns (dark mode) */
+html[data-theme="liquid-glass"]:not([data-color-mode="light"]) :is([role="menu"], [role="listbox"]):is(.poly-dropdown-in, .poly-dropdown-in-up, .poly-submenu-in-right, .poly-submenu-in-left) {
+  box-shadow:
+    0 6px 20px rgb(0 0 0 / 24%),
+    0 1px 4px rgb(0 0 0 / 14%) !important;
 }
 
 /* Strong contrast mode: crisp borders and higher-contrast secondary labels. */
@@ -3698,8 +3736,8 @@ html[data-theme="liquid-glass"] .sidebar-shell:focus,
 html[data-theme="liquid-glass"] .sidebar-shell:focus-within {
   overflow: hidden !important;
   border-radius: 9999px !important;
-  border: 1px solid rgb(255 255 255 / 15%) !important;
-  background-color: rgb(16 17 21 / 68%) !important;
+  border: 1px solid color-mix(in srgb, var(--poly-fg, #ffffff) 16%, transparent) !important;
+  background-color: color-mix(in srgb, var(--poly-surface, #101115) 72%, transparent) !important;
   background-image: linear-gradient(
     135deg,
     rgb(255 255 255 / 9%),
@@ -3711,27 +3749,52 @@ html[data-theme="liquid-glass"] .sidebar-shell:focus-within {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 14%),
     inset 0 -1px 0 rgb(0 0 0 / 28%),
-    0 0 0 3px rgb(8 9 12 / 72%),
-    0 0 0 4px rgb(255 255 255 / 10%),
-    0 18px 44px rgb(0 0 0 / 54%) !important;
+    0 0 0 3px color-mix(in srgb, var(--poly-bg, #08090c) 76%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--poly-fg, #ffffff) 11%, transparent),
+    0 18px 44px rgb(0 0 0 / 48%) !important;
   transform: translateX(-50%) translateY(0) !important;
 }
 
 html[data-theme="liquid-glass"] .sidebar-shell > .poly-seasonal-frost-overlay,
-html[data-theme="liquid-glass"] .translation-pagination-controls > .poly-seasonal-frost-overlay {
+html[data-theme="liquid-glass"] .translation-pagination-controls > .poly-seasonal-frost-overlay,
+html[data-theme="liquid-glass"] .translation-batch-circle .poly-seasonal-frost-overlay {
   display: block !important;
   border-radius: 9999px !important;
   overflow: hidden !important;
   opacity: 0.72;
 }
 
+/* Optional single-contour mode: hides the extra outer halo ring on floating bars. */
+html[data-theme="liquid-glass"][data-floating-outer-border="off"] .sidebar-shell,
+html[data-theme="liquid-glass"][data-floating-outer-border="off"] .sidebar-shell:hover,
+html[data-theme="liquid-glass"][data-floating-outer-border="off"] .sidebar-shell:focus,
+html[data-theme="liquid-glass"][data-floating-outer-border="off"] .sidebar-shell:focus-within {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 14%),
+    inset 0 -1px 0 rgb(0 0 0 / 28%),
+    0 18px 44px rgb(0 0 0 / 48%) !important;
+}
+
+@media (min-width: 701px) {
+  html[data-theme="liquid-glass"][data-floating-outer-border="off"] .translation-pagination-controls,
+  html[data-theme="liquid-glass"][data-floating-outer-border="off"] .translation-pagination-controls:hover,
+  html[data-theme="liquid-glass"][data-floating-outer-border="off"] .translation-batch-circle,
+  html[data-theme="liquid-glass"][data-floating-outer-border="off"] .translation-batch-circle:hover {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 14%),
+      inset 0 -1px 0 rgb(0 0 0 / 28%),
+      0 18px 44px rgb(0 0 0 / 48%) !important;
+  }
+}
+
 @media (min-width: 701px) {
   html[data-theme="liquid-glass"] .translation-pagination-controls,
-  html[data-theme="liquid-glass"] .translation-pagination-controls:hover {
-    overflow: hidden !important;
+  html[data-theme="liquid-glass"] .translation-pagination-controls:hover,
+  html[data-theme="liquid-glass"] .translation-batch-circle,
+  html[data-theme="liquid-glass"] .translation-batch-circle:hover {
     border-radius: 9999px !important;
-    border: 1px solid rgb(255 255 255 / 15%) !important;
-    background-color: rgb(16 17 21 / 68%) !important;
+    border: 1px solid color-mix(in srgb, var(--poly-fg, #ffffff) 16%, transparent) !important;
+    background-color: color-mix(in srgb, var(--poly-surface, #101115) 72%, transparent) !important;
     background-image: linear-gradient(
       135deg,
       rgb(255 255 255 / 9%),
@@ -3743,10 +3806,23 @@ html[data-theme="liquid-glass"] .translation-pagination-controls > .poly-seasona
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 14%),
       inset 0 -1px 0 rgb(0 0 0 / 28%),
-      0 0 0 3px rgb(8 9 12 / 72%),
-      0 0 0 4px rgb(255 255 255 / 10%),
-      0 18px 44px rgb(0 0 0 / 54%) !important;
+      0 0 0 3px color-mix(in srgb, var(--poly-bg, #08090c) 76%, transparent),
+      0 0 0 4px color-mix(in srgb, var(--poly-fg, #ffffff) 11%, transparent),
+      0 18px 44px rgb(0 0 0 / 48%) !important;
+  }
+
+  html[data-theme="liquid-glass"] .translation-pagination-controls,
+  html[data-theme="liquid-glass"] .translation-pagination-controls:hover {
+    overflow: hidden !important;
     padding: 6px 10px 6px 14px !important;
+  }
+
+  html[data-theme="liquid-glass"] .translation-batch-circle,
+  html[data-theme="liquid-glass"] .translation-batch-circle:hover {
+    overflow: visible !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 6px 10px !important;
   }
 
   html[data-theme="liquid-glass"] .translation-pagination-controls > div > button {
@@ -4017,7 +4093,7 @@ html:root[data-theme="liquid-glass"] :is(
   [class~="bg-[#181c21]"], [class~="bg-[#20242a]"], [class~="bg-[#1d2127]"],
   [class~="bg-[#2a2f37]"], [class~="bg-[#242830]"], [class~="bg-[#273238]"]
 ):not(.app-skeleton-block):not(.app-loading-skeleton *):not(.app-loading-skeleton) {
-  background-color: #181818 !important;
+  background-color: var(--poly-surface-elevated, #181818) !important;
 }
 html:root[data-theme="liquid-glass"] :is(
   [class~="bg-[#131518]"], [class~="bg-[#0f1114]"], [class~="bg-[#141416]"],
@@ -4030,16 +4106,18 @@ html:root[data-theme="liquid-glass"] :is(
 html:root[data-theme="liquid-glass"] :is(
   [class~="bg-[#0c0d0f]"], [class~="bg-[#0a0a0c]"]
 ):not(.app-skeleton-block):not(.app-loading-skeleton *):not(.app-loading-skeleton):not(.app-modal-panel *) {
-  background-color: #090909 !important;
+  background-color: var(--poly-surface-deep, #090909) !important;
 }
 html:root[data-theme="liquid-glass"] :is(
   [class~="hover:bg-[#1f2329]"], [class~="hover:bg-[#181b1f]"],
-  [class~="hover:bg-[#1c1f24]"]
+  [class~="hover:bg-[#1c1f24]"], [class~="hover:bg-[#232326]"],
+  [class~="hover:bg-[#25252b]"], [class~="hover:bg-[#282832]"],
+  [class~="hover:bg-[#2a2a33]"]
 ):not(.app-loading-skeleton *):not(.sidebar-shell *):hover {
-  background-color: #181818 !important;
+  background-color: var(--poly-surface-elevated, #181818) !important;
 }
 html:root[data-theme="liquid-glass"] [class~="focus-visible:bg-[#181b1f]"]:focus-visible {
-  background-color: #181818 !important;
+  background-color: var(--poly-surface-elevated, #181818) !important;
 }
 
 /* Let active icons glow across the nav/footer seam when the dock fits.
@@ -4137,10 +4215,19 @@ html[data-theme] .provider-api-key-field > button:focus-visible {
   overflow-wrap: anywhere;
 }
 [data-sonner-toast][data-styled="true"] [data-button] {
-  background: var(--poly-surface, #121216) !important;
+  height: 30px !important;
+  padding: 0 12px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  background: var(--poly-surface, #16161b) !important;
   color: var(--poly-fg, #f1f1f1) !important;
-  border: 1px solid var(--poly-border-strong, #2c2c36) !important;
+  border: 1px solid var(--poly-border-strong, #2e2e38) !important;
   border-radius: 9999px !important;
+  transition: background-color 140ms ease, border-color 140ms ease !important;
+}
+[data-sonner-toast][data-styled="true"] [data-button]:hover {
+  background: var(--poly-surface-hover, #23232c) !important;
+  border-color: var(--poly-border-strong, #3c3c48) !important;
 }
 [data-sonner-toast][data-styled="true"] [data-cancel],
 [data-sonner-toast][data-styled="true"] [data-close-button] {
@@ -4231,4 +4318,912 @@ html[data-theme] .app-modal-panel button:is([aria-label="Close"], [aria-label="C
 html[data-theme] [role="dialog"] button:is([aria-label="Close"], [aria-label="Close settings"]),
 html[data-theme] [role="alertdialog"] button:is([aria-label="Close"], [aria-label="Close settings"]) {
   border-radius: 9999px !important;
+}
+
+/* Settings → Toolbar navigation dock preview */
+.poly-nav-preview-dock {
+  background-color: color-mix(in srgb, var(--poly-surface, #121318) 84%, transparent) !important;
+  border-color: color-mix(in srgb, var(--poly-fg, #ffffff) 16%, transparent) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 14%),
+    inset 0 -1px 0 rgb(0 0 0 / 28%),
+    0 0 0 3px color-mix(in srgb, var(--poly-bg, #08090c) 78%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--poly-fg, #ffffff) 11%, transparent),
+    0 12px 28px rgb(0 0 0 / 42%);
+}
+.poly-nav-preview-dock[data-outer-border="off"] {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 14%),
+    inset 0 -1px 0 rgb(0 0 0 / 28%),
+    0 12px 28px rgb(0 0 0 / 42%);
+}
+
+/* ==========================================================================
+   Antigravity Light Theme (html[data-color-mode="light"])
+   Matches Antigravity's crisp white canvas (#FFFFFF), soft cool-gray sidebar
+   & cards (#F7F8FA), clean hairline dividers (#E4E7EC), and frosted white
+   floating dock / pagination capsules.
+   ========================================================================== */
+html[data-theme="liquid-glass"][data-color-mode="light"] {
+  --app-panel-bg: var(--poly-surface-deep, #f8f9fb);
+  --app-panel-border: var(--poly-border, #e4e7ec);
+  --app-panel-divider: var(--poly-border, #e4e7ec);
+  --app-panel-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+  --app-panel-filter: none;
+  --app-modal-input-bg: #ffffff;
+  --app-modal-input-border: var(--poly-border, #dfe3eb);
+  --app-modal-inset-bg: var(--poly-surface-deep, #f7f8fa);
+  --color-background: var(--poly-bg, #ffffff);
+  --color-background-soft: var(--poly-surface-deep, #f7f8fa);
+  scrollbar-color: rgb(15 23 42 / 22%) transparent;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] body,
+html[data-theme="liquid-glass"][data-color-mode="light"] #root,
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell,
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main {
+  background: var(--poly-bg, #ffffff) !important;
+  background-color: var(--poly-bg, #ffffff) !important;
+  color: var(--poly-fg, #111318) !important;
+}
+
+html[data-color-mode="light"] ::selection {
+  background-color: color-mix(in srgb, var(--poly-accent, #2f71e3) 22%, transparent);
+  color: var(--poly-fg, #111318);
+}
+
+html[data-color-mode="light"] .whitespace-selection-highlight {
+  background-color: color-mix(in srgb, var(--poly-accent, #2f71e3) 22%, transparent);
+  color: var(--poly-fg, #111318);
+}
+
+/* Titlebar */
+html[data-theme="liquid-glass"][data-color-mode="light"] .poly-titlebar {
+  background-color: var(--poly-surface-sidebar, #f7f8fa) !important;
+  border-bottom-color: var(--poly-border, #e4e7ec) !important;
+  color: var(--poly-fg, #111318) !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] .poly-titlebar button:not(.titlebar-close-button) {
+  color: var(--poly-fg-soft, #4b5563) !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] .poly-titlebar button:not(.titlebar-close-button):not(:disabled):hover,
+html[data-theme="liquid-glass"][data-color-mode="light"] .poly-titlebar button:not(.titlebar-close-button)[aria-expanded="true"] {
+  background-color: var(--poly-surface-elevated, #eaecf0) !important;
+  color: var(--poly-fg, #111318) !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] .poly-titlebar .titlebar-close-button {
+  color: var(--poly-fg-soft, #4b5563) !important;
+}
+
+/* Base dark surface utility remapping */
+html[data-theme="liquid-glass"][data-color-mode="light"] :is(
+  [class~="bg-neutral-950"],
+  [class~="bg-[#050505]"],
+  [class~="bg-[#070708]"],
+  [class~="bg-[#070709]"],
+  [class~="bg-[#08090c]"],
+  [class~="bg-[#09090b]"],
+  [class~="bg-[#09090c]"],
+  [class~="bg-[#0a0a0c]"],
+  [class~="bg-[#0b0b0e]"],
+  [class~="bg-[#0c0d0f]"]
+):not(.app-skeleton-block):not(.sidebar-shell):not(.translation-pagination-controls):not(.translation-pagination-size) {
+  background-color: var(--poly-bg, #ffffff) !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] :is(
+  [class~="bg-[#0f1114]"],
+  [class~="bg-[#0f1013]"],
+  [class~="bg-[#101010]"],
+  [class~="bg-[#101115]"],
+  [class~="bg-[#101214]"],
+  [class~="bg-[#10151a]"],
+  [class~="bg-[#111216]"],
+  [class~="bg-[#11151b]"],
+  [class~="bg-[#121318]"],
+  [class~="bg-[#131518]"],
+  [class~="bg-[#131518]/70"],
+  [class~="bg-[#141416]"],
+  [class~="bg-[#141418]"],
+  [class~="bg-[#15161b]"],
+  [class~="bg-neutral-900"],
+  [class~="bg-neutral-900/80"],
+  [class~="bg-neutral-900/70"],
+  [class~="bg-neutral-900/60"],
+  [class~="bg-neutral-900/50"]
+):not(.app-skeleton-block):not(.sidebar-shell):not(.sidebar-shell *):not(.translation-pagination-controls):not(.translation-pagination-size) {
+  background-color: var(--poly-surface-deep, #f8f9fb) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] :is(
+  [class~="bg-[#181818]"],
+  [class~="bg-[#181b1f]"],
+  [class~="bg-[#181c21]"],
+  [class~="bg-[#1a1a20]"],
+  [class~="bg-[#1b1c21]"],
+  [class~="bg-[#1c1f24]"],
+  [class~="bg-[#1d2127]"],
+  [class~="bg-[#1f2329]"],
+  [class~="bg-[#20242a]"],
+  [class~="bg-[#212128]"],
+  [class~="bg-[#232326]"],
+  [class~="bg-[#242830]"],
+  [class~="bg-[#262626]"],
+  [class~="bg-[#273238]"],
+  [class~="bg-[#2a2f37]"],
+  [class~="bg-neutral-800"],
+  [class~="bg-neutral-800/80"],
+  [class~="bg-neutral-800/60"],
+  [class~="bg-neutral-800/50"],
+  [class~="bg-neutral-800/40"],
+  [class~="bg-neutral-700"]
+):not(.app-skeleton-block):not([role="switch"]):not(.sidebar-shell):not(.translation-pagination-controls) {
+  background-color: var(--poly-surface, #f2f4f7) !important;
+}
+
+/* Soft translucent white fills become subtle cool slate tints on white */
+html[data-theme="liquid-glass"][data-color-mode="light"] :is(
+  [class~="bg-white/[0.02]"],
+  [class~="bg-white/[0.025]"],
+  [class~="bg-white/[0.03]"],
+  [class~="bg-white/[0.035]"],
+  [class~="bg-white/[0.04]"],
+  [class~="bg-white/[0.045]"],
+  [class~="bg-white/[0.05]"],
+  [class~="bg-white/5"]
+) {
+  background-color: rgb(15 23 42 / 3.5%) !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] :is(
+  [class~="bg-white/[0.06]"],
+  [class~="bg-white/[0.08]"],
+  [class~="bg-white/10"],
+  [class~="bg-white/[0.11]"],
+  [class~="bg-white/15"],
+  [class~="bg-white/20"]
+):not(.poly-overlay-scroll-thumb) {
+  background-color: rgb(15 23 42 / 7%) !important;
+}
+
+/* Hover surface remapping */
+html[data-theme="liquid-glass"][data-color-mode="light"] :is(
+  [class~="hover:bg-[#131518]"],
+  [class~="hover:bg-[#131518]/60"],
+  [class~="hover:bg-[#181b1f]"],
+  [class~="hover:bg-[#1c1f24]"],
+  [class~="hover:bg-[#1f2329]"],
+  [class~="hover:bg-[#232326]"],
+  [class~="hover:bg-[#25252b]"],
+  [class~="hover:bg-[#262626]"],
+  [class~="hover:bg-[#282832]"],
+  [class~="hover:bg-[#2a2a33]"],
+  [class~="hover:bg-neutral-800"],
+  [class~="hover:bg-neutral-700"],
+  [class~="hover:bg-white/[0.02]"],
+  [class~="hover:bg-white/[0.05]"],
+  [class~="hover:bg-white/[0.06]"],
+  [class~="hover:bg-white/[0.07]"],
+  [class~="hover:bg-white/[0.08]"],
+  [class~="hover:bg-white/10"],
+  [class~="hover:bg-white/15"]
+):not(:disabled):not(.titlebar-close-button):not(.poly-overlay-scroll-thumb):not(.sidebar-shell *):hover {
+  background-color: var(--poly-surface-elevated, #eaecf0) !important;
+}
+
+/* Border remapping */
+html[data-theme="liquid-glass"][data-color-mode="light"] :is(
+  [class~="border-[#1f2329]"],
+  [class~="border-[#24242b]"],
+  [class~="border-[#24282f]"],
+  [class~="border-[#2a2c34]"],
+  [class~="border-[#2a2f37]"],
+  [class~="border-[#2b2e36]"],
+  [class~="border-[#2c2e37]"],
+  [class~="border-[#34343e]"],
+  [class~="border-[#343a33]"],
+  [class~="border-[#4a4d58]"],
+  [class~="border-neutral-800"],
+  [class~="border-neutral-800/80"],
+  [class~="border-neutral-800/50"],
+  [class~="border-white/[0.06]"],
+  [class~="border-white/[0.07]"],
+  [class~="border-white/[0.09]"],
+  [class~="border-white/[0.1]"],
+  [class~="border-white/10"]
+) {
+  border-color: var(--poly-border, #e4e7ec) !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] :is(
+  [class~="border-[#30303a]"],
+  [class~="border-neutral-700"],
+  [class~="border-neutral-600"],
+  [class~="border-white/[0.15]"],
+  [class~="border-white/15"],
+  [class~="border-white/20"],
+  [class~="border-white/[0.22]"],
+  [class~="border-white/25"]
+):not([role="switch"]) {
+  border-color: var(--poly-border-strong, #d5dae3) !important;
+}
+
+/* Text color remapping (preserving white text on solid accent/status buttons) */
+html[data-theme="liquid-glass"][data-color-mode="light"] :is(
+  [class~="text-white"],
+  [class~="text-neutral-100"],
+  [class~="text-neutral-200"],
+  [class~="text-[#f3f4f6]"],
+  [class~="text-[#e8eaef]"],
+  [class~="text-[#d4d5dc]"]
+):not(.accent-solid-button):not(.accent-solid-control):not([class~="bg-amber-500"]):not([class~="bg-amber-500/90"]):not([class~="bg-red-500"]):not([class~="bg-red-600"]):not([class~="bg-emerald-500"]):not([class~="bg-emerald-600"]):not([class~="bg-blue-500"]):not([class~="bg-blue-600"]):not(.titlebar-close-button):not([style*="background-color"]) {
+  color: var(--poly-fg, #111318) !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] :is(
+  [class~="text-neutral-300"],
+  [class~="text-neutral-300/85"],
+  [class~="text-[#bcbdc5]"],
+  [class~="text-[#b4b5be]"],
+  [class~="text-[#b4b6c4]"]
+) {
+  color: var(--poly-fg-soft, #374151) !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] :is(
+  [class~="text-neutral-400"],
+  [class~="text-[#9a9ba6]"],
+  [class~="text-[#9a9ca8]"],
+  [class~="text-[#9fa3b2]"],
+  [class~="text-[#9ea3b0]"],
+  [class~="text-[#9b9da7]"],
+  [class~="text-[#8f919c]"],
+  [class~="text-[#8e929e]"],
+  [class~="text-[#8d909c]"],
+  [class~="text-[#8b8d98]"]
+) {
+  color: var(--poly-muted, #5c6270) !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] :is(
+  [class~="text-neutral-500"],
+  [class~="text-[#83858f]"],
+  [class~="text-[#838592]"],
+  [class~="text-[#7c7d85]"],
+  [class~="text-[#7c7e8a]"],
+  [class~="text-[#7c808e]"]
+) {
+  color: #646b7a !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] :is(
+  [class~="text-neutral-600"],
+  [class~="text-[#6f7079]"],
+  [class~="text-[#6f717c]"],
+  [class~="text-[#6f717d]"],
+  [class~="text-[#6d6f79]"],
+  [class~="text-[#6d6f7b]"],
+  [class~="text-[#676974]"],
+  [class~="text-[#656772]"],
+  [class~="text-[#62646f]"],
+  [class~="text-[#5c5e69]"]
+) {
+  color: #747b8a !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] [class~="hover:text-white"]:not(.accent-solid-button):not(.accent-solid-control):not([class~="bg-amber-500"]):not([class~="bg-amber-500/90"]):not(.titlebar-close-button):hover {
+  color: var(--poly-fg, #111318) !important;
+}
+
+/* Readable semantic status & badge colors on light surfaces */
+html[data-color-mode="light"] [class~="text-emerald-300"],
+html[data-color-mode="light"] [class~="text-emerald-400"] {
+  color: #047857 !important;
+}
+html[data-color-mode="light"] [class~="text-red-300"],
+html[data-color-mode="light"] [class~="text-red-400"] {
+  color: #b91c1c !important;
+}
+html[data-color-mode="light"] [class~="text-rose-300"],
+html[data-color-mode="light"] [class~="text-rose-400"] {
+  color: #be123c !important;
+}
+html[data-color-mode="light"] [class~="text-yellow-300"],
+html[data-color-mode="light"] [class~="text-yellow-400"] {
+  color: #a16207 !important;
+}
+html[data-color-mode="light"] [class~="text-amber-300"],
+html[data-color-mode="light"] [class~="text-amber-400"] {
+  color: #b45309 !important;
+}
+html[data-color-mode="light"] [class~="text-sky-300"],
+html[data-color-mode="light"] [class~="text-blue-300"] {
+  color: #0369a1 !important;
+}
+html[data-color-mode="light"] [class~="text-cyan-300"] {
+  color: #0e7490 !important;
+}
+html[data-color-mode="light"] [class~="text-violet-300"],
+html[data-color-mode="light"] [class~="text-purple-300"] {
+  color: #6d28d9 !important;
+}
+
+/* Toggle switches (off state crisp light gray, white knob stays white) */
+html[data-color-mode="light"] button[role="switch"][aria-checked="false"] {
+  background-color: #d1d5db !important;
+  border-color: #cbd5e1 !important;
+}
+html[data-color-mode="light"] button[role="switch"] > span {
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 22%) !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] [class~="hover:before:bg-[#262626]"]:hover::before {
+  background-color: var(--poly-surface-elevated, #eaecf0) !important;
+}
+
+/* Main workspace inputs, selects, buttons, cards */
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([class~="bg-transparent"]),
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main textarea:not([class~="bg-transparent"]),
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main select {
+  background-color: #ffffff !important;
+  border-color: var(--poly-border, #dfe3eb) !important;
+  color: var(--poly-fg, #111318) !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main :is(input, textarea)[class~="bg-transparent"],
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .translation-search-bar input,
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .text-search-input-shell input,
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .translation-search-input,
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .translation-replace-input,
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .manage-mod-search-input {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  color: var(--poly-fg, #111318) !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .highlighted-textarea-shell textarea {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  caret-color: var(--poly-fg, #111318) !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main input::placeholder,
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main textarea::placeholder {
+  color: #8a91a0 !important;
+  -webkit-text-fill-color: #8a91a0 !important;
+}
+
+/* Highlighted editors paint both syntax-colored text and placeholder in their
+   overlay div; keep the underlying textarea text and native placeholder transparent
+   so they never double-render in Light Mode. */
+html[data-color-mode="light"] .highlighted-textarea-shell > [aria-hidden="true"] {
+  color: var(--poly-fg, #111318) !important;
+}
+html[data-color-mode="light"] .highlighted-textarea-shell > [aria-hidden="true"] > span.italic {
+  color: #8a91a0 !important;
+}
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .highlighted-textarea-shell[data-overlay="on"] textarea,
+html[data-color-mode="light"] .highlighted-textarea-shell[data-overlay="on"] textarea {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  caret-color: var(--poly-fg, #111318) !important;
+}
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .highlighted-textarea-shell[data-overlay="on"] textarea::placeholder,
+html[data-color-mode="light"] .highlighted-textarea-shell[data-overlay="on"] textarea::placeholder {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .highlighted-textarea-shell[data-overlay="off"] textarea,
+html[data-color-mode="light"] .highlighted-textarea-shell[data-overlay="off"] textarea,
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .spell-card .highlighted-textarea-shell textarea,
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .spells-edit-dialog .highlighted-textarea-shell textarea,
+html[data-color-mode="light"] .spell-card .highlighted-textarea-shell textarea,
+html[data-color-mode="light"] .spells-edit-dialog .highlighted-textarea-shell textarea {
+  color: var(--poly-fg, #111318) !important;
+  -webkit-text-fill-color: var(--poly-fg, #111318) !important;
+}
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .highlighted-textarea-shell[data-overlay="off"] textarea::placeholder,
+html[data-color-mode="light"] .highlighted-textarea-shell[data-overlay="off"] textarea::placeholder,
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .spell-card .highlighted-textarea-shell textarea::placeholder,
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .spells-edit-dialog .highlighted-textarea-shell textarea::placeholder,
+html[data-color-mode="light"] .spell-card .highlighted-textarea-shell textarea::placeholder,
+html[data-color-mode="light"] .spells-edit-dialog .highlighted-textarea-shell textarea::placeholder {
+  color: #8a91a0 !important;
+  -webkit-text-fill-color: #8a91a0 !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main button:not(:disabled):not(.translate-row-ghost-btn):not(.translate-gender-btn):not(.translate-status-btn):not(.translate-batch-pill):not(.translate-uid-pill):not(.translate-pagination-btn):not(.game-data-quest-title):not(.game-data-objective-title):not(.game-data-alchemy-title):not(.game-data-character-title):not(.game-data-folder-toggle):not(.accent-solid-button):not(.accent-solid-control):not([class~="bg-amber-500"]):not([class~="bg-amber-500/90"]):not([role="switch"]):hover {
+  background-color: var(--poly-surface-elevated, #eaecf0) !important;
+  border-color: var(--poly-border-strong, #cbd2de) !important;
+  color: var(--poly-fg, #111318) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main button.workspace-action-card,
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main button.workspace-action-card:hover {
+  background-color: var(--poly-surface-deep, #f8f9fb) !important;
+  border-color: var(--poly-border, #e4e7ec) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell .translate-entry-row textarea:focus,
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell .translate-entry-row textarea:focus-visible,
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell .translate-entry-card textarea:focus,
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell .translate-entry-card textarea:focus-visible {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-color-mode="light"] .translation-selection-checkbox:not(:checked) {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+html[data-color-mode="light"] .translation-progress-track {
+  background: #eceff4 !important;
+  border-color: #dce1ea !important;
+  box-shadow: inset 0 1px 2px rgb(15 23 42 / 7%) !important;
+}
+
+/* Spells light readability */
+html[data-color-mode="light"] .spells-page :not(.bg3-spell-card *)[class*="text-amber-"] {
+  color: #334155 !important;
+}
+html[data-color-mode="light"] .spells-page [class*="hover\\:text-amber-"]:hover {
+  color: #0f172a !important;
+}
+html[data-color-mode="light"] .spell-card .highlighted-textarea-shell textarea,
+html[data-color-mode="light"] .spells-edit-dialog .highlighted-textarea-shell textarea {
+  color: var(--poly-fg, #111318) !important;
+  -webkit-text-fill-color: var(--poly-fg, #111318) !important;
+}
+html[data-theme="liquid-glass"][data-color-mode="light"] .spells-edit-panel [class~="bg-[#11151b]"] {
+  background: var(--poly-surface-deep, #f8f9fb) !important;
+}
+
+/* Settings modal & general modals in Light Mode */
+html[data-color-mode="light"] .poly-settings-modal {
+  background-color: var(--poly-bg, #ffffff) !important;
+  border-color: var(--poly-border-strong, #d5dae3) !important;
+  color: var(--poly-fg, #111318) !important;
+  box-shadow: 0 24px 70px rgb(15 23 42 / 18%), 0 2px 10px rgb(15 23 42 / 6%) !important;
+}
+
+html[data-color-mode="light"] .poly-settings-modal > aside {
+  background-color: var(--poly-surface-sidebar, #f7f8fa) !important;
+  border-right-color: var(--poly-border, #e4e7ec) !important;
+}
+
+html[data-color-mode="light"] .poly-settings-modal [role="group"] {
+  background-color: var(--poly-surface, #eef0f4) !important;
+  border-color: var(--poly-border, #dfe3eb) !important;
+}
+
+html[data-color-mode="light"] .poly-settings-modal [role="group"] button[aria-pressed="true"] {
+  background-color: #ffffff !important;
+  border-color: var(--poly-border-strong, #d5dae3) !important;
+  color: var(--poly-fg, #111318) !important;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 9%) !important;
+}
+
+html[data-color-mode="light"] .poly-settings-modal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+html[data-color-mode="light"] .poly-settings-modal textarea,
+html[data-color-mode="light"] .poly-settings-modal select {
+  color: var(--poly-fg, #111318) !important;
+}
+
+html[data-color-mode="light"] .poly-settings-modal input::placeholder,
+html[data-color-mode="light"] .poly-settings-modal textarea::placeholder {
+  color: #8a91a0 !important;
+}
+
+html[data-color-mode="light"] .app-modal-overlay,
+html[data-color-mode="light"] [class~="bg-black/70"],
+html[data-color-mode="light"] [class~="bg-black/60"] {
+  background-color: rgb(15 23 42 / 28%) !important;
+}
+
+html[data-color-mode="light"] .app-modal-panel {
+  background: var(--poly-bg, #ffffff) !important;
+  border-color: var(--poly-border-strong, #d5dae3) !important;
+  color: var(--poly-fg, #111318) !important;
+  box-shadow: 0 24px 68px rgb(15 23 42 / 18%), 0 2px 8px rgb(15 23 42 / 6%) !important;
+}
+
+html[data-color-mode="light"] .app-modal-panel :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([class~="bg-transparent"]), textarea:not([class~="bg-transparent"]), select),
+html[data-color-mode="light"] .app-modal-panel .highlighted-textarea-shell {
+  background: #ffffff !important;
+  border-color: var(--poly-border, #dfe3eb) !important;
+  color: var(--poly-fg, #111318) !important;
+}
+
+html[data-color-mode="light"] .app-modal-panel :is(input, textarea)[class~="bg-transparent"] {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--poly-fg, #111318) !important;
+}
+
+html[data-color-mode="light"] .app-modal-panel .highlighted-textarea-shell textarea {
+  background: transparent !important;
+  border-color: transparent !important;
+  caret-color: var(--poly-fg, #111318) !important;
+}
+
+/* Menus, Listboxes, Tooltips, Toasts */
+html[data-theme="liquid-glass"][data-color-mode="light"] :is([role="menu"], [role="listbox"]) {
+  background-color: var(--poly-bg, #ffffff) !important;
+  border-color: var(--poly-border, #e5e7eb) !important;
+  box-shadow:
+    0 4px 16px rgb(15 23 42 / 7%),
+    0 1px 3px rgb(15 23 42 / 4%) !important;
+}
+
+html[data-color-mode="light"] [role="tooltip"] {
+  background-color: #ffffff !important;
+  border-color: var(--poly-border-strong, #d5dae3) !important;
+  color: var(--poly-fg, #111318) !important;
+  box-shadow: 0 6px 20px rgb(15 23 42 / 12%) !important;
+}
+
+html[data-color-mode="light"] .app-message,
+html[data-color-mode="light"] [data-sonner-toast][data-styled="true"] {
+  background: #ffffff !important;
+  color: var(--poly-fg, #111318) !important;
+  border-color: var(--poly-border-strong, #d5dae3) !important;
+  box-shadow: 0 12px 32px rgb(15 23 42 / 12%), 0 2px 6px rgb(15 23 42 / 5%) !important;
+}
+
+html[data-color-mode="light"] [data-sonner-toast][data-styled="true"][data-type="success"] [data-icon] {
+  color: #059669 !important;
+}
+html[data-color-mode="light"] [data-sonner-toast][data-styled="true"][data-type="error"] [data-icon] {
+  color: #dc2626 !important;
+}
+html[data-color-mode="light"] [data-sonner-toast][data-styled="true"][data-type="warning"] [data-icon] {
+  color: #d97706 !important;
+}
+
+/* Floating Navigation Dock & Pagination Capsule in Antigravity Light */
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-shell,
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-shell:hover,
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-shell:focus,
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-shell:focus-within {
+  border: 1px solid color-mix(in srgb, var(--poly-fg, #0f172a) 13%, transparent) !important;
+  background-color: color-mix(in srgb, var(--poly-surface-deep, #f6f9fd) 68%, transparent) !important;
+  background-image: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 45%),
+    color-mix(in srgb, var(--poly-surface, #e4eef8) 28%, transparent) 52%,
+    rgb(255 255 255 / 30%)
+  ) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+  backdrop-filter: blur(22px) saturate(165%) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 82%),
+    inset 0 -1px 0 rgb(15 23 42 / 5%),
+    0 0 0 3px color-mix(in srgb, var(--poly-surface, #f3f5f9) 80%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--poly-fg, #0f172a) 10%, transparent),
+    0 12px 32px rgb(15 23 42 / 12%) !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"][data-floating-outer-border="off"] .sidebar-shell,
+html[data-theme="liquid-glass"][data-color-mode="light"][data-floating-outer-border="off"] .sidebar-shell:hover,
+html[data-theme="liquid-glass"][data-color-mode="light"][data-floating-outer-border="off"] .sidebar-shell:focus,
+html[data-theme="liquid-glass"][data-color-mode="light"][data-floating-outer-border="off"] .sidebar-shell:focus-within {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 82%),
+    inset 0 -1px 0 rgb(15 23 42 / 5%),
+    0 12px 32px rgb(15 23 42 / 12%) !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-nav section,
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-nav a,
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-footer a {
+  background: transparent !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-nav a,
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-footer a {
+  color: #64748b !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-nav a:not([aria-current="page"]):hover,
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-footer a:not([aria-current="page"]):hover {
+  color: #111318 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-nav a[aria-current="page"],
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-footer a[aria-current="page"],
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-nav a[aria-current="page"]:hover,
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-footer a[aria-current="page"]:hover {
+  color: var(--poly-accent, #2f71e3) !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-nav a[aria-current="page"] svg,
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-footer a[aria-current="page"] svg {
+  color: var(--poly-accent, #2f71e3);
+  stroke: var(--poly-accent, #2f71e3);
+  filter: drop-shadow(0 0 5px rgb(var(--poly-accent-rgb, 47 113 227) / 48%)) !important;
+}
+
+/* Light-mode Settings → Toolbar nav preview dock */
+html[data-color-mode="light"] .poly-nav-preview-dock {
+  background-color: color-mix(in srgb, var(--poly-surface-deep, #f6f9fd) 82%, transparent) !important;
+  border-color: color-mix(in srgb, var(--poly-fg, #0f172a) 13%, transparent) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 85%),
+    0 0 0 3px color-mix(in srgb, var(--poly-surface, #f3f5f9) 82%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--poly-fg, #0f172a) 10%, transparent),
+    0 10px 24px rgb(15 23 42 / 10%) !important;
+}
+html[data-color-mode="light"] .poly-nav-preview-dock[data-outer-border="off"] {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 85%),
+    0 10px 24px rgb(15 23 42 / 10%) !important;
+}
+
+@media (min-width: 701px) {
+  html[data-theme="liquid-glass"][data-color-mode="light"] .translation-pagination-controls,
+  html[data-theme="liquid-glass"][data-color-mode="light"] .translation-pagination-controls:hover,
+  html[data-theme="liquid-glass"][data-color-mode="light"] .translation-batch-circle,
+  html[data-theme="liquid-glass"][data-color-mode="light"] .translation-batch-circle:hover {
+    border: 1px solid color-mix(in srgb, var(--poly-fg, #0f172a) 13%, transparent) !important;
+    background-color: color-mix(in srgb, var(--poly-surface-deep, #f6f9fd) 68%, transparent) !important;
+    background-image: linear-gradient(
+      135deg,
+      rgb(255 255 255 / 45%),
+      color-mix(in srgb, var(--poly-surface, #e4eef8) 28%, transparent) 52%,
+      rgb(255 255 255 / 30%)
+    ) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+    backdrop-filter: blur(22px) saturate(165%) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 82%),
+      inset 0 -1px 0 rgb(15 23 42 / 5%),
+      0 0 0 3px color-mix(in srgb, var(--poly-surface, #f3f5f9) 80%, transparent),
+      0 0 0 4px color-mix(in srgb, var(--poly-fg, #0f172a) 10%, transparent),
+      0 12px 32px rgb(15 23 42 / 12%) !important;
+    color: var(--poly-fg, #111318) !important;
+  }
+
+  html[data-theme="liquid-glass"][data-color-mode="light"][data-floating-outer-border="off"] .translation-pagination-controls,
+  html[data-theme="liquid-glass"][data-color-mode="light"][data-floating-outer-border="off"] .translation-pagination-controls:hover,
+  html[data-theme="liquid-glass"][data-color-mode="light"][data-floating-outer-border="off"] .translation-batch-circle,
+  html[data-theme="liquid-glass"][data-color-mode="light"][data-floating-outer-border="off"] .translation-batch-circle:hover {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 82%),
+      inset 0 -1px 0 rgb(15 23 42 / 5%),
+      0 12px 32px rgb(15 23 42 / 12%) !important;
+  }
+
+  html[data-theme="liquid-glass"][data-color-mode="light"] .translation-pagination-controls > div > button {
+    color: #4b5563 !important;
+  }
+
+  html[data-theme="liquid-glass"][data-color-mode="light"] .translation-pagination-controls > div > button:not(:disabled):hover {
+    background-color: rgb(15 23 42 / 7%) !important;
+    color: #111318 !important;
+  }
+
+  html[data-theme="liquid-glass"][data-color-mode="light"] .translation-pagination-controls > div > button:not(:disabled):active {
+    background-color: rgb(15 23 42 / 12%) !important;
+  }
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] .translation-pagination-size {
+  border-color: rgb(15 23 42 / 11%) !important;
+  background-color: rgb(246 249 253 / 74%) !important;
+  background-image: none !important;
+  box-shadow: 0 10px 26px rgb(15 23 42 / 10%) !important;
+}
+
+html[data-theme="liquid-glass"][data-color-mode="light"] .sidebar-shell > .poly-seasonal-frost-overlay,
+html[data-theme="liquid-glass"][data-color-mode="light"] .translation-pagination-controls > .poly-seasonal-frost-overlay,
+html[data-theme="liquid-glass"][data-color-mode="light"] .translation-batch-circle .poly-seasonal-frost-overlay {
+  opacity: 0.92;
+}
+
+/* Authentic BG3-inspired live Spell Tooltip Card (Dark + Light Mode) */
+.bg3-spell-card {
+  border-color: rgb(156 125 84 / 58%);
+  background: #161311;
+  box-shadow:
+    inset 0 1px 0 rgb(255 232 198 / 12%),
+    0 14px 36px rgb(0 0 0 / 42%);
+}
+.bg3-spell-card-inner {
+  background: linear-gradient(
+    180deg,
+    #1c1714 0%,
+    #161210 58%,
+    #1c141d 86%,
+    #281b2d 100%
+  );
+}
+.bg3-spell-card-glow {
+  background: radial-gradient(circle, rgb(214 166 108 / 26%) 0%, transparent 70%);
+}
+.bg3-spell-card-title {
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  color: #f4eee4;
+}
+.bg3-spell-card-subtitle {
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  color: #b79c7d;
+}
+.bg3-spell-card-damage {
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  color: #f1e9dd;
+}
+.bg3-spell-card-body {
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  color: #cbb9a2;
+}
+.bg3-spell-card-meta {
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  color: #c8bcb0;
+}
+.bg3-spell-card-extra {
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  color: #d2c5b6;
+}
+.bg3-spell-card-icon {
+  filter: drop-shadow(0 0 14px rgb(255 220 175 / 22%)) drop-shadow(0 6px 14px rgb(0 0 0 / 65%));
+}
+.bg3-spell-card-footer {
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  border-top: 1px solid rgb(156 125 84 / 16%);
+  background: linear-gradient(
+    90deg,
+    rgb(66 38 84 / 45%) 0%,
+    rgb(104 54 122 / 52%) 55%,
+    rgb(72 42 92 / 42%) 100%
+  );
+  color: #e6dbe9;
+}
+
+html[data-color-mode="light"] .bg3-spell-card {
+  border-color: rgb(156 125 84 / 46%) !important;
+  background: #faf7f2 !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 92%),
+    0 10px 26px rgb(15 23 42 / 9%) !important;
+}
+html[data-color-mode="light"] .bg3-spell-card-inner {
+  background: linear-gradient(
+    180deg,
+    #fdfbf7 0%,
+    #f7f3ec 64%,
+    #f0ebf5 100%
+  ) !important;
+}
+html[data-color-mode="light"] .bg3-spell-card-glow {
+  background: radial-gradient(circle, rgb(186 146 88 / 22%) 0%, transparent 70%);
+}
+html[data-color-mode="light"] .bg3-spell-card-title {
+  color: #1f1914 !important;
+}
+html[data-color-mode="light"] .bg3-spell-card-subtitle {
+  color: #82623c !important;
+}
+html[data-color-mode="light"] .bg3-spell-card-damage {
+  color: #241d17 !important;
+}
+html[data-color-mode="light"] .bg3-spell-card-body {
+  color: #3a322a !important;
+}
+html[data-color-mode="light"] .bg3-spell-card-meta,
+html[data-color-mode="light"] .bg3-spell-card-extra {
+  color: #4a4138 !important;
+}
+html[data-color-mode="light"] .bg3-spell-card-icon {
+  filter: drop-shadow(0 4px 10px rgb(15 23 42 / 24%));
+}
+html[data-color-mode="light"] .bg3-spell-card-footer {
+  border-top-color: rgb(134 94 166 / 18%) !important;
+  background: linear-gradient(
+    90deg,
+    rgb(112 72 152 / 11%) 0%,
+    rgb(138 86 168 / 15%) 55%,
+    rgb(112 72 152 / 11%) 100%
+  ) !important;
+  color: #3c284e !important;
+}
+
+html[data-color-mode="light"] .glossary-in-pill {
+  color: #047857 !important;
+  background-color: rgb(5 150 105 / 11%) !important;
+  border-color: rgb(5 150 105 / 30%) !important;
+}
+
+/* Scrollbars & skeletons in Light Mode */
+html[data-color-mode="light"] *::-webkit-scrollbar-thumb,
+html[data-color-mode="light"] .polyhedron-scroll::-webkit-scrollbar-thumb {
+  background: rgb(15 23 42 / 18%);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+html[data-color-mode="light"] *::-webkit-scrollbar-thumb:hover,
+html[data-color-mode="light"] .polyhedron-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgb(15 23 42 / 36%);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+html[data-color-mode="light"].polyhedron-scrollbars-auto-hide .polyhedron-scrollbars-visible {
+  scrollbar-color: rgb(15 23 42 / 22%) transparent;
+}
+html[data-color-mode="light"].polyhedron-scrollbars-auto-hide .polyhedron-scrollbars-visible::-webkit-scrollbar-thumb {
+  background-color: rgb(15 23 42 / 22%);
+}
+html[data-color-mode="light"].polyhedron-scrollbars-auto-hide .polyhedron-scrollbars-visible::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(15 23 42 / 38%);
+}
+html[data-color-mode="light"] .poly-overlay-scroll-thumb {
+  background-color: rgb(15 23 42 / 20%) !important;
+}
+html[data-color-mode="light"] .poly-overlay-scroll-thumb:hover,
+html[data-color-mode="light"] .poly-overlay-scroll-thumb.is-dragging {
+  background-color: rgb(15 23 42 / 36%) !important;
+}
+html[data-color-mode="light"] .app-skeleton-block {
+  background-color: #e5e7eb !important;
+}
+html[data-color-mode="light"] .app-skeleton-block.app-skeleton-action {
+  background-color: #d1d5db !important;
+}
+
+/* Global Light Mode safety net for dark hover states on dropdowns, modals, and lists */
+html[data-color-mode="light"] :is(
+  [class~="hover:bg-[#232326]"],
+  [class~="hover:bg-[#1c1f24]"],
+  [class~="hover:bg-[#181b1f]"],
+  [class~="hover:bg-[#282832]"],
+  [class~="hover:bg-neutral-800"],
+  [class~="hover:bg-neutral-700"],
+  [class~="hover:bg-neutral-900/50"],
+  [class~="hover:bg-neutral-800/40"],
+  [class~="hover:bg-white/[0.06]"],
+  [class~="hover:bg-white/[0.07]"],
+  [class~="hover:bg-white/[0.08]"],
+  [class~="hover:bg-white/10"],
+  [class~="hover:bg-white/15"]
+):not(:disabled):not(.accent-solid-button):not(.accent-solid-control):not(.titlebar-close-button):not(.sidebar-shell *):hover {
+  background-color: var(--poly-surface-hover, #eceff4) !important;
+  color: var(--poly-fg, #111318) !important;
+}
+
+html[data-color-mode="light"] [role="menu"] [class~="bg-white/[0.04]"],
+html[data-color-mode="light"] [role="listbox"] [class~="bg-white/[0.04]"] {
+  background-color: var(--poly-surface, #f1f3f7) !important;
+  color: var(--poly-muted, #5c6270) !important;
+}
+
+html[data-color-mode="light"] [role="menu"] [class~="bg-white/15"],
+html[data-color-mode="light"] [role="listbox"] [class~="bg-white/15"] {
+  background-color: var(--poly-surface-elevated, #e4e8f0) !important;
+  color: var(--poly-fg, #111318) !important;
+}
+
+html[data-color-mode="light"] .poly-dropdown-menu {
+  background-color: var(--poly-bg, #ffffff) !important;
+  border-color: var(--poly-border-strong, #d5dae3) !important;
+  box-shadow: 0 10px 30px rgb(15 23 42 / 14%), 0 2px 6px rgb(15 23 42 / 6%) !important;
 }

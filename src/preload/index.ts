@@ -3,6 +3,7 @@ import type { IpcRendererEvent } from 'electron'
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type {
   AiBatchPayload,
+  AiProviderId,
   AiTranslatePayload,
   AiVariantsPayload,
   AiVariantsResult,
@@ -23,7 +24,9 @@ function on<T>(channel: string, cb: (data: T) => void): UnsubscribeFn {
 
 const api: AppApi = {
   app: {
-    getVersion: (): Promise<string> => ipcRenderer.invoke('app:version')
+    getVersion: (): Promise<string> => ipcRenderer.invoke('app:version'),
+    submitFeedback: (payload) => ipcRenderer.invoke('app:submitFeedback', payload),
+    openFeedbackGitHub: (payload) => ipcRenderer.invoke('app:openFeedbackGitHub', payload)
   },
 
   translation: {
@@ -283,14 +286,36 @@ const api: AppApi = {
 
     exportLocalizationPak: (params: {
       outputPath: string
+      gameProfile?: 'bg3' | 'dos1' | 'dos2'
       entries: { uid: string; version: string; source: string; target: string }[]
     }): Promise<{ outputPath: string }> => ipcRenderer.invoke('mod:exportLocalizationPak', params),
 
     injectLocalizationPak: (params: {
       platform: 'windows' | 'macos'
+      gameProfile?: 'bg3' | 'dos1' | 'dos2'
       entries: { uid: string; version: string; source: string; target: string }[]
     }): Promise<{ pakPath: string; backupCreated: boolean }> =>
       ipcRenderer.invoke('mod:injectLocalizationPak', params),
+
+    injectModPak: (params: {
+      platform: 'windows' | 'macos'
+      gameProfile?: 'bg3' | 'dos1' | 'dos2'
+      modName: string
+      targetLang: string
+      bg3LanguageFolder: string
+      autoEnable?: boolean
+      entries: { uid: string; version: string; source: string; target: string }[]
+    }): Promise<{
+      pakPath: string
+      modsDir: string
+      enabledInModSettings: boolean
+      backupCreated: boolean
+    }> => ipcRenderer.invoke('mod:injectModPak', params),
+
+    openModsFolder: (params: {
+      platform: 'windows' | 'macos'
+      gameProfile?: 'bg3' | 'dos1' | 'dos2'
+    }): Promise<{ modsDir: string }> => ipcRenderer.invoke('mod:openModsFolder', params),
 
     delete: (params: { modName: string }) => ipcRenderer.invoke('mod:delete', params),
 
@@ -379,7 +404,10 @@ const api: AppApi = {
       ipcRenderer.invoke('ai:variants', payload),
 
     translateBatch: (payload: AiBatchPayload): Promise<{ jobId: string }> =>
-      ipcRenderer.invoke('ai:translateBatch', payload)
+      ipcRenderer.invoke('ai:translateBatch', payload),
+
+    listModels: (provider: AiProviderId): Promise<string[]> =>
+      ipcRenderer.invoke('ai:listModels', provider)
   },
 
   promptSlot: {

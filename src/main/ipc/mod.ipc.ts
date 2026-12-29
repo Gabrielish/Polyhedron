@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { ipcMain } from 'electron'
+import { ipcMain, shell } from 'electron'
 import type { RepositoryRegistry } from '../database/repositories/registry'
 import { config } from '../database/schema'
 import { packMod, unpackMod } from '../services/lslib.service'
@@ -15,7 +15,9 @@ import {
   getMetaForMod,
   getStoredModDir,
   injectLocalizationPak,
+  injectModPak,
   prepareTranslationInput,
+  resolveGameModsDir,
   upsertMetaForMod
 } from '../services/translation-import.service'
 import { findLocalizationXmls, parseLocalizationXml } from '../services/xml-parser.service'
@@ -42,6 +44,7 @@ export interface ModInfo {
   totalStrings: number
   translatedStrings: number
   lastFilePath: string | null
+  gameProfile?: 'bg3' | 'dos1' | 'dos2'
   updatedAt: string | null
 }
 
@@ -249,9 +252,10 @@ export function registerModHandlers(repos: RepositoryRegistry): void {
       _event,
       params: {
         outputPath: string
+        gameProfile?: 'bg3' | 'dos1' | 'dos2'
         entries: { uid: string; version: string; source: string; target: string }[]
       }
-    ) => exportLocalizationPak(params.entries, params.outputPath)
+    ) => exportLocalizationPak(params.entries, params.outputPath, params.gameProfile ?? 'bg3')
   )
 
   ipcMain.handle(
@@ -260,9 +264,36 @@ export function registerModHandlers(repos: RepositoryRegistry): void {
       _event,
       params: {
         platform: 'windows' | 'macos'
+        gameProfile?: 'bg3' | 'dos1' | 'dos2'
         entries: { uid: string; version: string; source: string; target: string }[]
       }
-    ) => injectLocalizationPak(params.entries, params.platform)
+    ) => injectLocalizationPak(params.entries, params.platform, params.gameProfile ?? 'bg3')
+  )
+
+  ipcMain.handle(
+    'mod:injectModPak',
+    (
+      _event,
+      params: {
+        platform: 'windows' | 'macos'
+        gameProfile?: 'bg3' | 'dos1' | 'dos2'
+        modName: string
+        targetLang: string
+        bg3LanguageFolder: string
+        autoEnable?: boolean
+        entries: { uid: string; version: string; source: string; target: string }[]
+      }
+    ) => injectModPak(repos, params)
+  )
+
+  ipcMain.handle(
+    'mod:openModsFolder',
+    async (_event, params: { platform: 'windows' | 'macos'; gameProfile?: 'bg3' | 'dos1' | 'dos2' }) => {
+      const modsDir = resolveGameModsDir(params.platform, params.gameProfile ?? 'bg3')
+      fs.mkdirSync(modsDir, { recursive: true })
+      await shell.openPath(modsDir)
+      return { modsDir }
+    }
   )
 
   ipcMain.handle('mod:getAll', async (_event, params?: { lang1?: string; lang2?: string }) => {
@@ -286,6 +317,7 @@ export function registerModHandlers(repos: RepositoryRegistry): void {
             visible?.translated ??
             (lang1 && lang2 ? repos.dictionary.countByMod(m.name, lang1, lang2) : 0),
           lastFilePath: m.lastFilePath ?? null,
+          gameProfile: (m.gameProfile as 'bg3' | 'dos1' | 'dos2' | null) ?? 'bg3',
           updatedAt: m.updatedAt ?? null
         }
       })
@@ -299,10 +331,16 @@ export function registerModHandlers(repos: RepositoryRegistry): void {
       {
         name,
         totalStrings,
-        lastFilePath
-      }: { name: string; totalStrings?: number; lastFilePath?: string }
+        lastFilePath,
+        gameProfile
+      }: {
+        name: string
+        totalStrings?: number
+        lastFilePath?: string
+        gameProfile?: 'bg3' | 'dos1' | 'dos2'
+      }
     ) => {
-      repos.mod.upsert(name, { totalStrings, lastFilePath })
+      repos.mod.upsert(name, { totalStrings, lastFilePath, gameProfile })
       return { success: true }
     }
   )
@@ -416,6 +454,7 @@ export function registerModHandlers(repos: RepositoryRegistry): void {
       totalStrings: m.totalStrings ?? 0,
       translatedStrings: lang1 && lang2 ? repos.dictionary.countByMod(m.name, lang1, lang2) : 0,
       lastFilePath: m.lastFilePath ?? null,
+      gameProfile: (m.gameProfile as 'bg3' | 'dos1' | 'dos2' | null) ?? 'bg3',
       updatedAt: m.updatedAt ?? null,
       priority: m.priority ?? null
     }))

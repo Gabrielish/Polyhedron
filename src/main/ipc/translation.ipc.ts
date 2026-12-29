@@ -18,7 +18,7 @@ import type { PipelineOptions } from '../pipelines/base.pipeline'
 import { aiTranslate, aiTranslateGroup, aiTranslateVariants } from '../services/ai/ai-translate.service'
 import { estimateTokens, packEntriesIntoGroups } from '../services/ai/batch-grouping'
 import { filterExamples } from '../services/ai/prompt-builder'
-import { isAiProvider, PROVIDER_CONFIG } from '../services/ai/provider-registry'
+import { isAiProvider, listProviderModels, PROVIDER_CONFIG } from '../services/ai/provider-registry'
 import {
   translateText as translateDeepL,
   translateBatchDetailed as translateDeepLBatch
@@ -328,7 +328,7 @@ export function registerTranslationHandlers(
     'ai:variants',
     async (_event, payload: AiVariantsPayload): Promise<{ variants: string[] }> => {
       try {
-        const providerId = payload.provider ?? 'gemini'
+        const providerId = payload.provider ?? resolveActiveProvider()
         const apiKey = resolveApiKey(providerId)
         const model = resolveModel(providerId, payload.model)
         const result = await aiTranslateVariants({
@@ -346,10 +346,26 @@ export function registerTranslationHandlers(
         return { variants: result.variants.map((variant) => decodeEntities(variant)) }
       } catch (err) {
         logError('ai.variants', err, {
-          provider: payload.provider ?? 'gemini',
+          provider: payload.provider ?? resolveActiveProvider(),
           sourceLang: payload.sourceLang,
           targetLang: payload.targetLang
         })
+        throw err
+      }
+    }
+  )
+
+  ipcMain.handle(
+    'ai:listModels',
+    async (_event, providerId: AiProviderId): Promise<string[]> => {
+      if (!isAiProvider(providerId)) {
+        throw new Error(`Unsupported AI provider: ${String(providerId)}`)
+      }
+      try {
+        const apiKey = resolveApiKey(providerId)
+        return await listProviderModels(providerId, apiKey)
+      } catch (err) {
+        logError('ai.listModels', err, { provider: providerId })
         throw err
       }
     }
@@ -976,7 +992,7 @@ async function runOpenAIBatchJob(ctx: BatchJobContext, summary: BatchSummary): P
           ctx.targetLang,
           ctx.apiKey,
           [],
-          'gpt-4o-mini',
+          PROVIDER_CONFIG.openai.defaultModel,
           ctx.signal
         )
         summary.translated++

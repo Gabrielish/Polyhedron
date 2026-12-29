@@ -16,20 +16,27 @@ export class OpenAICompatibleProvider implements AiProvider {
       providerId: this.providerId,
       label: this.label,
       signal,
-      doRequest: () =>
-        fetch(`${this.baseUrl}/chat/completions`, {
+      doRequest: () => {
+        const omitTemperature = this.providerId === 'openai' && /^o[134](?:-|$)/i.test(model)
+        const headers: Record<string, string> = {
+          Authorization: `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json'
+        }
+        if (this.providerId === 'openrouter') {
+          headers['HTTP-Referer'] = 'https://gabrielish.github.io/Polyhedron/'
+          headers['X-Title'] = 'Polyhedron'
+        }
+        return fetch(`${this.baseUrl}/chat/completions`, {
           method: 'POST',
-          headers: {
-            Authorization: `Bearer ${this.apiKey}`,
-            'Content-Type': 'application/json'
-          },
+          headers,
           signal,
           body: JSON.stringify({
             model,
-            temperature: 0.3,
+            ...(omitTemperature ? {} : { temperature: 0.3 }),
             messages: [{ role: 'user', content: prompt }]
           })
         })
+      }
     })
 
     if (!response.ok) {

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
 import { createPortal } from 'react-dom'
 
 export const TOOLTIP_SURFACE_CLASS =
@@ -13,6 +13,7 @@ export function AppTooltip({
   placement = 'top',
   focusable = true,
   multiline = false,
+  disabled = false,
   content,
   className
 }: {
@@ -21,6 +22,7 @@ export function AppTooltip({
   placement?: 'top' | 'bottom'
   focusable?: boolean
   multiline?: boolean
+  disabled?: boolean
   content?: ReactNode
   className?: string
 }): React.JSX.Element {
@@ -28,8 +30,15 @@ export function AppTooltip({
   const [anchor, setAnchor] = useState<{ top: number; left: number } | null>(null)
   const [clampedLeft, setClampedLeft] = useState<number | null>(null)
   const tooltipRef = useRef<HTMLSpanElement>(null)
+  const suppressedUntilLeaveRef = useRef(false)
+
+  const hide = (): void => {
+    setAnchor(null)
+    setClampedLeft(null)
+  }
 
   const show = (event: SyntheticEvent<HTMLSpanElement>): void => {
+    if (disabled || suppressedUntilLeaveRef.current) return
     const rect = event.currentTarget.getBoundingClientRect()
     const center = rect.left + rect.width / 2
     setAnchor({
@@ -39,10 +48,9 @@ export function AppTooltip({
     setClampedLeft(center)
   }
 
-  const hide = (): void => {
-    setAnchor(null)
-    setClampedLeft(null)
-  }
+  useEffect(() => {
+    if (disabled) hide()
+  }, [disabled])
 
   useLayoutEffect(() => {
     if (!anchor || !tooltipRef.current) return
@@ -58,15 +66,27 @@ export function AppTooltip({
       className={className ?? 'inline-flex shrink-0 items-center'}
       tabIndex={focusable ? 0 : undefined}
       aria-label={label}
-      aria-describedby={anchor ? id : undefined}
+      aria-describedby={anchor && !disabled ? id : undefined}
       onMouseEnter={show}
-      onMouseLeave={hide}
+      onMouseLeave={() => {
+        suppressedUntilLeaveRef.current = false
+        hide()
+      }}
+      onPointerDown={() => {
+        suppressedUntilLeaveRef.current = true
+        hide()
+      }}
       onFocus={show}
-      onBlur={hide}
-      onKeyDown={event => { if (event.key === 'Escape') hide() }}
+      onBlur={() => {
+        suppressedUntilLeaveRef.current = false
+        hide()
+      }}
+      onKeyDown={event => {
+        if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') hide()
+      }}
     >
       {children}
-      {anchor && createPortal(
+      {anchor && !disabled && createPortal(
         <span
           ref={tooltipRef}
           id={id}

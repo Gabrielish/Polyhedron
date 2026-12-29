@@ -43,7 +43,7 @@ function ProjectModalContent({
   const session = useTranslationSession()
   const navigate = useNavigate()
   const { t } = useAppTranslation(['translate', 'common', 'toasts'])
-  const [mode, setMode] = useState<ProjectModalMode>(initialMode)
+  const mode = initialMode
   const [openingDirect, setOpeningDirect] = useState(false)
 
   const setup = useTranslateSetup(session)
@@ -56,7 +56,6 @@ function ProjectModalContent({
   })
 
   useEffect(() => {
-    setMode(initialMode)
     if (initialMode === 'new') {
       setup.setIsNewMod(true)
       setup.setNewModName('')
@@ -67,18 +66,6 @@ function ProjectModalContent({
     // Sync modal state when initialMode changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialMode])
-
-  const switchMode = (nextMode: ProjectModalMode) => {
-    setMode(nextMode)
-    if (nextMode === 'new') {
-      setup.setIsNewMod(true)
-      setup.clearFile()
-    } else {
-      setup.setIsNewMod(false)
-      const currentMod = setup.mods.find((m) => m.name === setup.selectedMod) ?? setup.mods[0]
-      if (currentMod) setup.handleModSelect(currentMod)
-    }
-  }
 
   const isBusy = openingDirect || importFlow.isPreparing || session.phase === 'loading'
   const canSubmit = setup.ready && !isBusy
@@ -125,7 +112,7 @@ function ProjectModalContent({
   const description =
     mode === 'new'
       ? 'Choose your game profile, language pair, and localization file.'
-      : 'Open, rename, delete, or re-import localization files for your projects.'
+      : 'Open or re-import localization files for your saved projects.'
 
   return (
     <>
@@ -139,16 +126,14 @@ function ProjectModalContent({
         contentClassName="polyhedron-scroll min-h-0 flex-1 overflow-y-auto px-5 py-4"
         onClose={onClose}
         footer={
-          <div className="flex w-full items-center justify-between gap-3">
-            <span className="truncate text-[12px] text-[#83858f]">
-              {setup.ready
-                ? t('setup.ready', {
-                    ns: 'translate',
-                    source: setup.srcLang?.name ?? setup.sourceLang,
-                    target: setup.tgtLang?.name ?? setup.targetLang
-                  })
-                : t('setup.idle', { ns: 'translate' })}
-            </span>
+          <div className="flex w-full items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-8.5 shrink-0 cursor-pointer items-center rounded-full border border-[var(--poly-border,#23232b)] bg-transparent px-4 text-[12.5px] font-medium text-[#8b8d98] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] hover:text-[var(--poly-fg,#f1f1f1)]"
+            >
+              {t('actions.cancel', { ns: 'common' })}
+            </button>
             <button
               type="button"
               disabled={!canSubmit}
@@ -171,89 +156,80 @@ function ProjectModalContent({
         }
       >
         <div className="space-y-4">
-          {/* Segmented mode switch + Game profile */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex items-center rounded-full border border-[var(--poly-border,#23232b)] bg-[var(--poly-surface-deep,#0c0c10)] p-0.5">
-              <button
-                type="button"
-                onClick={() => switchMode('new')}
-                className={cn(
-                  'h-7 cursor-pointer rounded-full px-3.5 text-[12px] font-medium transition-colors',
-                  mode === 'new'
-                    ? 'bg-[var(--poly-surface-elevated,#22222b)] text-[var(--poly-fg,#f1f1f1)]'
-                    : 'text-[#8b8d98] hover:text-[var(--poly-fg,#f1f1f1)]'
-                )}
-              >
-                New Project
-              </button>
-              <button
-                type="button"
-                onClick={() => switchMode('manage')}
-                className={cn(
-                  'h-7 cursor-pointer rounded-full px-3.5 text-[12px] font-medium transition-colors',
-                  mode === 'manage'
-                    ? 'bg-[var(--poly-surface-elevated,#22222b)] text-[var(--poly-fg,#f1f1f1)]'
-                    : 'text-[#8b8d98] hover:text-[var(--poly-fg,#f1f1f1)]'
-                )}
-              >
-                Existing ({setup.mods.length})
-              </button>
-            </div>
-
-            <div className="w-56">
-              <ThemedSelect
-                value={setup.gameProfile}
-                onChange={setup.handleGameProfileChange}
-                options={GAME_PROFILES.map((profile) => ({
-                  value: profile.id,
-                  label: profile.name,
-                  searchText: `${profile.name} ${profile.id}`
-                }))}
-              />
-            </div>
-          </div>
-
-          {/* Project name (New) or Project list (Manage) */}
+          {/* Project name + Game profile (New) or Project list + Game profile (Manage) */}
           {mode === 'new' ? (
-            <div className="space-y-1.5">
-              <label
-                htmlFor="new-project-name"
-                className="block text-[11px] font-medium uppercase tracking-[0.06em] text-[#7c7d85]"
-              >
-                Project name
-              </label>
-              <input
-                id="new-project-name"
-                autoFocus
-                value={setup.newModName}
-                onChange={(event) => setup.setNewModName(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && canSubmit) void handleSubmit()
-                }}
-                placeholder="e.g. Baldur's Gate 3 RO"
-                className="h-9.5 w-full rounded-xl border border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#131317)] px-3.5 text-[13px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#656772] outline-none transition-colors focus:border-[var(--poly-border-strong,#3c3c48)]"
-              />
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_210px]">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="new-project-name"
+                  className="block text-[11px] font-medium uppercase tracking-[0.06em] text-[#7c7d85]"
+                >
+                  Project name
+                </label>
+                <input
+                  id="new-project-name"
+                  autoFocus
+                  value={setup.newModName}
+                  onChange={(event) => setup.setNewModName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && canSubmit) void handleSubmit()
+                  }}
+                  placeholder="e.g. Baldur's Gate 3 RO"
+                  className="h-9.5 w-full rounded-xl border border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#131317)] px-3.5 text-[13px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#656772] outline-none transition-colors focus:border-[var(--poly-border-strong,#3c3c48)]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="block text-[11px] font-medium uppercase tracking-[0.06em] text-[#7c7d85]">
+                  Game profile
+                </span>
+                <ThemedSelect
+                  value={setup.gameProfile}
+                  onChange={setup.handleGameProfileChange}
+                  options={GAME_PROFILES.map((profile) => ({
+                    value: profile.id,
+                    label: profile.name,
+                    searchText: `${profile.name} ${profile.id}`
+                  }))}
+                />
+              </div>
             </div>
           ) : (
-            <div className="rounded-xl border border-[var(--poly-border,#1f1f26)] bg-[var(--poly-surface-deep,#0c0c10)] p-3.5">
-              <ModSelectionCard
-                showHeader={false}
-                showModeToggle={false}
-                showInlineModeToggle={false}
-                isNewMod={false}
-                selectedMod={setup.selectedMod}
-                newModName={setup.newModName}
-                mods={setup.mods}
-                filteredMods={setup.filteredMods}
-                modSearch={setup.modSearch}
-                onExistingMode={() => switchMode('manage')}
-                onNewMode={() => switchMode('new')}
-                onNewModNameChange={setup.setNewModName}
-                onModSearchChange={setup.handleModSearchChange}
-                onModSelect={setup.handleModSelect}
-                onModRename={setup.handleModRename}
-                onModDelete={setup.handleModDelete}
-              />
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#7c7d85]">
+                  Saved projects ({setup.gameMods.length})
+                </span>
+                <div className="w-52">
+                  <ThemedSelect
+                    value={setup.gameProfile}
+                    onChange={setup.handleGameProfileChange}
+                    options={GAME_PROFILES.map((profile) => ({
+                      value: profile.id,
+                      label: profile.name,
+                      searchText: `${profile.name} ${profile.id}`
+                    }))}
+                  />
+                </div>
+              </div>
+              <div className="rounded-xl border border-[var(--poly-border,#1f1f26)] bg-[var(--poly-surface-deep,#0c0c10)] p-3.5">
+                <ModSelectionCard
+                  showHeader={false}
+                  showModeToggle={false}
+                  showInlineModeToggle={false}
+                  isNewMod={false}
+                  selectedMod={setup.selectedMod}
+                  newModName={setup.newModName}
+                  mods={setup.gameMods}
+                  filteredMods={setup.filteredMods}
+                  modSearch={setup.modSearch}
+                  onExistingMode={() => undefined}
+                  onNewMode={() => undefined}
+                  onNewModNameChange={setup.setNewModName}
+                  onModSearchChange={setup.handleModSearchChange}
+                  onModSelect={setup.handleModSelect}
+                />
+              </div>
             </div>
           )}
 
