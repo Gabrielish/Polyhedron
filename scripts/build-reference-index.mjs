@@ -280,6 +280,18 @@ if (fs.existsSync(enrichmentsPath)) {
     if (existing) {
       const knownTexts = collectObjectiveTexts(existing.objectives)
       const extraObjectives = []
+      const existingObjectivesByTitle = new Map()
+      const indexObjectives = (objectives) => {
+        for (const obj of objectives ?? []) {
+          if (obj.title) {
+            const key = normalizeItemName(obj.title)
+            if (!existingObjectivesByTitle.has(key)) existingObjectivesByTitle.set(key, obj)
+          }
+          indexObjectives(obj.children)
+        }
+      }
+      indexObjectives(existing.objectives)
+
       for (const obj of gq.objectives ?? []) {
         const missingJournal = (obj.journalEntries ?? []).filter((t) => !knownTexts.has(normalizeItemName(t)))
         if (missingJournal.length > 0) {
@@ -289,11 +301,18 @@ if (fs.existsSync(enrichmentsPath)) {
             else if (/^COM\b/i.test(cleanTitle)) cleanTitle = 'Quest Complete (Companion)'
             else cleanTitle = 'Quest Complete'
           }
-          extraObjectives.push({
-            title: cleanTitle,
-            journalEntries: missingJournal,
-            children: []
-          })
+          const matchingExisting = existingObjectivesByTitle.get(normalizeItemName(cleanTitle))
+          if (matchingExisting) {
+            matchingExisting.journalEntries = [...(matchingExisting.journalEntries ?? []), ...missingJournal]
+          } else {
+            const created = {
+              title: cleanTitle,
+              journalEntries: missingJournal,
+              children: []
+            }
+            extraObjectives.push(created)
+            existingObjectivesByTitle.set(normalizeItemName(cleanTitle), created)
+          }
           knownTexts.add(normalizeItemName(cleanTitle))
           missingJournal.forEach((t) => knownTexts.add(normalizeItemName(t)))
         }

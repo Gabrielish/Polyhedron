@@ -2,8 +2,6 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  ChevronsDownUp,
-  ChevronsUpDown,
   Circle,
   ExternalLink,
   Eye,
@@ -1231,62 +1229,11 @@ function LoadedSpellsPage({
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(350px,0.76fr)_minmax(0,1.24fr)] lg:overflow-hidden">
           {/* Left sidebar: compact grouped spell catalog matching Game Data & Dialogue Nodes */}
           <aside className="flex min-h-[250px] max-h-[46vh] min-w-0 flex-col border-b border-[var(--poly-border,#1b1b22)] md:min-h-0 md:max-h-none md:border-b-0 md:border-r">
-            {(() => {
-              const visibleLevelKeys = Array.from(
-                new Set(
-                  grouped
-                    .filter(([group]) => group === 'spell' || group === 'ritual')
-                    .flatMap(([group, entries]) =>
-                      entries.map((entry) => `${group}:${entry.level || 'other'}`)
-                    )
-                )
-              )
-              const hasCollapsible = visibleLevelKeys.length > 0
-              const anyCollapsed = visibleLevelKeys.some((l) => collapsedLevels.has(l))
-
-              const handleToggleCollapseAll = () => {
-                if (anyCollapsed) {
-                  setCollapsedLevels(new Set())
-                } else {
-                  setCollapsedLevels(new Set(visibleLevelKeys))
-                }
-              }
-
-              return (
-                <div
-                  ref={catalogScrollRef}
-                  className="app-dock-scroll polyhedron-scroll min-h-0 flex-1 overflow-y-auto p-2 pb-20"
-                >
-                  <div className="mb-1.5 flex items-center justify-between gap-2 px-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6d6f7b]">
-                    <span>{kindLabel[kind]}</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-[10px] tabular-nums text-[#5c5e69]">
-                        {orderedSpells.length.toLocaleString()}
-                      </span>
-                      {hasCollapsible && (
-                        <AppTooltip
-                          label={anyCollapsed ? 'Expand all' : 'Collapse all'}
-                          placement="bottom"
-                          focusable={false}
-                        >
-                          <button
-                            type="button"
-                            aria-label={anyCollapsed ? 'Expand all' : 'Collapse all'}
-                            onClick={handleToggleCollapseAll}
-                            className="translate-row-ghost-btn inline-flex h-5.5 w-5.5 cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-hover,#23232c)] hover:text-[var(--poly-fg,#ffffff)]"
-                          >
-                            {anyCollapsed ? (
-                              <ChevronsUpDown size={12.5} strokeWidth={1.85} />
-                            ) : (
-                              <ChevronsDownUp size={12.5} strokeWidth={1.85} />
-                            )}
-                          </button>
-                        </AppTooltip>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="space-y-0.5">
+            <div
+              ref={catalogScrollRef}
+              className="app-dock-scroll polyhedron-scroll min-h-0 flex-1 overflow-y-auto p-2 pb-20"
+            >
+              <div className="space-y-0.5">
                     {grouped.map(([group, spells]) => (
                       <section key={group} className="space-y-0.5">
                         <div className="space-y-0.5">
@@ -1326,7 +1273,7 @@ function LoadedSpellsPage({
                                         }
                                         aria-expanded={levelOpen}
                                         className={cn(
-                                          'spell-group-header mt-1 flex w-full cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2 py-1 text-left text-[11.5px] transition-colors first:mt-0',
+                                          'spell-group-header mt-1 flex w-full cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2 py-1 text-left text-[12px] transition-colors first:mt-0',
                                           levelOpen
                                             ? 'font-medium text-[var(--poly-fg,#f1f1f1)]'
                                             : 'text-[var(--poly-muted,#9a9ca8)]'
@@ -1362,7 +1309,7 @@ function LoadedSpellsPage({
                                           data-spell-selected={isSelected ? 'true' : undefined}
                                           onClick={() => selectSpell(spell)}
                                           className={cn(
-                                            'spell-list-entry group flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2 py-1 text-left text-[11.5px] transition-colors focus:outline-none focus-visible:outline-none',
+                                            'spell-list-entry group flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2 py-1 text-left text-[12px] transition-colors focus:outline-none focus-visible:outline-none',
                                             isSelected
                                               ? 'bg-[var(--poly-surface-elevated,#22222b)] font-medium text-[var(--poly-fg,#ffffff)]'
                                               : 'bg-transparent text-[var(--poly-muted,#9a9ca8)] hover:bg-[var(--poly-surface-hover,#1d1d24)] hover:text-[var(--poly-fg,#f1f1f1)]'
@@ -1438,9 +1385,7 @@ function LoadedSpellsPage({
                       No spells match this filter.
                     </div>
                   )}
-                </div>
-              )
-            })()}
+            </div>
           </aside>
 
           {/* Right workspace: Antigravity Side-by-Side Editor + Optional Wiki Pane */}

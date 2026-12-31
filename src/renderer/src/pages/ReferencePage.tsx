@@ -379,7 +379,7 @@ function QuestTreeList({
                   data-game-data-entry-key={referenceEntryKey(entry)}
                   data-game-data-group-path={entry.section || 'Other quests'}
                   className={cn(
-                    'game-data-quest-title min-w-0 flex-1 truncate rounded-lg border-0 px-1 py-1 text-left text-[11.5px] transition-colors',
+                    'game-data-quest-title min-w-0 flex-1 truncate rounded-lg border-0 px-1 py-1 text-left text-[12px] transition-colors',
                     selected || open
                       ? 'font-medium text-[var(--poly-fg,#f1f1f1)]'
                       : 'text-[var(--poly-muted,#9a9ca8)] group-hover:text-[var(--poly-fg,#f1f1f1)]'
@@ -394,12 +394,12 @@ function QuestTreeList({
           })()}
         </div>
         {open && hasChildren && (
-          <div className="mt-0.5 border-l border-[var(--poly-border,#24282f)]" style={{ marginLeft: depth * 12 + 13 }}>
+          <div className="mt-0.5 border-l border-[var(--poly-border,#1e1e26)]" style={{ marginLeft: depth * 12 + 13 }}>
             {childEntries.map((child) => renderQuest(child, depth + 1, nextAncestors))}
           </div>
         )}
         {entry.category === 'Quest' && open && hasObjectives && (
-          <div className="mt-0.5 space-y-0.5 border-l border-[var(--poly-border,#24282f)] pl-1" style={{ marginLeft: depth * 12 + 28 }}>
+          <div className="mt-0.5 space-y-0.5 border-l border-[var(--poly-border,#1e1e26)] pl-5" style={{ marginLeft: depth * 12 + 13 }}>
               {objectiveNodes.map((objective) => {
                 const objectiveTitleRows = rowsForQuestObjectiveText(entry, `${objective.key}:title`, objective.title, rowsBySource, sourceKeysByPrefix)
                 const translatedObjectiveTitle = showTranslatedTitles
@@ -415,20 +415,20 @@ function QuestTreeList({
                 return <div key={objective.key} data-game-data-objective-entry-key={referenceEntryKey(entry)} data-game-data-objective-key={objective.key} className={cn(
                   'group relative flex min-w-0 items-center gap-1 before:content-[\'\'] before:pointer-events-none before:absolute before:inset-0 before:rounded-lg before:transition-colors',
                   active ? 'before:bg-[var(--poly-surface-elevated,#22222b)]' : 'hover:before:bg-[var(--poly-surface-hover,#1d1d24)]'
-                )} style={{ paddingLeft: Math.min(objective.depth, 5) * 10 }}>
-                  <div className="group relative z-[1] flex min-w-0 flex-1 items-center gap-1 rounded-lg px-1">
+                )} style={{ paddingLeft: Math.min(objective.depth, 5) * 12 }}>
+                  <div className="group relative z-[1] flex min-w-0 flex-1 items-center gap-1 rounded-lg px-1.5">
                     <button
                       type="button"
                       aria-pressed={active}
                       onClick={() => onSelectObjective(entry, objective)}
                       className={cn(
-                        'game-data-objective-title min-w-0 flex-1 truncate rounded-lg px-1 py-1 text-left text-[11px] transition-colors',
+                        'game-data-objective-title min-w-0 flex-1 truncate rounded-lg px-2 py-1 text-left text-[12px] transition-colors',
                         active
                           ? 'font-medium text-[var(--poly-fg,#f1f1f1)]'
                           : 'text-[var(--poly-muted,#9a9ca8)] group-hover:text-[var(--poly-fg,#f1f1f1)]'
                       )}
                     >
-                      <span className="mr-1 text-[9px] text-neutral-600">•</span>{objective.title}{translatedObjectiveTitle && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{stripGameMarkup(translatedObjectiveTitle)}</span></>}
+                      {objective.title}{translatedObjectiveTitle && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{stripGameMarkup(translatedObjectiveTitle)}</span></>}
                     </button>
                     <ReferenceStatusRings stats={fieldStats} endIndex={1} className="relative -translate-x-1.5" />
                   </div>
@@ -547,12 +547,12 @@ function QuestTreeList({
               type="button"
               aria-expanded={open}
               onClick={() => toggleSection(section)}
-              className="game-data-folder-toggle flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left text-[9.5px] font-semibold uppercase tracking-[0.1em] text-neutral-500 hover:text-neutral-300"
+              className="game-data-folder-toggle flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-neutral-500 hover:text-neutral-300"
             >
               {open ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
               <span className="min-w-0 flex-1 truncate">{section.replaceAll(' / ', ' · ')}</span>
             </button>
-            <span className="mr-1 min-w-4 text-right font-mono text-[9.5px] font-normal normal-case tracking-normal tabular-nums text-neutral-600">{group.length}</span>
+            <span className="mr-1 min-w-4 text-right font-mono text-[10px] font-normal normal-case tracking-normal tabular-nums text-neutral-600">{group.length}</span>
           </div>
           {open && <div className="space-y-0.5">{group.map((entry) => renderQuest(entry))}</div>}
         </section>
@@ -632,11 +632,11 @@ function CharacterCreationTreeList({
     const folderCount = count(node)
     return <section key={path} className="mb-1">
       <div className="game-data-folder-row group sticky top-0 z-10 flex items-center rounded bg-[var(--poly-bg,#0c0d0f)] px-2 py-1.5" style={{ paddingLeft: 8 + depth * 12 }}>
-        <button type="button" aria-expanded={open} onClick={() => toggle(path)} className="game-data-folder-toggle flex min-w-0 flex-1 items-center gap-1.5 text-left text-[9px] font-semibold uppercase tracking-[0.1em] text-neutral-500 hover:text-neutral-300">
+        <button type="button" aria-expanded={open} onClick={() => toggle(path)} className="game-data-folder-toggle flex min-w-0 flex-1 items-center gap-1.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-neutral-500 hover:text-neutral-300">
           {open ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
           <span className="min-w-0 flex-1 truncate">{label}</span>
         </button>
-        <span className="ml-1 min-w-4 text-right text-[9px] font-normal normal-case tracking-normal text-neutral-600">{folderCount}</span>
+        <span className="ml-1 min-w-4 text-right font-mono text-[10px] font-normal normal-case tracking-normal tabular-nums text-neutral-600">{folderCount}</span>
       </div>
       {open && <div>
         {[...node.children].sort(([a], [b]) => compareCharacterCreationLabel(a, b)).map(([childLabel, child]) => renderNode(childLabel, child, path, depth + 1))}
@@ -650,7 +650,7 @@ function CharacterCreationTreeList({
             'group relative flex min-w-0 items-center gap-1 before:content-[\'\'] before:pointer-events-none before:absolute before:inset-0 before:rounded-lg before:transition-colors',
             selected ? 'before:bg-[var(--poly-surface-elevated,#22222b)]' : 'hover:before:bg-[var(--poly-surface-hover,#1d1d24)]'
           )} style={{ paddingLeft: 9 + depth * 12 }}>
-            <button type="button" onClick={() => onSelect(entry)} data-game-data-selected={selected ? 'true' : undefined} data-game-data-entry-key={referenceEntryKey(entry)} data-game-data-group-path={path} className={cn('game-data-character-title relative z-[1] min-w-0 flex-1 truncate rounded-lg border-0 px-2 py-1 text-left text-[11.5px] transition-colors', selected ? 'font-medium text-[var(--poly-fg,#f1f1f1)]' : 'text-[var(--poly-muted,#9a9ca8)] group-hover:text-[var(--poly-fg,#f1f1f1)]')}>
+            <button type="button" onClick={() => onSelect(entry)} data-game-data-selected={selected ? 'true' : undefined} data-game-data-entry-key={referenceEntryKey(entry)} data-game-data-group-path={path} className={cn('game-data-character-title relative z-[1] min-w-0 flex-1 truncate rounded-lg border-0 px-2 py-1 text-left text-[12px] transition-colors', selected ? 'font-medium text-[var(--poly-fg,#f1f1f1)]' : 'text-[var(--poly-muted,#9a9ca8)] group-hover:text-[var(--poly-fg,#f1f1f1)]')}>
               {entry.name}{translatedTitle && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{stripGameMarkup(translatedTitle)}</span></>}
             </button>
             <ReferenceStatusRings stats={statusByEntry.get(referenceEntryKey(entry)) ?? emptyReferenceStatusCounts()} className="relative z-[1] -translate-x-1.5" />
@@ -846,7 +846,7 @@ function NpcTreeList({
       data-game-data-entry-key={referenceEntryKey(entry)}
       data-game-data-group-path={groupPath.replaceAll('/', ' / ')}
       className={cn(
-        'game-data-list-entry flex min-h-7 w-full items-center rounded-lg py-1 text-left text-[11.5px] transition-colors',
+        'game-data-list-entry flex min-h-7 w-full items-center rounded-lg py-1 text-left text-[12px] transition-colors',
         depth === 0 ? 'px-2' : 'px-2',
         current?.name === entry.name
           ? 'bg-[var(--poly-surface-elevated,#22222b)] font-medium text-[var(--poly-fg,#f1f1f1)]'
@@ -862,7 +862,7 @@ function NpcTreeList({
     const open = searching || (depth === 0 ? !collapsed.has(path) : expanded.has(path))
     const headerClass = depth === 0
       ? 'sticky top-0 z-10 bg-[var(--poly-bg,#0c0d0f)] px-2 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-neutral-500'
-      : 'px-3 py-1.5 text-[11px] text-neutral-400'
+      : 'px-3 py-1.5 text-[12px] text-neutral-400'
     return (
       <div key={path}>
         <div className={cn('game-data-folder-row group flex w-full items-center gap-1.5 rounded', headerClass)}>
@@ -1091,7 +1091,7 @@ function AlchemyTreeList({
           'group relative flex min-w-0 items-center gap-1 before:content-[\'\'] before:pointer-events-none before:absolute before:inset-0 before:rounded-lg before:transition-colors',
           selected ? 'before:bg-[var(--poly-surface-elevated,#22222b)]' : 'hover:before:bg-[var(--poly-surface-hover,#1d1d24)]'
         )} style={{ paddingLeft: depth * 10 }}>
-          <button type="button" onClick={() => onSelect(entry)} data-game-data-selected={selected ? 'true' : undefined} data-game-data-entry-key={referenceEntryKey(entry)} data-game-data-group-path={entry.alchemyGroup ?? parent} className={cn('game-data-alchemy-title relative z-[1] min-w-0 flex-1 truncate rounded-lg border-0 px-2 py-1 text-left text-[11.5px] transition-colors', selected ? 'font-medium text-[var(--poly-fg,#f1f1f1)]' : 'text-[var(--poly-muted,#9a9ca8)] group-hover:text-[var(--poly-fg,#f1f1f1)]')}>
+          <button type="button" onClick={() => onSelect(entry)} data-game-data-selected={selected ? 'true' : undefined} data-game-data-entry-key={referenceEntryKey(entry)} data-game-data-group-path={entry.alchemyGroup ?? parent} className={cn('game-data-alchemy-title relative z-[1] min-w-0 flex-1 truncate rounded-lg border-0 px-2 py-1 text-left text-[12px] transition-colors', selected ? 'font-medium text-[var(--poly-fg,#f1f1f1)]' : 'text-[var(--poly-muted,#9a9ca8)] group-hover:text-[var(--poly-fg,#f1f1f1)]')}>
             <span className="inline-flex min-w-0 items-center gap-1.5">{entryIcon(entry, 'h-4 w-4')}<span className="truncate">{entry.name}</span>{translation && <><span className="shrink-0 text-neutral-500"> · </span><span className="truncate text-[var(--poly-accent)]">{stripGameMarkup(translation)}</span></>}</span>
           </button>
           <ReferenceStatusRings stats={statusByEntry.get(referenceEntryKey(entry)) ?? emptyReferenceStatusCounts()} className="relative z-[1] -translate-x-1.5" />
@@ -1099,19 +1099,19 @@ function AlchemyTreeList({
       }
       return <section key={parent} className="mb-2">
         <div className="game-data-folder-row group sticky top-0 z-10 flex items-center rounded bg-[var(--poly-bg,#0c0d0f)] px-2 py-1.5">
-          <button type="button" aria-expanded={parentOpen} onClick={() => toggle(parent)} className="game-data-folder-toggle flex min-w-0 flex-1 items-center gap-1.5 text-left text-[9px] font-semibold uppercase tracking-[0.1em] text-neutral-500 hover:text-neutral-300">
+          <button type="button" aria-expanded={parentOpen} onClick={() => toggle(parent)} className="game-data-folder-toggle flex min-w-0 flex-1 items-center gap-1.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-neutral-500 hover:text-neutral-300">
             {parentOpen ? <ChevronDown size={11} /> : <ChevronRight size={11} />}{entryIcon(parentIconEntry, 'h-4 w-4')}
             {['Ingredients', 'Extracts', 'Potions', 'Elixirs', 'Grenades', 'Coatings'].includes(parent)
               ? <span className="inline-flex min-w-0 flex-1 items-center gap-1">{renderCategoryLabel(parent, '')}</span>
               : <span className="min-w-0 flex-1 truncate">{parent}</span>}
           </button>
           {['Ingredients', 'Extracts', 'Potions', 'Elixirs', 'Grenades', 'Coatings'].includes(parent) && renderCategoryEditButton(parent)}
-          <span className="mr-1 min-w-4 text-right text-[9px] text-neutral-600">{parentCount}</span>
+          <span className="mr-1 min-w-4 text-right font-mono text-[10px] tabular-nums text-neutral-600">{parentCount}</span>
         </div>
         {parentOpen && <div className="space-y-0.5">
           {[...children].sort(([a], [b]) => a.localeCompare(b)).map(([child, rows]) => child
             ? <div key={child}>
-                {hasNested && <div className="group ml-4 flex h-7 w-[calc(100%-1rem)] items-center rounded text-[10px] text-neutral-400 hover:bg-[var(--poly-surface-elevated,#1c1f24)] hover:text-neutral-200">
+                {hasNested && <div className="group ml-4 flex h-7 w-[calc(100%-1rem)] items-center rounded text-[12px] text-neutral-400 hover:bg-[var(--poly-surface-elevated,#1c1f24)] hover:text-neutral-200">
                   <button type="button" aria-expanded={searching || expanded.has(`${parent}/${child}`)} onClick={() => toggle(`${parent}/${child}`)} className="game-data-folder-toggle flex h-full min-w-0 flex-1 items-center gap-1.5 rounded px-2 text-left">
                     {searching || expanded.has(`${parent}/${child}`) ? <ChevronDown size={11} /> : <ChevronRight size={11} />}{entryIcon(rows[0], 'h-4 w-4')}
                     {parent === 'Extracts'
@@ -1355,7 +1355,7 @@ function ItemTreeList({
       data-game-data-entry-key={referenceEntryKey(entry)}
       data-game-data-group-path={groupPath}
       className={cn(
-        'game-data-list-entry game-data-item-entry ml-5 flex min-h-7 w-[calc(100%-1.25rem)] items-center rounded-lg py-1 pl-2 pr-0 text-left text-[11.5px] transition-colors',
+        'game-data-list-entry game-data-item-entry ml-5 flex min-h-7 w-[calc(100%-1.25rem)] items-center rounded-lg py-1 pl-2 pr-0 text-left text-[12px] transition-colors',
         current?.name === entry.name
           ? 'bg-[var(--poly-surface-elevated,#22222b)] font-medium'
           : 'hover:bg-[var(--poly-surface-hover,#1d1d24)]'
@@ -1374,7 +1374,7 @@ function ItemTreeList({
     const open = searching || expandedTypes.has(key)
     return <div key={key}>
       <div className="game-data-folder-row group flex items-center gap-1.5 rounded px-2 py-1.5" style={{ paddingLeft: `${12 + depth * 12}px` }}>
-        <button type="button" aria-expanded={open} onClick={() => toggleType(key)} className="game-data-folder-toggle flex min-w-0 flex-1 items-center gap-1.5 text-left text-[11px] text-neutral-400 hover:text-neutral-200">
+        <button type="button" aria-expanded={open} onClick={() => toggleType(key)} className="game-data-folder-toggle flex min-w-0 flex-1 items-center gap-1.5 text-left text-[12px] text-neutral-400 hover:text-neutral-200">
           {open ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
           <span className="flex-1 truncate">{label}</span>
           <span className="text-[9px] text-neutral-600">{countFolderEntries(node)}</span>
@@ -1482,12 +1482,12 @@ function ItemTreeList({
                       type="button"
                       aria-expanded={typeOpen}
                       onClick={() => toggleType(key)}
-                      className="game-data-folder-toggle flex min-w-0 flex-1 items-center gap-1.5 text-left text-[11px] text-neutral-400 hover:text-neutral-200"
+                      className="game-data-folder-toggle flex min-w-0 flex-1 items-center gap-1.5 text-left text-[12px] text-neutral-400 hover:text-neutral-200"
                     >
                       {typeOpen ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
                       <span className="flex-1">{type}</span>
                     </button>
-                    <span className="mr-1 min-w-4 text-right text-[9px] font-normal normal-case tracking-normal text-neutral-600">{typeCount}</span>
+                    <span className="mr-1 min-w-4 text-right font-mono text-[10px] font-normal normal-case tracking-normal tabular-nums text-neutral-600">{typeCount}</span>
                   </div>
                   {typeOpen && typeGroup.subtypes.size === 0 && typeGroup.items.map((entry) => renderItemEntry(entry, `${key}/${entry.name}`, section))}
                   {typeOpen && [...typeGroup.subtypes].map(([subtype, items]) => {
@@ -1500,12 +1500,12 @@ function ItemTreeList({
                             type="button"
                             aria-expanded={subtypeOpen}
                             onClick={() => toggleType(subtypeKey)}
-                            className="game-data-folder-toggle flex min-w-0 flex-1 items-center gap-1.5 text-left text-[11px] text-neutral-400 hover:text-neutral-200"
+                            className="game-data-folder-toggle flex min-w-0 flex-1 items-center gap-1.5 text-left text-[12px] text-neutral-400 hover:text-neutral-200"
                           >
                             {subtypeOpen ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
                             <span className="flex-1">{subtype}</span>
                           </button>
-                          <span className="mr-1 min-w-4 text-right text-[9px] font-normal normal-case tracking-normal text-neutral-600">{items.length}</span>
+                          <span className="mr-1 min-w-4 text-right font-mono text-[10px] font-normal normal-case tracking-normal tabular-nums text-neutral-600">{items.length}</span>
                         </div>
                         {subtypeOpen && items.map((entry) => renderItemEntry(entry, `${subtypeKey}/${entry.name}`, section))}
                       </div>

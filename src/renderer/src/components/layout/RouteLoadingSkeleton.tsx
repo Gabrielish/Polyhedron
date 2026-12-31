@@ -493,10 +493,6 @@ function SpellsSkeleton(): React.JSX.Element {
       <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[minmax(350px,0.76fr)_minmax(0,1.24fr)]">
         {/* Left spell catalog with icons */}
         <aside className="hidden min-w-0 flex-col border-r border-[var(--poly-border,#1b1b22)] p-2 lg:flex">
-          <div className="mb-1.5 flex items-center justify-between px-2 py-1">
-            <Shimmer className="h-2.5 w-16 rounded-md" />
-            <Shimmer className="h-2.5 w-8 rounded-md" />
-          </div>
           <div className="mb-1 flex items-center gap-1.5 px-2 py-1">
             <Shimmer className="h-3 w-3 rounded-sm" />
             <Shimmer className="h-3 w-20 rounded-md" />

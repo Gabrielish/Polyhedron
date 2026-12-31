@@ -1,16 +1,13 @@
-import { Archive, Download, FileDown, FileUp, FolderSync, Loader2, RotateCw } from 'lucide-react'
+import { Archive, Download, FileDown, FileUp, Loader2, RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { ThemedSelect } from '@/components/shared/ThemedSelect'
 import { useTranslationSession } from '@/context/TranslationSession'
-import { ExportControls } from '@/features/translate/components/ExportControls'
 import { PackageExportModal } from '@/features/translate/components/PackageExportModal'
 import type { GameProfileId } from '@/features/translate/gameProfiles'
 import { useTranslationExport } from '@/features/translate/hooks/useTranslationExport'
 import type { Language } from '@/types'
-import { InjectLocalizationPage } from './InjectLocalizationPage'
-import { ModsPage } from './ModsPage'
 
 const QUICK_EXPORT_GAMES: Array<{
   id: GameProfileId
@@ -47,7 +44,6 @@ const QUICK_EXPORT_GAMES: Array<{
 ]
 
 export function WorkspacePage({
-  embedded = false,
   renderGameSelect
 }: {
   embedded?: boolean
@@ -57,7 +53,6 @@ export function WorkspacePage({
     options: Array<{ value: string; label: string }>
   ) => React.ReactNode
 } = {}): React.JSX.Element {
-  const TitleIcon = FolderSync
   const session = useTranslationSession()
   const [running, setRunning] = useState<'import' | 'export' | null>(null)
   const [pendingImportPath, setPendingImportPath] = useState<string | null>(null)
@@ -131,19 +126,18 @@ export function WorkspacePage({
     }
   }
 
-  if (embedded) {
-    const formatOptions: Array<{ id: 'xml' | 'loca' | 'pak' | 'zip'; label: string }> = [
-      { id: 'xml', label: 'XML' },
-      { id: 'loca', label: 'LOCA' },
-      ...(exportFlow.packageExportEnabled
-        ? ([
-            { id: 'pak', label: 'PAK' },
-            { id: 'zip', label: 'ZIP' }
-          ] as const)
-        : [])
-    ]
+  const formatOptions: Array<{ id: 'xml' | 'loca' | 'pak' | 'zip'; label: string }> = [
+    { id: 'xml', label: 'XML' },
+    { id: 'loca', label: 'LOCA' },
+    ...(exportFlow.packageExportEnabled
+      ? ([
+          { id: 'pak', label: 'PAK' },
+          { id: 'zip', label: 'ZIP' }
+        ] as const)
+      : [])
+  ]
 
-    return (
+  return (
       <div className="space-y-6 text-[var(--poly-fg,#f1f1f1)]">
         <ConfirmDialog
           open={pendingImportPath !== null}
@@ -376,162 +370,5 @@ export function WorkspacePage({
           </div>
         )}
       </div>
-    )
-  }
-
-  return (
-    <div className="workspace-page-shell h-full min-h-0 overflow-y-auto p-8 text-neutral-200">
-      <ConfirmDialog
-        open={pendingImportPath !== null}
-        title="Import workspace"
-        description="Importing a workspace will replace the current Polyhedron database. A backup will be created first. Continue?"
-        confirmLabel="Import"
-        confirmIcon={<FileDown size={13} aria-hidden="true" />}
-        onConfirm={confirmImportWorkspace}
-        onClose={() => setPendingImportPath(null)}
-      />
-      <div className="mx-auto w-full max-w-4xl space-y-6">
-        <div className="app-page-header mb-8 flex items-center gap-3">
-          <TitleIcon className="text-amber-400" size={20} />
-          <div>
-            <h1 className="text-2xl font-semibold">Workspace</h1>
-            <p className="mt-1 text-sm text-neutral-500">
-              Import or export your translation projects and mod data.
-            </p>
-          </div>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="workspace-action-card overflow-hidden rounded-xl border border-neutral-800/80 bg-[#141416]">
-            <div className="p-6">
-              <div className="mb-4 flex items-center justify-between">
-                <FileDown size={24} className="text-amber-400" />
-                <span className="text-xs text-neutral-600">
-                  {running === 'import' ? 'Importing…' : 'Import'}
-                </span>
-              </div>
-              <div className="font-medium">Import Workspace</div>
-              <div className="mt-1 text-xs leading-5 text-neutral-500">
-                Restore the Polyhedron database and mod data from a .pws file.
-              </div>
-              <button
-                type="button"
-                disabled={running !== null}
-                onClick={() => void importWorkspace()}
-                className="accent-solid-control mt-5 inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-md border border-amber-500 bg-amber-500 px-4 py-0 text-xs font-semibold transition-colors hover:border-amber-400 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {running === 'import' ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} aria-hidden="true" />}
-                {running === 'import' ? 'Importing…' : 'Choose Workspace'}
-              </button>
-            </div>
-          </div>
-          <div
-            className={`workspace-action-card overflow-hidden rounded-xl border border-neutral-800/80 bg-[#141416] ${!canExport ? 'cursor-not-allowed [&_*]:!cursor-not-allowed opacity-45' : ''}`}
-          >
-            <div className="p-6">
-              <div className="mb-4 flex items-center justify-between">
-                <FileUp size={24} className="text-amber-400" />
-                <span className="text-xs text-neutral-600">
-                  {running === 'export' ? 'Exporting…' : canExport ? 'Export' : 'No project loaded'}
-                </span>
-              </div>
-              <div className="font-medium">Export Workspace</div>
-              <div className="mt-1 text-xs leading-5 text-neutral-500">
-                Create a portable backup containing the full translation database.
-              </div>
-              <button
-                type="button"
-                disabled={running !== null || !canExport}
-                onClick={() => void exportWorkspace()}
-                className="workspace-export-button accent-solid-control mt-5 inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-md border border-amber-500 bg-amber-500 px-4 py-0 text-xs font-semibold transition-colors hover:border-amber-400 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {running === 'export' ? <Loader2 size={13} className="animate-spin" /> : <FileUp size={13} aria-hidden="true" />}
-                {running === 'export'
-                  ? 'Exporting…'
-                  : canExport
-                    ? 'Export Workspace'
-                    : 'Load a project first'}
-              </button>
-            </div>
-          </div>
-        </div>
-        {canExport ? (
-          <div className="flex w-full items-center justify-between gap-6 rounded-xl border border-neutral-800/80 bg-[#141416] p-4">
-            <div className="min-w-0">
-              <div className="text-sm font-semibold text-neutral-200">
-                Export current translation
-              </div>
-              <div className="mt-1 text-xs text-neutral-500">
-                Create XML, PAK or ZIP from the loaded session.
-              </div>
-            </div>
-            <ExportControls
-              exportFormat={exportFlow.exportFormat}
-              onFormatChange={exportFlow.setExportFormat}
-              onExport={exportFlow.openExport}
-              onPakExport={exportFlow.exportPak}
-              packageExportEnabled={exportFlow.packageExportEnabled}
-            />
-          </div>
-        ) : (
-          <div className="rounded-xl border border-[#1f2329] bg-[#131518] p-6 text-sm text-neutral-500">
-            Load a localization XML in Translate first.
-          </div>
-        )}
-        <div className="border-t border-[#1f2329] pt-4">
-          <InjectLocalizationPage embedded />
-        </div>
-        <div className="border-t border-[#1f2329] pt-4">
-          <ModsPage embedded />
-        </div>
-      </div>
-
-      {exportFlow.exportMeta && (
-        <PackageExportModal
-          meta={exportFlow.exportMeta}
-          languages={languages}
-          selectedLanguageFolder={exportFlow.bg3LanguageFolder}
-          isExporting={exportFlow.isExporting}
-          onCancel={exportFlow.closeExportModal}
-          onSubmit={exportFlow.submitPackageExport}
-        />
-      )}
-
-      {importedStats && (
-        <div className="app-modal-overlay fixed inset-0 z-[5000] flex items-center justify-center bg-black/65 backdrop-blur-sm">
-          <div role="dialog" aria-modal="true" aria-label="Workspace imported" className="app-modal-panel w-[380px] rounded-[20px] border border-[var(--poly-border-strong)] bg-[var(--poly-bg)] p-5 shadow-[0_24px_80px_rgba(0,0,0,0.68)]">
-            <div className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--poly-fg)]">Workspace imported</div>
-            <p className="mt-2.5 text-[13px] leading-relaxed text-[var(--poly-muted)]">
-              The workspace was imported successfully. Restart Polyhedron now to load it?
-            </p>
-            <div className="mt-4 rounded-xl border border-[var(--poly-border)] bg-[var(--poly-surface)] px-3.5 py-2.5 text-[13px]">
-              <span className="font-semibold text-[var(--poly-fg)]">
-                {importedStats.translated.toLocaleString()}
-              </span>
-              <span className="text-[var(--poly-muted)]">
-                {' '}
-                / {importedStats.total.toLocaleString()} entries translated
-              </span>
-            </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setImportedStats(null)}
-                className="inline-flex h-8.5 cursor-pointer items-center justify-center rounded-full border border-[var(--poly-border)] bg-transparent px-4 text-[12.5px] font-medium text-[var(--poly-fg-soft)] transition-colors hover:bg-[var(--poly-surface-hover)] hover:text-[var(--poly-fg)]"
-              >
-                Later
-              </button>
-              <button
-                type="button"
-                onClick={() => void window.api.window.relaunch()}
-                className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong)] bg-[var(--poly-surface)] px-4 text-[12.5px] font-medium text-[var(--poly-fg)] transition-colors hover:bg-[var(--poly-surface-elevated)]"
-              >
-                <RotateCw size={13} aria-hidden="true" />
-                Restart now
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
   )
 }

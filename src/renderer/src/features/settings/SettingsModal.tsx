@@ -820,13 +820,15 @@ function ToolbarPreferenceList<Id extends string>({
   preference,
   onChange,
   kind,
-  floatingOuterBorder = true
+  floatingOuterBorder = true,
+  floatingLiquidGlass = true
 }: {
   items: readonly { id: Id; label: string }[]
   preference: ToolbarListPreference<Id>
   onChange: (preference: ToolbarListPreference<Id>) => void
   kind: 'nav' | 'search' | 'row'
   floatingOuterBorder?: boolean
+  floatingLiquidGlass?: boolean
 }): React.JSX.Element {
   const itemById = new Map(items.map((item) => [item.id, item]))
   const [dragging, setDragging] = useState<Id | null>(null)
@@ -988,9 +990,10 @@ function ToolbarPreferenceList<Id extends string>({
 
   if (kind === 'nav') {
     return (
-      <div className="flex justify-center py-2">
+      <div className="flex justify-center py-1">
         <div
           data-outer-border={floatingOuterBorder ? 'on' : 'off'}
+          data-liquid-glass={floatingLiquidGlass ? 'on' : 'off'}
           className="poly-nav-preview-dock inline-flex flex-wrap items-center gap-1 rounded-full border border-white/15 bg-[#121318]/85 px-2.5 py-1.5 transition-shadow"
         >
           {preference.order.map((id) => renderControlButton(id))}
@@ -1516,6 +1519,15 @@ export function SettingsModal({
     const next = {
       ...toolbarCustomization,
       floatingOuterBorder: !toolbarCustomization.floatingOuterBorder
+    }
+    setToolbarCustomization(next)
+    saveTranslateToolbarCustomization(next)
+  }
+
+  const toggleFloatingLiquidGlass = () => {
+    const next = {
+      ...toolbarCustomization,
+      floatingLiquidGlass: !toolbarCustomization.floatingLiquidGlass
     }
     setToolbarCustomization(next)
     saveTranslateToolbarCustomization(next)
@@ -2686,10 +2698,10 @@ export function SettingsModal({
                   )}
 
                   {activeSection === 'toolbar' && (
-                    <div className="space-y-7">
+                    <div className="space-y-4">
                       {/* Section 1: Navigation Bar & Floating Capsule Style */}
                       <div>
-                        <div className="mb-3 flex items-center justify-between gap-3">
+                        <div className="mb-2 flex items-center justify-between gap-3">
                           <h3 className="text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
                             Navigation Bar
                           </h3>
@@ -2702,8 +2714,8 @@ export function SettingsModal({
                           </button>
                         </div>
                         <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
-                          <div className="px-4 py-3.5">
-                            <div className="mb-2.5 flex items-center justify-between gap-3">
+                          <div className="px-4 py-2.5">
+                            <div className="mb-2 flex items-center justify-between gap-3">
                               <div>
                                 <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
                                   Workspace dock
@@ -2723,31 +2735,46 @@ export function SettingsModal({
                               onChange={updateNavBar}
                               kind="nav"
                               floatingOuterBorder={toolbarCustomization.floatingOuterBorder}
+                              floatingLiquidGlass={toolbarCustomization.floatingLiquidGlass}
                             />
                           </div>
 
-                          <ModalSettingRow
-                            label="Outer border on floating bars"
-                            description="Show the extra contour ring around the navigation dock and pagination capsule."
-                            control={
+                          <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-2.5">
+                            <div className="min-w-0 flex-1 text-[14px] font-medium text-neutral-100">
+                              Outer border on floating bars
+                            </div>
+                            <div className="shrink-0">
                               <ToggleSwitch
                                 ariaLabel="Outer border on floating bars"
                                 checked={toolbarCustomization.floatingOuterBorder}
                                 onToggle={toggleFloatingOuterBorder}
                               />
-                            }
-                          />
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-2.5">
+                            <div className="min-w-0 flex-1 text-[14px] font-medium text-neutral-100">
+                              Liquid Glass on floating bars
+                            </div>
+                            <div className="shrink-0">
+                              <ToggleSwitch
+                                ariaLabel="Liquid Glass on floating bars"
+                                checked={toolbarCustomization.floatingLiquidGlass}
+                                onToggle={toggleFloatingLiquidGlass}
+                              />
+                            </div>
+                          </div>
                         </div>
                       </div>
 
                       {/* Section 2: Editor Toolbars */}
                       <div>
-                        <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+                        <h3 className="mb-2 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
                           Editor Controls
                         </h3>
                         <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
-                          <div className="px-4 py-3.5">
-                            <div className="mb-3 flex items-center justify-between gap-3">
+                          <div className="px-4 py-2.5">
+                            <div className="mb-2 flex items-center justify-between gap-3">
                               <div>
                                 <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
                                   Search toolbar
@@ -2769,8 +2796,8 @@ export function SettingsModal({
                             />
                           </div>
 
-                          <div className="px-4 py-3.5">
-                            <div className="mb-3 flex items-center justify-between gap-3">
+                          <div className="px-4 py-2.5">
+                            <div className="mb-2 flex items-center justify-between gap-3">
                               <div>
                                 <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
                                   Translation row controls

@@ -55,6 +55,7 @@ export interface TranslateToolbarCustomization {
   row: ToolbarListPreference<RowToolbarItemId>
   nav: ToolbarListPreference<NavBarItemId>
   floatingOuterBorder: boolean
+  floatingLiquidGlass: boolean
 }
 
 export const DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION: TranslateToolbarCustomization = {
@@ -82,7 +83,8 @@ export const DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION: TranslateToolbarCustomizat
     order: NAV_BAR_ITEMS.map((item) => item.id),
     hidden: []
   },
-  floatingOuterBorder: true
+  floatingOuterBorder: true,
+  floatingLiquidGlass: true
 }
 
 export function applyFloatingOuterBorder(enabled: boolean): void {
@@ -90,16 +92,23 @@ export function applyFloatingOuterBorder(enabled: boolean): void {
   document.documentElement.dataset.floatingOuterBorder = enabled ? 'on' : 'off'
 }
 
+export function applyFloatingLiquidGlass(enabled: boolean): void {
+  if (typeof document === 'undefined') return
+  document.documentElement.dataset.floatingLiquidGlass = enabled ? 'on' : 'off'
+}
+
 export function useTranslateToolbarCustomization(): TranslateToolbarCustomization {
   const [customization, setCustomization] = useState(readTranslateToolbarCustomization)
   useEffect(() => {
     applyFloatingOuterBorder(customization.floatingOuterBorder)
-  }, [customization.floatingOuterBorder])
+    applyFloatingLiquidGlass(customization.floatingLiquidGlass)
+  }, [customization.floatingOuterBorder, customization.floatingLiquidGlass])
   useEffect(
     () =>
       subscribeToTranslateToolbarCustomization(() => {
         const next = readTranslateToolbarCustomization()
         applyFloatingOuterBorder(next.floatingOuterBorder)
+        applyFloatingLiquidGlass(next.floatingLiquidGlass)
         setCustomization(next)
       }),
     []
@@ -169,7 +178,12 @@ export function readTranslateToolbarCustomization(): TranslateToolbarCustomizati
       typeof value.floatingOuterBorder === 'boolean'
         ? value.floatingOuterBorder
         : DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION.floatingOuterBorder
+    const floatingLiquidGlass =
+      typeof value.floatingLiquidGlass === 'boolean'
+        ? value.floatingLiquidGlass
+        : DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION.floatingLiquidGlass
     applyFloatingOuterBorder(floatingOuterBorder)
+    applyFloatingLiquidGlass(floatingLiquidGlass)
     return {
       search: normalizeList(
         value.search,
@@ -187,10 +201,12 @@ export function readTranslateToolbarCustomization(): TranslateToolbarCustomizati
         DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION.nav,
         true
       ),
-      floatingOuterBorder
+      floatingOuterBorder,
+      floatingLiquidGlass
     }
   } catch {
     applyFloatingOuterBorder(DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION.floatingOuterBorder)
+    applyFloatingLiquidGlass(DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION.floatingLiquidGlass)
     return DEFAULT_TRANSLATE_TOOLBAR_CUSTOMIZATION
   }
 }
@@ -198,6 +214,7 @@ export function readTranslateToolbarCustomization(): TranslateToolbarCustomizati
 export function saveTranslateToolbarCustomization(value: TranslateToolbarCustomization): void {
   try {
     applyFloatingOuterBorder(value.floatingOuterBorder)
+    applyFloatingLiquidGlass(value.floatingLiquidGlass)
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
     window.dispatchEvent(new Event(TRANSLATE_TOOLBAR_CUSTOMIZATION_EVENT))
   } catch {

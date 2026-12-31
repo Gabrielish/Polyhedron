@@ -533,7 +533,7 @@ const TreeItems = memo(function TreeItems({
               onClick={() => toggle(node.key)}
               aria-expanded={open}
               className={cn(
-                'dialogue-tree-item flex w-full cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2 py-1 text-left text-[11.5px] transition-colors',
+                'dialogue-tree-item flex w-full cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2 py-1 text-left text-[12px] transition-colors',
                 open ? 'font-medium text-[var(--poly-fg,#f1f1f1)]' : 'text-[var(--poly-muted,#9a9ca8)]'
               )}
             >
@@ -574,7 +574,7 @@ const TreeItems = memo(function TreeItems({
                       aria-current={isCurrent ? 'true' : undefined}
                       onClick={() => select(key)}
                       className={cn(
-                        'dialogue-tree-choice translation-special-filter-option mb-0.5 flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2 py-1 text-left text-[11.5px] transition-colors focus:outline-none focus-visible:outline-none',
+                        'dialogue-tree-choice translation-special-filter-option mb-0.5 flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2 py-1 text-left text-[12px] transition-colors focus:outline-none focus-visible:outline-none',
                         isCurrent
                           ? 'is-selected font-medium text-[var(--poly-fg,#f1f1f1)]'
                           : 'text-[var(--poly-muted,#9a9ca8)]'
@@ -1637,12 +1637,6 @@ export function DialogueNodesPage(): React.JSX.Element {
                 showGraphPanel && 'border-b border-[var(--poly-border,#1b1b22)]'
               )}
             >
-              <div className="mb-1.5 flex items-center justify-between px-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6d6f7b]">
-                <span>Dialogue tree</span>
-                <span className="font-mono text-[10px] tabular-nums text-[#5c5e69]">
-                  {visibleChoices.length.toLocaleString()}
-                </span>
-              </div>
               <TreeItems
                 nodes={tree}
                 expanded={expandedNodes}

@@ -63,7 +63,6 @@ import { useTranslationSuggestionAvailability } from '@/hooks/useTranslationSugg
 import { AppTooltip } from '@/components/shared/AppTooltip'
 import { HighlightedTextarea } from '@/components/shared/HighlightedTextarea'
 import { SpecialFiltersDropdown } from './SpecialFiltersDropdown'
-import { StyledWebview } from '@/components/shared/StyledWebview'
 import { SearchMatchToggles, SearchModeToggle, TextSearchInput } from '@/components/shared/TextSearchInput'
 import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/ThemedSelect'
 import { AITranslateModal } from '@/components/translation/AITranslateModal'
@@ -92,13 +91,10 @@ import {
 } from '@/data/translateCrossLinks'
 import {
   type DialogueFilter,
-  type DialogueScope,
   getDialogueFilterTags,
-  getDialogueNodes,
   getDialogueGroups as loadDialogueGroups,
   loadDialogueNodeSpeakers,
-  matchesDialogueFilters,
-  matchesDialogueScope
+  matchesDialogueFilters
 } from '@/data/dialogReference'
 import {
   getReferenceDisplayText,
@@ -158,10 +154,6 @@ type SortMode = 'default' | 'most-repeated' | 'least-repeated'
 type LengthSortMode = 'default' | 'shortest' | 'longest'
 type EdgeSpaceSortMode = 'default' | 'fewest' | 'most'
 type WarningSubfilter = 'all' | 'english-residue' | 'tag-mismatch' | 'capitalization'
-type OnlineNodeMeta = {
-  kind: 'Question' | 'Answer' | 'Cinematic' | 'Technical'
-  speaker: string | null
-}
 
 function speakerForGroups(groups: Array<{ dialogue: string }>) {
   const speakers = groups
@@ -309,44 +301,6 @@ function replaceLiteral(value: string, find: string, replacement: string, all: b
     count += 1
   }
   return count === 0 ? value : result + value.slice(from)
-}
-
-function getDialogueSpeaker(
-  source: string,
-  node: { details: string[]; next: string[] }
-): string | null {
-  if (source.trim().startsWith('*') && source.trim().endsWith('*')) return 'Narrator'
-  if (/\[GEN_PlayerName_[^\]]+\]/i.test(source)) return 'Tav'
-  const metadata = node.details.join(' ')
-  const tagMatch = metadata.match(/Tag:\s*([^|<\n-]+?)(?:\s+-\s*\||\s*\|)/i)
-  if (tagMatch?.[1]?.trim()) return tagMatch[1].trim()
-  const speakerMatch = metadata.match(/speaker:\s*([^<\n]+)/i)
-  return speakerMatch?.[1]?.trim() || null
-}
-
-function getSpeakerBorderClass(speaker: string | null): string {
-  if (!speaker) return 'border-[#1f2329]'
-  let hash = 0
-  for (const char of speaker.toLowerCase()) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
-  return [
-    'border-cyan-400/55',
-    'border-orange-400/55',
-    'border-pink-400/55',
-    'border-lime-400/55',
-    'border-violet-400/55',
-    'border-yellow-400/55',
-    'border-sky-400/55'
-  ][hash % 7]
-}
-
-function getDialogueKind(
-  source: string,
-  node: { details: string[]; next: string[] }
-): 'Question' | 'Answer' | 'Cinematic' | 'Technical' {
-  const metadata = node.details.join(' ').toLowerCase()
-  if (/\[GEN_PlayerName_[^\]]+\]/i.test(source)) return 'Question'
-  if (!source.trim()) return /cinematic/.test(metadata) ? 'Cinematic' : 'Technical'
-  return source.trim().endsWith('?') ? 'Question' : 'Answer'
 }
 
 function SearchFilterSelect({
@@ -776,7 +730,6 @@ export function TranslationGrid({
   )
   const [referenceTag] = useState<ReferenceTag | 'all'>('all')
   const [dialogueFilters] = useState<DialogueFilter[]>([])
-  const [dialogueScope, setDialogueScope] = useState<DialogueScope | null>(null)
   const [speakerFilter, setSpeakerFilter] = useState(savedViewState.speakerFilter ?? 'all')
   const [reviewFilter, setReviewFilter] = useState<'all' | ReviewStatus>(
     savedViewState.reviewFilter ?? 'all'
@@ -913,7 +866,6 @@ export function TranslationGrid({
       setBracketFilter('all')
       setReviewFilter('all')
       setSpeakerFilter('all')
-      setDialogueScope(null)
       window.setTimeout(() => searchInputRef.current?.focus(), 0)
     }
 
@@ -991,11 +943,6 @@ export function TranslationGrid({
   const [stickyRowIds, setStickyRowIds] = useState<Set<string>>(() => new Set())
   const [editingRowId, setEditingRowId] = useState<string | null>(null)
   const [genderVariants, setGenderVariants] = useState<Record<string, GenderVariant>>({})
-  // Row the per-line "Translate with AI" modal is open for (null = closed).
-  const [dialogueKey, setDialogueKey] = useState<{ file: string; dialogue: string } | null>(null)
-  const [dialogueChoices] = useState<Array<{ file: string; dialogue: string }>>([])
-  const [showLiveGraph, setShowLiveGraph] = useState(true)
-  const [onlineNodeMeta, setOnlineNodeMeta] = useState<Record<string, OnlineNodeMeta>>({})
   const [showTranslationSuggestions, setShowTranslationSuggestions] = useState(false)
   const hasAvailableSuggestions = useTranslationSuggestionAvailability()
   const [translationSuggestions, setTranslationSuggestions] = useState<
@@ -1011,7 +958,6 @@ export function TranslationGrid({
   const savedByEnterRef = useRef<Set<string>>(new Set())
   const sideParentRef = useRef<HTMLDivElement>(null)
   const stackedParentRef = useRef<HTMLDivElement>(null)
-  const liveGraphWebviewRef = useRef<HTMLElement | null>(null)
   const [isAtTop, setIsAtTop] = useState(true)
 
   useEffect(() => {
@@ -1023,16 +969,6 @@ export function TranslationGrid({
     scrollElement.addEventListener('scroll', updateScrollState, { passive: true })
     return () => scrollElement.removeEventListener('scroll', updateScrollState)
   }, [viewMode])
-
-  useEffect(() => {
-    if (!dialogueKey) return
-    const handleEscape = (event: KeyboardEvent) => {
-      if (!window.location.hash.startsWith('#/translate')) return
-      if (event.key === 'Escape') setDialogueKey(null)
-    }
-    window.addEventListener('keydown', handleEscape)
-    return () => window.removeEventListener('keydown', handleEscape)
-  }, [dialogueKey])
 
   const reloadSuggestions = (): void => {
     const request = ++suggestionRequestRef.current
@@ -1202,7 +1138,6 @@ export function TranslationGrid({
       !effectiveTranslationSearch &&
       deferredReferenceTag === 'all' &&
       deferredDialogueFilters.length === 0 &&
-      !dialogueScope &&
       speakerFilter === 'all' &&
       reviewFilter === 'all' &&
       edgeSpaceSortMode === 'default' &&
@@ -1326,7 +1261,6 @@ export function TranslationGrid({
         return false
       }
       if (!matchesDialogueFilters(entry.source, deferredDialogueFilters)) return false
-      if (!matchesDialogueScope(entry.source, dialogueScope)) return false
       if (speakerFilter === 'none') {
         if (getDialogueGroups(entry.source).length > 0) return false
       } else if (speakerFilter !== 'all') {
@@ -1440,7 +1374,6 @@ export function TranslationGrid({
     deferredLinkNameDescription,
     deferredReferenceTag,
     deferredDialogueFilters,
-    dialogueScope,
     speakerFilter,
     activeSpeakerMetadata,
     reviewFilter,
@@ -1465,7 +1398,6 @@ export function TranslationGrid({
     deferredLinkNameDescription,
     deferredReferenceTag,
     deferredDialogueFilters,
-    dialogueScope,
     speakerFilter,
     reviewFilter,
     effectiveSearch,
@@ -1490,7 +1422,6 @@ export function TranslationGrid({
     deferredLinkNameDescription,
     deferredReferenceTag,
     deferredDialogueFilters,
-    dialogueScope,
     speakerFilter,
     reviewFilter,
     effectiveSearch,
@@ -2280,24 +2211,9 @@ export function TranslationGrid({
       }}
     />
   )
-  const similarityModal = null
   const historyModal = <TranslationHistoryModalHost />
 
   const needsReviewModal = <NeedsReviewModalHost />
-
-  const dialogueEntries = useMemo(() => {
-    if (!dialogueKey) return []
-    return entries.filter((entry) =>
-      getDialogueGroups(entry.source).some(
-        (group) => group.file === dialogueKey.file && group.dialogue === dialogueKey.dialogue
-      )
-    )
-  }, [dialogueKey, entries])
-
-  const dialogueNodes = useMemo(
-    () => (dialogueKey ? getDialogueNodes(dialogueKey.dialogue) : []),
-    [dialogueKey]
-  )
 
   const openDialogueForEntry = (entry: TranslationSessionEntry) => {
     const group = getDialogueGroups(entry.source)[0]
@@ -2337,455 +2253,6 @@ export function TranslationGrid({
       }
     })
   }
-
-  const updateDialogueTarget = (entry: TranslationSessionEntry, value: string) => {
-    for (const sibling of dialogueEntries) {
-      if (sibling.source === entry.source) updateEntryTarget(sibling, value)
-    }
-  }
-
-  const selectOnlineGraphTab = () => {
-    const webview = liveGraphWebviewRef.current as unknown as {
-      executeJavaScript?: (code: string) => Promise<unknown>
-      setZoomFactor?: (factor: number) => Promise<void>
-    } | null
-    try {
-      const resetZoom = webview?.setZoomFactor?.(1)
-      void resetZoom?.catch(() => undefined)
-    } catch {
-      // The embedded page can still be used if native page zoom is unavailable.
-    }
-    void webview?.executeJavaScript?.(`
-      (() => {
-        const candidates = [...document.querySelectorAll('button, a, [role="tab"]')]
-        const graph = candidates.find((element) => element.textContent?.trim().toLowerCase() === 'graph')
-        if (graph instanceof HTMLElement) graph.click()
-      })()
-    `)
-  }
-
-  const collectOnlineNodeMeta = async () => {
-    const webview = liveGraphWebviewRef.current as unknown as {
-      executeJavaScript?: (code: string) => Promise<unknown>
-    } | null
-    const result = await webview?.executeJavaScript?.(`
-      (() => {
-        const kinds = new Set(['Question', 'Answer', 'Cinematic', 'Technical'])
-        const output = []
-        const getId = (element) => {
-          const ownId = element.getAttribute('data-node-id') || element.getAttribute('data-uuid') || element.getAttribute('data-id') || element.id
-          if (ownId && /^[0-9a-f-]{36}$/i.test(ownId)) return ownId
-          const link = element.closest('a[href*="#"]')
-          const fragment = link?.getAttribute('href')?.split('#').pop()
-          return fragment && /^[0-9a-f-]{36}$/i.test(fragment) ? fragment : null
-        }
-        for (const element of document.querySelectorAll('body *')) {
-          const labels = [...element.querySelectorAll('*')]
-            .map((child) => child.textContent?.trim() ?? '')
-            .filter((text) => text.length < 80)
-          const kind = labels.find((text) => kinds.has(text))
-          if (!kind) continue
-          const owner = element.closest('[data-node-id], [data-uuid], [data-id], [id], .node, [class*="node"]') || element
-          const nodeId = getId(owner) || getId(element)
-          if (!nodeId) continue
-          const speakerText = labels.find((text) => /^Speakers*:/i.test(text))
-          output.push({ nodeId, kind, speaker: speakerText ? speakerText.replace(/^Speakers*:s*/i, '').trim() : null })
-        }
-        return output
-      })()
-    `)
-    if (!Array.isArray(result)) return
-    const next: Record<string, OnlineNodeMeta> = {}
-    for (const item of result as Array<{ nodeId?: unknown; kind?: unknown; speaker?: unknown }>) {
-      if (
-        !item.nodeId ||
-        !['Question', 'Answer', 'Cinematic', 'Technical'].includes(String(item.kind))
-      )
-        continue
-      next[String(item.nodeId)] = {
-        kind: String(item.kind) as OnlineNodeMeta['kind'],
-        speaker: typeof item.speaker === 'string' && item.speaker ? item.speaker : null
-      }
-    }
-    setOnlineNodeMeta(next)
-  }
-
-  const focusOnlineNode = (nodeId: string, source: string) => {
-    setShowLiveGraph(true)
-    if (!liveGraphWebviewRef.current) {
-      window.setTimeout(() => focusOnlineNode(nodeId, source), 250)
-      return
-    }
-    const webview = liveGraphWebviewRef.current as unknown as {
-      executeJavaScript?: (code: string) => Promise<unknown>
-    } | null
-    const serializedNode = JSON.stringify(nodeId)
-    const serializedSource = JSON.stringify(source.replace(/<[^>]*>/g, '').trim())
-    const execution = webview?.executeJavaScript?.(`
-      (() => {
-        const nodeId = ${serializedNode}
-        const source = ${serializedSource}
-        const wanted = source.replace(/<[^>]*>/g, '').replace(/s+/g, ' ').trim().toLowerCase()
-        const findTarget = () => {
-          let target = document.getElementById(nodeId)
-          if (!target) target = document.querySelector('[data-node-id="' + nodeId + '"], [data-uuid="' + nodeId + '"], [data-id="' + nodeId + '"]')
-          if (!target) target = document.querySelector('a[href$="#' + nodeId + '"], a[href*="#' + nodeId + '"]')
-          if (!target && wanted) {
-            const candidates = [...document.querySelectorAll('.react-flow__node, [data-node-id], [data-uuid], [data-id], a, button, [role="button"], [role="treeitem"], li, tr, td, text, p, div')]
-            target = candidates
-              .map((element) => ({ element, text: (element.textContent ?? '').replace(/s+/g, ' ').trim().toLowerCase() }))
-              .filter(({ text }) => text.includes(wanted))
-              .sort((a, b) => a.text.length - b.text.length)[0]?.element ?? null
-          }
-          return target
-        }
-        let cameraReset = false
-        const resetCamera = () => {
-          const fitView = document.querySelector('.react-flow__controls-fitview, [aria-label*="fit" i], [title*="fit" i]')
-          if (fitView instanceof HTMLElement) {
-            fitView.click()
-            return
-          }
-          const pane = document.querySelector('.react-flow__pane, .react-flow__renderer, .react-flow__viewport')
-          if (pane instanceof HTMLElement || pane instanceof SVGElement) {
-            for (let index = 0; index < 5; index += 1) {
-              pane.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 500, clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 }))
-            }
-          }
-        }
-        const tryFind = (attempts) => {
-          const target = findTarget()
-          if (!target) {
-            if (attempts > 0) window.setTimeout(() => tryFind(attempts - 1), 350)
-            return false
-          }
-          if (!cameraReset) {
-            cameraReset = true
-            resetCamera()
-            window.setTimeout(() => tryFind(8), 250)
-            return true
-          }
-          const highlight = target.closest('[data-node], .node, [role="treeitem"], li, tr, section, article') ?? target
-          highlight.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
-          const targetRect = target.getBoundingClientRect()
-          const centerX = targetRect.left + targetRect.width / 2
-          const centerY = targetRect.top + targetRect.height / 2
-          const graphSurface = document.querySelector('.react-flow__pane, .react-flow__renderer, .react-flow__viewport') ?? target.closest('svg, canvas') ?? target
-          if (graphSurface instanceof HTMLElement || graphSurface instanceof SVGElement) {
-            for (let index = 0; index < 6; index += 1) {
-              graphSurface.dispatchEvent(new WheelEvent('wheel', {
-                bubbles: true,
-                cancelable: true,
-                deltaY: -420,
-                clientX: centerX,
-                clientY: centerY
-              }))
-            }
-          }
-          highlight.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
-          const oldOutline = highlight.style.outline
-          const oldBackground = highlight.style.backgroundColor
-          highlight.style.outline = '3px solid #22d3ee'
-          highlight.style.backgroundColor = 'rgba(34, 211, 238, 0.18)'
-          window.setTimeout(() => {
-            highlight.style.outline = oldOutline
-            highlight.style.backgroundColor = oldBackground
-          }, 2200)
-          return true
-        }
-        return tryFind(8)
-      })()
-    `)
-    void execution?.catch(() => undefined)
-  }
-
-  useEffect(() => {
-    const webview = liveGraphWebviewRef.current
-    if (!webview || !showLiveGraph || !dialogueKey) return
-    const handleLoaded = () => {
-      void collectOnlineNodeMeta().finally(() => selectOnlineGraphTab())
-    }
-    webview.addEventListener('did-finish-load', handleLoaded)
-    const retry = window.setTimeout(handleLoaded, 900)
-    return () => {
-      window.clearTimeout(retry)
-      webview.removeEventListener('did-finish-load', handleLoaded)
-    }
-  }, [dialogueKey, showLiveGraph])
-
-  const dialogueModal = dialogueKey && (
-    <div
-      className="app-modal-overlay fixed inset-0 z-[5000] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-    >
-      <div role="dialog" aria-modal="true" aria-label="Dialogue graph" className="app-modal-panel flex h-[88vh] max-h-[920px] w-full max-w-[1500px] flex-col overflow-hidden rounded-[20px] border border-[var(--poly-border-strong)] bg-[var(--poly-bg)] shadow-[0_24px_80px_rgba(0,0,0,0.68)]">
-        <div className="flex shrink-0 items-center gap-3 border-b border-[var(--poly-border)] px-5 py-3.5">
-          <GitBranch size={16} className="shrink-0 text-[var(--poly-muted)]" />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[14.5px] font-semibold tracking-[-0.01em] text-[var(--poly-fg)]">
-              {dialogueKey.dialogue}
-            </div>
-            <div className="truncate font-mono text-[11px] text-[var(--poly-muted)]">
-              {dialogueKey.file}
-            </div>
-          </div>
-          <span className="rounded-full border border-[var(--poly-border)] bg-[var(--poly-surface)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--poly-muted)]">
-            {dialogueEntries.length} strings
-          </span>
-          <button
-            type="button"
-            className="inline-flex h-8 cursor-pointer items-center rounded-full border border-[var(--poly-border-strong)] bg-[var(--poly-surface)] px-3 text-[12px] font-medium text-[var(--poly-fg-soft)] transition-colors hover:bg-[var(--poly-surface-elevated)] hover:text-[var(--poly-fg)]"
-            onClick={() => setShowLiveGraph((visible) => !visible)}
-          >
-            {showLiveGraph ? 'Local graph' : 'Live graph'}
-          </button>
-          <a
-            href={`https://bg3.game-script.com/files/${encodeURIComponent(dialogueKey.dialogue)}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex h-8 items-center rounded-full border border-[var(--poly-border)] bg-transparent px-3 text-[12px] font-medium text-[var(--poly-muted)] transition-colors hover:bg-[var(--poly-surface-hover)] hover:text-[var(--poly-fg)]"
-          >
-            Open online
-          </a>
-          <button
-            type="button"
-            className="inline-flex h-8 cursor-pointer items-center rounded-full border border-[var(--poly-border-strong)] bg-[var(--poly-surface)] px-3 text-[12px] font-medium text-[var(--poly-fg)] transition-colors hover:bg-[var(--poly-surface-elevated)]"
-            onClick={() => {
-              setDialogueScope(dialogueKey)
-              setDialogueKey(null)
-            }}
-          >
-            Show in strings
-          </button>
-          <button
-            type="button"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--poly-muted)] transition-colors hover:bg-[var(--poly-surface-hover)] hover:text-[var(--poly-fg)]"
-            aria-label="Close"
-            onClick={() => setDialogueKey(null)}
-          >
-            <X size={16} />
-          </button>
-        </div>
-        <div
-          className={cn(
-            'grid min-h-0 flex-1',
-            showLiveGraph ? 'grid-cols-1 gap-3 p-3 xl:grid-cols-2' : 'grid-cols-1'
-          )}
-        >
-          {showLiveGraph && (
-            <div className="min-h-0 overflow-hidden rounded-lg border border-[#1f2329] bg-[#0c0d0f]">
-              <StyledWebview
-                ref={liveGraphWebviewRef}
-                title="BG3 dialogue graph"
-                src={`https://bg3.game-script.com/files/${encodeURIComponent(dialogueKey.dialogue)}`}
-                allowpopups
-                className="h-full min-h-0 w-full border-0 bg-white"
-              />
-            </div>
-          )}
-          <div className="polyhedron-scroll min-h-0 overflow-y-auto p-3">
-            {dialogueChoices.length > 1 && (
-              <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-lg border border-[#1f2329] bg-[#131518] p-2">
-                <span className="mr-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-600">
-                  Related dialogues
-                </span>
-                {dialogueChoices.map((choice) => (
-                  <button
-                    key={`${choice.file}:${choice.dialogue}`}
-                    type="button"
-                    onClick={() => setDialogueKey(choice)}
-                    className={cn(
-                      'cursor-pointer rounded px-2 py-1 font-mono text-[10px] transition-colors',
-                      choice.dialogue === dialogueKey.dialogue
-                        ? 'bg-cyan-500/15 text-cyan-300'
-                        : 'bg-[#0c0d0f] text-neutral-500 hover:text-neutral-200'
-                    )}
-                  >
-                    {choice.dialogue}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="space-y-3">
-              {dialogueNodes.map((node, index) => {
-                const nodeEntries = dialogueEntries.filter((entry) =>
-                  getDialogueGroups(entry.source).some(
-                    (group) =>
-                      group.file === dialogueKey.file &&
-                      group.dialogue === dialogueKey.dialogue &&
-                      group.node === node.node
-                  )
-                )
-                const uniqueNodeEntries = [
-                  ...new Map(nodeEntries.map((entry) => [entry.source, entry])).values()
-                ]
-                const representativeSource = uniqueNodeEntries[0]?.source ?? ''
-                const nodeKind = uniqueNodeEntries.some(
-                  (entry) => getDialogueKind(entry.source, node) === 'Question'
-                )
-                  ? 'Question'
-                  : uniqueNodeEntries.some(
-                        (entry) => getDialogueKind(entry.source, node) === 'Cinematic'
-                      )
-                    ? 'Cinematic'
-                    : uniqueNodeEntries.some(
-                          (entry) => getDialogueKind(entry.source, node) === 'Answer'
-                        )
-                      ? 'Answer'
-                      : getDialogueKind(representativeSource, node)
-                const nodeSpeaker =
-                  uniqueNodeEntries
-                    .map((entry) => getDialogueSpeaker(entry.source, node))
-                    .find(Boolean) ?? null
-                const onlineMeta = onlineNodeMeta[node.node]
-                const representativeHasText = Boolean(representativeSource.trim())
-                const trustedOnlineMeta =
-                  onlineMeta &&
-                  (!representativeHasText ||
-                    (onlineMeta.kind !== 'Cinematic' && onlineMeta.kind !== 'Technical'))
-                    ? onlineMeta
-                    : undefined
-                const resolvedNodeKind = trustedOnlineMeta?.kind ?? nodeKind
-                const resolvedNodeSpeaker = trustedOnlineMeta?.speaker ?? nodeSpeaker
-                return (
-                  <div
-                    id={`dialogue-node-${node.node}`}
-                    key={node.node}
-                    className={cn(
-                      'rounded-lg border bg-[#131518] p-3',
-                      getSpeakerBorderClass(resolvedNodeSpeaker),
-                      resolvedNodeKind === 'Question'
-                        ? 'shadow-[inset_3px_0_0_rgba(96,165,250,0.7)]'
-                        : resolvedNodeKind === 'Answer'
-                          ? 'shadow-[inset_3px_0_0_rgba(74,222,128,0.7)]'
-                          : resolvedNodeKind === 'Cinematic'
-                            ? 'shadow-[inset_3px_0_0_rgba(192,132,252,0.7)]'
-                            : 'shadow-[inset_3px_0_0_rgba(75,85,99,0.9)]'
-                    )}
-                  >
-                    <div className="mb-2 flex flex-wrap items-center gap-2 font-mono text-[10px] text-neutral-500">
-                      <span className="text-cyan-300">Node {index + 1}</span>
-                      <span>{node.node}</span>
-                      {node.next.length > 0 && (
-                        <span className="flex flex-wrap items-center gap-1 text-neutral-600">
-                          →
-                          {node.next.map((id) => (
-                            <button
-                              key={id}
-                              type="button"
-                              onClick={() =>
-                                document
-                                  .getElementById(`dialogue-node-${id}`)
-                                  ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-                              }
-                              className="cursor-pointer rounded bg-cyan-500/10 px-1.5 py-0.5 text-cyan-300 hover:bg-cyan-500/20"
-                            >
-                              {id.slice(0, 8)}
-                            </button>
-                          ))}
-                        </span>
-                      )}
-                    </div>
-                    {node.details.length > 0 && (
-                      <div className="mb-2 space-y-1 rounded border border-[#1f2329] bg-[#0c0d0f] px-2 py-1.5 font-mono text-[10px] leading-4 text-neutral-500">
-                        {node.details.map((detail, detailIndex) => (
-                          <div key={`${node.node}:detail:${detailIndex}`}>{detail}</div>
-                        ))}
-                      </div>
-                    )}
-                    {nodeEntries.length === 0 ? (
-                      <div className="text-xs italic text-neutral-600">
-                        No matching localization string
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {uniqueNodeEntries.map((entry) => (
-                          <div
-                            key={entry.rowId}
-                            className="grid grid-cols-1 gap-3 p-2 md:grid-cols-2"
-                          >
-                            <div>
-                              <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-                                <span
-                                  className={cn(
-                                    'inline-flex rounded border px-1.5 py-0.5 text-[10px] font-semibold',
-                                    (trustedOnlineMeta?.kind ??
-                                      getDialogueKind(entry.source, node)) === 'Question'
-                                      ? 'border-blue-400/30 bg-blue-500/15 text-blue-300'
-                                      : (trustedOnlineMeta?.kind ??
-                                            getDialogueKind(entry.source, node)) === 'Cinematic'
-                                        ? 'border-purple-400/30 bg-purple-500/15 text-purple-300'
-                                        : (trustedOnlineMeta?.kind ??
-                                              getDialogueKind(entry.source, node)) === 'Technical'
-                                          ? 'border-neutral-700 bg-neutral-800 text-neutral-400'
-                                          : 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300'
-                                  )}
-                                >
-                                  {trustedOnlineMeta?.kind ?? getDialogueKind(entry.source, node)}
-                                </span>
-                                {(trustedOnlineMeta?.speaker ??
-                                  getDialogueSpeaker(entry.source, node)) && (
-                                  <span className="inline-flex rounded border border-cyan-400/25 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-medium text-cyan-300">
-                                    Speaker:{' '}
-                                    {trustedOnlineMeta?.speaker ??
-                                      getDialogueSpeaker(entry.source, node)}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="mb-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-600">
-                                Source
-                                <TranslateActionTooltipButton
-                                  tooltip={copiedSourceKey === `dlg:${entry.rowId}` ? 'Copied!' : 'Copy source'}
-                                  onClick={(event) => handleCopySource(event, entry.source, `dlg:${entry.rowId}`)}
-                                  className={cn(
-                                    'translate-row-ghost-btn inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full transition-colors',
-                                    copiedSourceKey === `dlg:${entry.rowId}`
-                                      ? 'bg-emerald-500/15 text-emerald-400'
-                                      : 'text-[#838592] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
-                                  )}
-                                >
-                                  {copiedSourceKey === `dlg:${entry.rowId}` ? <Check size={11} strokeWidth={2.4} /> : <Copy size={11} />}
-                                </TranslateActionTooltipButton>
-                              </div>
-                              <div className="text-xs leading-5 text-neutral-200">
-                                {entry.source}
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => focusOnlineNode(node.node, entry.source)}
-                                className="mt-1.5 inline-flex h-6 cursor-pointer items-center rounded border border-cyan-500/20 bg-cyan-500/8 px-2 text-[10px] font-medium text-cyan-300 transition-colors hover:bg-cyan-500/15"
-                              >
-                                Show in graph
-                              </button>
-                            </div>
-                            <div>
-                              <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-500/70">
-                                Translation
-                              </div>
-                              <textarea
-                                defaultValue={entry.target}
-                                onBlur={(event) =>
-                                  updateDialogueTarget(entry, event.currentTarget.value)
-                                }
-                                placeholder="Translate here..."
-                                rows={2}
-                                className="min-h-14 w-full resize-y rounded border border-[#2a2f37] bg-[#0c0d0f] px-2 py-1.5 text-xs leading-5 text-amber-200 outline-none transition-colors focus:border-amber-500/60"
-                              />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-
-  void dialogueModal
 
   const handleEnterKey = (
     event: React.KeyboardEvent<HTMLTextAreaElement>,
@@ -2972,19 +2439,6 @@ export function TranslationGrid({
 
   const statusTabs = (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-      {dialogueScope && (
-        <button
-          type="button"
-          title="Clear dialogue scope"
-          onClick={() => setDialogueScope(null)}
-          className="inline-flex h-7.5 max-w-56 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-3 text-[11.5px] font-medium text-cyan-300 transition-colors hover:bg-cyan-500/20"
-        >
-          <GitBranch size={11} className="shrink-0" />
-          <span className="truncate">{dialogueScope.dialogue}</span>
-          <X size={11} className="shrink-0" />
-        </button>
-      )}
-
       {/* Primary segmented filter pill: All | Untranslated | Translated */}
       <div
         role="tablist"
@@ -3535,18 +2989,6 @@ export function TranslationGrid({
       )}
 
       <div className="hidden">
-        {dialogueScope && (
-          <button
-            type="button"
-            title="Clear dialogue scope"
-            onClick={() => setDialogueScope(null)}
-            className="inline-flex h-8 max-w-72 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/20"
-          >
-            <GitBranch size={12} />
-            <span className="truncate">{dialogueScope.dialogue}</span>
-            <X size={12} />
-          </button>
-        )}
         <button
           type="button"
           onClick={() => startFilterTransition(() => setFilter('all'))}
@@ -3974,8 +3416,7 @@ export function TranslationGrid({
                           reviewFilter !== 'all' ||
                           speakerFilter !== 'all' ||
                           deferredReferenceTag !== 'all' ||
-                          deferredDialogueFilters.length > 0 ||
-                          Boolean(dialogueScope)
+                          deferredDialogueFilters.length > 0
                         if (hasActiveFilter) markSticky(entry.rowId)
                         setEditingRowId(null)
                       }}
@@ -4007,7 +3448,6 @@ export function TranslationGrid({
 
         {PaginationFooter}
         {aiModal}
-        {similarityModal}
         {historyModal}
         {needsReviewModal}
       </div>
@@ -4358,8 +3798,7 @@ export function TranslationGrid({
                             reviewFilter !== 'all' ||
                             speakerFilter !== 'all' ||
                             deferredReferenceTag !== 'all' ||
-                            deferredDialogueFilters.length > 0 ||
-                            Boolean(dialogueScope)
+                            deferredDialogueFilters.length > 0
                           if (hasActiveFilter) markSticky(entry.rowId)
                           setEditingRowId(null)
                         }}
@@ -4424,7 +3863,6 @@ export function TranslationGrid({
 
       {PaginationFooter}
       {aiModal}
-      {similarityModal}
       {historyModal}
       {needsReviewModal}
     </div>
