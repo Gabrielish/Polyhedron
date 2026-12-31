@@ -4,6 +4,7 @@ import { ScanSearch } from 'lucide-react'
 import { useTranslationSession } from '@/context/TranslationSession'
 import { QuickSearchModal } from '@/components/shared/QuickSearchModal'
 import { useDockClearance } from '@/hooks/useDockClearance'
+import { useWorkspacePrewarm } from '@/hooks/useWorkspacePrewarm'
 import { CloudSyncMenu } from './CloudSyncMenu'
 import { TitleBar } from './TitleBar'
 import { TitleBarGlossaryButton } from './TitleBarGlossaryButton'
@@ -113,7 +114,7 @@ export function MainLayout(): React.JSX.Element {
   const [loadingPathname, setLoadingPathname] = useState<string | null>(null)
   const [whatsNewOpen, setWhatsNewOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [settingsInitialSection, setSettingsInitialSection] = useState<'general' | 'cloud'>('general')
+  const [settingsInitialSection, setSettingsInitialSection] = useState<'general' | 'cloud' | undefined>(undefined)
   const [projectModalState, setProjectModalState] = useState<{ open: boolean; mode: ProjectModalMode }>({
     open: false,
     mode: 'new'
@@ -164,6 +165,7 @@ export function MainLayout(): React.JSX.Element {
   const sessionScopeKey = isLoaded
     ? `${session.storedPath ?? session.inputPath ?? session.modName}|${session.sourceLang}|${session.targetLang}`
     : ''
+  useWorkspacePrewarm(isLoaded, sessionScopeKey)
   const [visitedTabs, setVisitedTabs] = useState<string[]>([])
   const visitedTabsRef = useRef<Set<string>>(new Set())
 
@@ -234,7 +236,7 @@ export function MainLayout(): React.JSX.Element {
       setProjectModalState({ open: true, mode })
     }
     const handleOpenSettings = (event: Event) => {
-      const section = (event as CustomEvent<{ section?: 'general' | 'cloud' }>).detail?.section ?? 'general'
+      const section = (event as CustomEvent<{ section?: 'general' | 'cloud' }>).detail?.section
       setSettingsInitialSection(section)
       setSettingsOpen(true)
     }
@@ -303,7 +305,7 @@ export function MainLayout(): React.JSX.Element {
         initialSection={settingsInitialSection}
         onClose={() => {
           setSettingsOpen(false)
-          setSettingsInitialSection('general')
+          setSettingsInitialSection(undefined)
         }}
         onOpenWhatsNew={() => setWhatsNewOpen(true)}
       />

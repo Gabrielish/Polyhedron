@@ -1,97 +1,124 @@
 # Changelog
 
-## [1.0.5] - 2026-12-29
+## [1.0.6] - 2026-12-31
 
 ### Added
 
-- **Spells Overhaul & Official BG3 Patch 8 Catalog**: Replaced scraped wiki spells with 4,350 verified entries extracted directly from BG3 Patch 8 game files (505 Spells, 749 Actions, 211 Bonus Actions, 52 Rituals, 2,020 Conditions, and 813 Monster abilities) with exact XML UID linking, side-by-side Game Data–style editors, parent-icon fallback for sub-spells, and an on-demand localized BG3 in-game tooltip preview modal.
-- **Project History & GitHub-Style String Diffs**: Added a title-bar **Project History** drawer and redesigned per-entry **String History** with word-level red/green diffs, date filters (Today, Yesterday, Last 7 days, Last 30 days, All time), search with seasonal frost styling, colored Larian tags, review status indicators, and instant jump to Translate even when Content IDs are hidden.
-- **Multi-AI Provider Support**: Added Settings support for multiple AI providers (Gemini, OpenAI, Anthropic, Groq, Mistral, OpenRouter) alongside separate machine-translation cards (DeepL, Google Translate) and remembered Ask AI variant count (defaults to 1).
-- **Floating Item Pagination**: Added depth-first floating bottom-right pagination capsules to **Dialogue Nodes**, **Game Data** (including subquests, sublocations, and objectives), and **Spells**, matching the Translate page capsule.
-- **Multi-Language Diacritics**: Expanded the Romanian diacritics toolbar into a dynamic multi-language diacritics helper supporting 20+ Latin-script languages with case toggling (`aa`/`AA`) and direct insertion into focused inputs.
-- **Has Note Special Filter**: Added a **Has Note** option under Special Filters in Translate to quickly locate all entries with attached notes.
-- **Built-in Feedback & Google Drive Profile Sync**: Added in-app feedback submission in Settings and automatic Google Drive display name/avatar sync with a privacy toggle (`Hide name and email`) across Settings and Cloud Sync.
+- **Glossary-Aware AI Translation**: Automatically matches only the Glossary terms present in each string or batch group and injects them into `{GLOSSARY}` for Ask AI and Batch Translate (zero extra tokens when no terms match), paired with an upgraded BG3 default prompt.
+- **Translate Cross-Link Pills & Context Tags Toggle**: Added clickable context pills on every row in **Translate** for **Dialogue Nodes** (merged speaker + jump), **Spells** (category + jump straight to Translation, Variations, or Conditions), and **Game Data** (category + direct jump), plus a **Context tags** toolbar toggle that hides both row tags and the `All speakers` dropdown.
+- **11 Curated Theme Presets & Editor Width Modes**: Added Dark & Light presets (*Legacy Dark*, *Catppuccin*, *Everforest*, *Gruvbox Material*, *Nord*, *One Dark Pro*, *Tokyo Night*, *Solarized Dark*, *Catppuccin Latte*, *Nord Light*, *Solarized Light*), favorite accents, and configurable editor width (*Narrow*, *Medium*, *Wide*, *Fill*).
 
 ### Improved
 
-- **Unified Dialogue Nodes Header & Act Tabs**: Replaced the dual search bars in Dialogue Nodes with a single smart search bar (searching both dialogue names and source/translation text) and a category strip for `Act 1`, `Act 1B`, `Act 2`, `Act 2B`, `Act 3`, `Act 3B`, `Camp`, `Companions`, `Generics`, `Tutorial`, and `Global`—eliminating redundant root folders in the tree and matching Game Data and Spells sidebar widths and padding.
-- **Floating Selection Dock**: Replaced the extra batch-action toolbar row with a slide-in floating bottom-left selection capsule aligned with the pagination capsule, featuring 6 ordered copy formats (`IDs`, `Source`, `Translation`, `Source + IDs`, `Source + Translation`, `Source + Translation + IDs`), status changes, batch AI/DeepL/Google translate, and page-scoped Select All.
-- **Redesigned AI, Similarity & Batch Modals**: Brought Ask AI, Similar Examples, and batch translation modals in line with the clean monochrome Antigravity design, improved similarity lookup performance, removed redundant Cancel buttons, and refined singular/plural messaging.
-- **Streamlined Glossary**: Renamed to **Glossary**, removed the unused Creature Guide (and 114 bundled portraits), simplified the header to Search + Sort (`Newest`, `Oldest`, `A–Z`, `Z–A`, `Most used`), added inline row editing (pencil or double-click) and Delete Undo toast, and kept `Tab → Enter` Quick-Add.
-- **Global Light Mode & Tooltip Polish**: Audited and fixed Light Mode hover/active contrast across dropdowns, lists, glossary pills, and collapse buttons; hid tooltips immediately on click; unified Saved button tooltips across all tabs.
+- **Faster Performance & Instant Navigation**: Added background pre-warming across all 5 tabs after opening a project, progressive node rendering for large dialogue trees (eliminating `Camp` → `Global` switching lag), and faster search & UI responsiveness.
+- **Redesigned Spells, Consistency, To-Do List, AI Metrics, Quick Search & 1:1 Skeletons**:
+  - **Spells**: Refreshed layout with Variations & Conditions pill capsules in the sidebar, cleaner variation/condition cards, and unified search/status filters.
+  - **Consistency**: Overhauled with smart issue detection (*Tag mismatch*, *Too long*, *Too short*, *Sentence count*), inline editing, pagination (25/50/100), dismiss/restore warnings, and colored Larian tags.
+  - **To-Do List & AI Metrics**: Turned global title-bar Notes into a full To-Do List with checkboxes and filters, kept per-entry Notes compact, and expanded Metrics to track runs & models across all AI providers and manual edits.
+  - **Quick Search & 1:1 Loading Skeletons**: Cleaner Quick Search with colored tags, `[number]` placeholders, synced highlight mode (*Underline / Select / Off*), seasonal frost, and direct *Open in Translate*; rebuilt 1:1 loading skeletons for all 5 pages.
+- **UI Consistency Across Dark & Light Mode**: Standardized search bars, `All / Untranslated / Translated` + `All statuses` filters, modal header capsules, `[number]` placeholder accents, borderless Source boxes, monochrome controls, and automatic redirect to Translate when no project is open.
 
 ### Fixed
 
-- Fixed double-rendered placeholder text and invisible caret in Light Mode inside syntax-highlighted translation textareas.
-- Fixed Glossary search freeze caused by a background count refresh loop.
-- Fixed `#translation-status-tabs` occasionally failing to mount after hot reloads or route transitions.
-- Fixed navbar and title-bar icon focus outlines lingering after opening and closing modals or tabs.
-- Fixed legacy `?spell=` Game Data entries duplicating the dedicated Spells tab.
-- Fixed Project History missing recent edits from sessions saved via incremental updates.
+- Fixed floating navigation dock hide/show slide animation, startup flicker on the Translate `Filters` button, double-text scroll ghosting in `PromptEditor`, double-click window maximize inside modals, `Items` double-counting (`6,686` → `5,022`), batch warning button alignment, and Light Mode loading card shadow.
+- Fixed missing BG3 Patch 5–7 dialogues (**111 dialogues**, **8,961 nodes** including Epilogue & companion scenes) and empty ghost dialogue headers.
+- Fixed dead/unlinked entries across all 12 Game Data categories (**0 dead entries**, 99 dead `* COMPLETION` quest objectives removed, 284 NPCs / 160+ Books / 148 Tutorials / 76+ Quest entries linked, 200+ missing in-game items surfaced, legacy manual edit modals removed).
+- Expanded **Hide developer notes** to filter 5 additional internal BG3 categories (VO/SFX tags, internal underscore IDs, Debug Book strings, and placeholders).
+
+## [1.0.5] - 2026-12-29
+
+### Performance & Packaging
+
+- Trimmed `app.asar` from **170 MB to 64 MB** (WOFF2 fonts, pruned dev dependencies and non-runtime assets, removed dual-Electron setup UI and unused Creature Guide portraits).
+- Faster **Similar Examples** and **Ask AI** lookups, faster macOS zip packaging, leaner Windows installers, and removed a Glossary count loop that stalled search.
+
+### Added
+
+- **Divinity: Original Sin 1 & 2 Profiles & Binary `.loca` Support**: Added full game profiles for DOS1 and DOS2 across project setup, workspace filtering, and localization injection; added direct import/export of binary `.loca` files alongside `.xml` and automatic `modsettings.lsx` activation on mod inject.
+- **Light Mode & Theme Sync**: Added full Light Mode with curated color presets, custom light background/text colors, automatic light/dark theme syncing for embedded Wiki & dialogue graphs, and optional seasonal frost touches.
+- **BG3 Patch 8 Spells & Game Data**: Rebuilt Spells from BG3 Patch 8 files (**4,350** verified Spells, Actions, Bonus Actions, Rituals, Conditions, and Monster abilities) with an on-demand XML-localized BG3 tooltip preview, plus new **Mechanics**, **Interface**, and **Photo Mode** Game Data categories.
+- **Project History & String History**: GitHub-style word diffs in the title bar and per row, with date filters, search, Larian tag colors, status indicators, and direct jump to Translate.
+- **Multi-AI & Multi-Cloud Sync**: Added **OpenAI**, **Anthropic**, **Groq**, **Mistral**, and **OpenRouter** alongside Gemini, plus **Local Folder**, **WebDAV**, and **GitHub** cloud sync providers.
+- **Floating Item Pagination**: Depth-first bottom-right item pagination across **Dialogue Nodes**, **Game Data**, and **Spells**.
+- **Diacritics, Filters, Profile & Feedback**: Expanded diacritics to 20+ Latin-script languages (`aa`/`AA` toggle), added **Has Note** special filter, in-app **Feedback**, and custom/Google Drive synced profile with `Hide name and email`.
+
+### Improved
+
+- **Unified Editor Layout**: Aligned Spells, Dialogue Nodes, and Game Data sidebars and side-by-side `EN | Target` editors; merged Dialogue Nodes into one search bar with `Act 1`–`3B`, `Camp`, `Companions`, `Generics`, `Tutorial`, and `Global` tabs.
+- **Floating Selection Dock**: Replaced the extra Translate toolbar row with a slide-in floating capsule (6 copy formats, status updates, batch translate, page-scoped Select All).
+- **Glossary & Modals**: Inline editing, Sort menu, Delete Undo toast, cleaner Antigravity modals with persisted 1-variant default, and full **Light Mode** polish.
+
+### Fixed
+
+- Fixed binary `.loca` header/text offset parsing and empty-string entries.
+- Fixed Light Mode double placeholders and caret visibility in syntax-highlighted textareas.
+- Fixed tooltips lingering after clicks, lingering navbar focus outlines, duplicate `?spell=` Game Data views, `#translation-status-tabs` mounting, and missing incremental edits in Project History.
 
 ## [1.0.4] - 2026-12-26
 
 ### Added
 
-- Added a redesigned categorized Settings modal with dark theme presets, Google Sans & Inter UI fonts, dedicated Source font options, High Contrast mode, customizable App Icon, Larian tag color selector, and built-in Release History under Updates.
-- Added Split Search **Exclude (`≠`)** mode to filter strings that match a source query while missing the target query or symbol.
-- Added readable **Note text** / **Text EN** fields in Game Data and linked 770+ BG3 Notes, Story Item letters, and Books directly to their official English localization text.
-- Added nested `File → New Project / Open Project` menus in the title bar and automatic loading of the last active project directly into Translate.
-- Added global translation progress pill (`xx.xx%`) across Translate, Consistency, Dialogue Nodes, Game Data, and Spells.
+- **Complete UI Overhaul & New Branding**: Rebuilt every screen, modal, dropdown, tooltip, and installer around the new dark interface and Polyhedron "P" logo.
+- **Categorized Settings & Customization**: New categorized Settings modal with dark themes, Google Sans & Inter fonts, dedicated Source font options, High Contrast mode, customizable App Icon, Larian tag colors, and built-in Release History.
+- **Split Search & Exclude (`≠`) Mode**: Search source and translation together and exclude matching targets to spot missing punctuation, symbols, or wording mismatches in one pass.
+- **770+ Notes & Story Items Linked**: Linked readable note and letter text for 770+ BG3 Notes, Story Items, and Books directly to official English localization strings.
+- **Project Menu & Global Progress**: Auto-opens your last active project into Translate, adds nested `File → New / Open Project` menus, and shows live translation progress (`xx.xx%`) across every tab.
 
 ### Improved
 
-- Replaced full-file autosave with incremental delta-only saves and added keep-alive tab switching, O(1) incremental stats, inverted glossary indexing, and virtualized Term Glossary with `Tab → Enter` Quick-Add.
-- Unified all tabs, modals, dropdowns, tooltips, Cloud Sync / update progress pills, and Windows / macOS installers under the new Polyhedron visual style and `P` icon artwork.
-- Upgraded Windows Setup with a 4-stage live progress bar (`Preparing`, `Extracting`, `Copying`, `Finalizing`) and numeric percentage readout.
-- Cleaned non-item wiki guide pages from Game Data (`Valuables` and `Other`) and linked 220+ disambiguated titles and missing descriptions across `Notes`, `Story Items`, `Containers`, and `Valuables`.
+- **Instant Saves & Faster Navigation**: Incremental autosaving, instant tab switching that preserves scroll position, smooth large-glossary scrolling with `Tab → Enter` Quick-Add, and faster search across 230k+ strings.
+- **Upgraded Quick Search**: Faster right-click Quick Search with match options (`Exact`, `Starts with`, `Ends with`, `Content IDs`) and one-click copy.
+- **Game Data Cleanup**: Resolved 220+ disambiguated titles and missing descriptions across Notes, Story Items, Containers, and Valuables, and removed non-item wiki guide pages.
+- **Cloud Sync, Updates & What's New**: Live progress pills for Google Drive sync and app updates, redesigned What's New dialog, and built-in Release History.
 
 ### Fixed
 
-- Fixed Select + Copy inserting stray line breaks around underlined glossary terms by rendering hover capsules in a portal.
-- Fixed auto-grow translation textareas clipping to one line on re-render in Dialogue Nodes and other tabs.
-- Fixed viewport-edge clipping on tooltips and removed legacy unused pages and CSS rules.
+- Fixed Select + Copy inserting stray line breaks around underlined glossary terms.
+- Fixed auto-grow translation textareas clipping to one line in Dialogue Nodes and other tabs.
+- Fixed viewport-edge clipping on tooltips.
 
 ## [1.0.3] - 2026-12-04
 
 ### Added
 
-- Added Tutorials and Inspiration to Game Data, added Beards to Character Creation, and expanded Alchemy references with category translations, recipe associations, and icons.
-- Added Add/Edit source associations for quest objectives, including multiple description variants.
-- Added global workspace notes in the title bar and Drive sync through the separate `polyhedron-notes.json` file.
-- Added configurable translation row controls across Translate, Dialogue Nodes, and Game Data.
-- Added unordered word matching, warning subfilters, English-overlap highlighting, and a confirmed Remove action for reviewed warnings.
+- **Smarter Search & Warning Filters**: Added unordered word matching, cycling Starts/Ends with search, and focused filters for English overlap, tag mismatches, and capitalization, with confirmed dismissal for reviewed warnings.
+- **Customizable Row Controls**: Drag to reorder or hide row action buttons from Settings across Translate, Dialogue Nodes, and Game Data, plus **Reveal in Translate**.
+- **Workspace & Entry Notes**: Attach notes to entries or keep global workspace notes from the title bar, synced automatically with Google Drive.
+- **Expanded Game Data & Alchemy**: Added **Tutorials**, **Inspiration**, and **Beards**, expanded **Alchemy** with category translations, linked recipes, and icons, and added editable quest objective associations with alternate journal descriptions.
 
 ### Improved
 
-- Made translation history more compact and kept Larian tags colored in its source and change values.
-- Improved status and change tracking for notes during Drive synchronization.
+- **Cleaner Change History**: Compact before-and-after diff view with readable formatting and colored Larian tags.
+- **Drive Sync & Polish**: Synced custom Game Data overrides and note states to Google Drive, and refined Settings and update flows.
 
 ## [1.0.2] - 2026-11-25
 
 ### Added
 
-- Added Quick Search from selected text, with exact, starts-with, ends-with, and content ID search options.
-- Added Game Data source association, folder management, and context-menu editing and deletion.
-- Added Term Glossary occurrence counts and one-click navigation to matching translations.
+- **Quick Search**: Right-click selected text anywhere to search source and translation entries with Exact, Starts/Ends with, Match Case, Whole Word, and Content IDs.
+- **Book Text & Item Effects**: Expanded Game Data with full book text, item effect translations, and localized item descriptions.
+- **Game Data Folders & Editing**: Link existing source strings to catalog entries, create subfolders, and edit or remove items from the context menu with confirmation.
+- **Glossary Counts & Direct Jump**: View live occurrence counts per glossary term and jump directly to matching strings in Translate.
+- **What's New Dialog**: Shows highlights after updating and can be reopened from Settings.
+
+### Improved
+
+- Smoother background Quick Search on large projects and improved update handling.
 
 ## [1.0.1] - 2026-11-05
 
 ### Added
 
-- Expanded Game Data with structured references for quests, books, items, characters, locations, and character creation.
-- Added translation lookup, status summaries, and a persistent title-translation display option across Game Data.
-- Added dialogue-node status summaries, app-wide undo and redo, and additional translation filters and copy formats.
-- Added quote-style checks, workspace sync confirmations, and updated Gemini model defaults with saved-setting migration.
+- **Expanded Game Data Catalog**: Added structured references for Quests, Books, Items, NPCs, Locations, and Character Creation with side-by-side translation.
+- **Game Data Status & Translated Titles**: Added translation lookup, live status summaries, and a persistent option to show translated titles in Game Data lists.
+- **Global Undo/Redo & Dialogue Stats**: Added app-wide undo/redo, dialogue-node status summaries, extra translation filters, and additional clipboard copy formats.
+- **Quality Checks & Gemini Defaults**: Added quote-style checks, workspace sync confirmations, self-closing Larian tag support, and updated Gemini model defaults.
 
 ### Improved
 
-- Reorganized Game Data into a side-by-side translation layout with clearer category, hierarchy, and item groupings.
-- Improved navigation controls, floating bar animations, scrolling behavior, and toolbar consistency.
-- Refined translation controls, status indicators, and spell category headings.
+- **Navigation & Toolbar Polish**: Smoother floating navigation bar animations, cleaner scroll endings, consistent toolbars, and clearer spell category headings.
 
 ### Fixed
 
-- Fixed missing Game Data matches caused by trailing whitespace or longer localization strings, and hid descriptions without a matching localized entry.
-- Fixed duplicate text in spell description editors and missing generated indexes during development startup.
-- Fixed floating navigation bar visibility and spacing behavior, plus window maximization triggered by double-clicking title-bar controls.
+- Fixed missed Game Data matches caused by trailing whitespace or longer strings, and hid descriptions without a matching localized entry.
+- Fixed duplicate text in spell description editors, floating navigation bar visibility, and title-bar double-click maximize.

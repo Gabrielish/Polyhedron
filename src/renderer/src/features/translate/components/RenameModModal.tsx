@@ -53,7 +53,6 @@ export function RenameModModal({
     <ModalShell
       open
       title="Edit project"
-      description="Change the name used for this translation project."
       icon={<Pencil size={16} />}
       sizeClassName="max-w-md"
       onClose={onClose}

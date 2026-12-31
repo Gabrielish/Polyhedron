@@ -6,8 +6,10 @@ interface UsageCardProps {
   onEdit: () => void
 }
 
-function capitalize(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1)
+function formatQuotaServiceName(service: string): string {
+  if (service === 'deepl') return 'DeepL'
+  if (service === 'google') return 'Google'
+  return service.charAt(0).toUpperCase() + service.slice(1)
 }
 
 export function UsageCard({ usage, onEdit }: UsageCardProps): React.JSX.Element {
@@ -17,7 +19,7 @@ export function UsageCard({ usage, onEdit }: UsageCardProps): React.JSX.Element 
   const pct = charLimit > 0 ? Math.min(100, (consumedChars / charLimit) * 100) : 0
   const remaining = Math.max(0, charLimit - consumedChars)
   const isOverLimit = consumedChars >= charLimit
-  const serviceName = capitalize(service)
+  const serviceName = formatQuotaServiceName(service)
   const renewsOnFormatted = new Date(renewalAt).toLocaleDateString()
 
   return (

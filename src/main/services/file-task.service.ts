@@ -2,8 +2,9 @@ import path from 'node:path'
 import { Worker } from 'node:worker_threads'
 
 export type FileTask =
-  | { kind: 'save-session'; filePath: string; entries: unknown[] }
+  | { kind: 'save-session'; filePath: string; sourceStamp?: string; entries: unknown[] }
   | { kind: 'load-session'; filePath: string }
+  | { kind: 'load-session-fast'; filePath: string; expectedStamp: string | null }
   | { kind: 'compact-session'; filePath: string }
   | { kind: 'session-progress'; filePath: string }
   | { kind: 'zip'; sourceDir: string; outputPath: string }

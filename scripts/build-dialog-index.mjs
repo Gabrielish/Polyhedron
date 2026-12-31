@@ -109,11 +109,13 @@ for (const fileName of files) {
   for (const section of sections) {
     const fileMatch = section.match(/<i>File\s+([^<]+?)\.lsj<\/i>/i)
     const dialogueFile = fileMatch?.[1]?.split(/[\\/]/).pop() ?? fileLabel
-    const dialogueId = getId(dialogueIds, dialogueNames, dialogueFile)
     // Capture the complete node, including links that appear after the uid line.
     const nodePattern = /<span\s+id="([0-9a-f-]{36})"><\/span>([\s\S]*?)(?:(?:=== END NODE ===)|(?=<span\s+id="[0-9a-f-]{36}">)|$)/gi
+    const nodeMatches = [...section.matchAll(nodePattern)]
+    if (nodeMatches.length === 0) continue
+    const dialogueId = getId(dialogueIds, dialogueNames, dialogueFile)
 
-    for (const match of section.matchAll(nodePattern)) {
+    for (const match of nodeMatches) {
       const nodeId = match[1]
       const nodeBody = match[2]
       const texts = [...nodeBody.matchAll(/(?:\d+:\d+\s+-\s+)(.*?)(?=<br\s*\/?>|$)/gis)]

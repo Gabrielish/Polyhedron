@@ -82,7 +82,7 @@ export function MergeToolScreen({ embedded = false }: { embedded?: boolean } = {
               options={langOptions}
               searchable
               placeholder="Language"
-              className="w-36 shrink-0"
+              className="w-44 shrink-0"
               triggerClassName="!h-8.5 !rounded-full border-[var(--poly-border-strong,#26262e)] bg-[var(--poly-surface,#17171c)] px-3 text-[12.5px] text-[var(--poly-fg,#d8d9e0)] hover:bg-[var(--poly-surface-elevated,#1e1e24)]"
               menuClassName="rounded-[14px] border-[var(--poly-border-strong,#27272e)]"
             />

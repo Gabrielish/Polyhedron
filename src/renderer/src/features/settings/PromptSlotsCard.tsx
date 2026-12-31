@@ -1,6 +1,7 @@
-import { AlertTriangle, Check, Copy, Layers, Lock, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { AlertTriangle, Check, Copy, Layers, Lock, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { AppTooltip } from '@/components/shared/AppTooltip'
 import { PromptEditor } from '@/components/shared/PromptEditor'
 import { ThemedSelect } from '@/components/shared/ThemedSelect'
 import { useAISettings } from '@/hooks/useAISettings'
@@ -9,6 +10,7 @@ import { getLocalizedErrorMessage } from '@/i18n/errors'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
 import {
   missingPromptVars,
+  OPTIONAL_PROMPT_VARS,
   REQUIRED_PROMPT_VARS,
   reservedPromptHeadings,
   unknownPromptVars
@@ -53,17 +55,28 @@ function VarChecklist({ prompt }: { prompt: string }): React.JSX.Element {
 function PromptTip(): React.JSX.Element {
   const { t } = useAppTranslation(['ai'])
   return (
-    <span className="group relative inline-flex">
-      <span className="inline-flex h-4.5 w-4.5 cursor-help items-center justify-center rounded-full border border-neutral-600 font-mono text-[11px] font-bold text-neutral-400">
+    <AppTooltip
+      label={t('slots.tooltip.text')}
+      content={
+        <span className="block max-w-[300px] whitespace-normal text-left leading-relaxed">
+          <span className="block">{t('slots.tooltip.text')}</span>
+          <span className="mt-2 block rounded-lg border border-[var(--poly-border,#22222a)] bg-[var(--poly-surface-deep,#0c0c10)] px-2.5 py-2 font-mono text-[10.5px] whitespace-pre-wrap text-[#9b9da7]">
+            {t('slots.tooltip.example')}
+          </span>
+        </span>
+      }
+      placement="bottom"
+      multiline
+      focusable
+    >
+      <span
+        tabIndex={0}
+        aria-label="Prompt variable help"
+        className="inline-flex h-4.5 w-4.5 cursor-help items-center justify-center rounded-full border border-[var(--poly-border-strong,#32323c)] bg-[var(--poly-surface,#17171c)] font-mono text-[10.5px] font-semibold text-[#8b8d98] transition-colors hover:text-[var(--poly-fg,#f1f1f1)] focus:outline-none"
+      >
         ?
       </span>
-      <span className="pointer-events-none absolute top-[calc(100%+8px)] left-1/2 z-50 w-80 -translate-x-1/2 rounded-lg border border-neutral-700 bg-neutral-900 px-3.5 py-3 text-xs leading-relaxed text-neutral-300 opacity-0 shadow-xl transition-opacity group-hover:opacity-100">
-        {t('slots.tooltip.text')}
-        <span className="mt-2 block rounded-md border border-neutral-800 bg-[#0a0a0c] px-2.5 py-2 font-mono whitespace-pre-wrap text-neutral-400">
-          {t('slots.tooltip.example')}
-        </span>
-      </span>
-    </span>
+    </AppTooltip>
   )
 }
 
@@ -77,7 +90,13 @@ export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {
   const [dirty, setDirty] = useState(false)
   const [naming, setNaming] = useState(false)
   const [nameVal, setNameVal] = useState('')
+  const [renaming, setRenaming] = useState(false)
+  const [renameVal, setRenameVal] = useState('')
+  const [deletedUndo, setDeletedUndo] = useState<{ name: string; prompt: string } | null>(null)
   const nameInputRef = useRef<HTMLInputElement>(null)
+  const renameInputRef = useRef<HTMLInputElement>(null)
+  const editorTextareaRef = useRef<HTMLTextAreaElement>(null)
+  const undoTimerRef = useRef<number | null>(null)
   // confirmName fires from both Enter and the input's blur (which follows the unmount after
   // Enter) - this ref makes sure only one slot is created per naming session.
   const nameSubmittedRef = useRef(false)
@@ -87,6 +106,19 @@ export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {
   useEffect(() => {
     if (naming) nameInputRef.current?.focus()
   }, [naming])
+
+  useEffect(() => {
+    if (renaming) {
+      renameInputRef.current?.focus()
+      renameInputRef.current?.select()
+    }
+  }, [renaming])
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current)
+    }
+  }, [])
 
   // Initialise selection once slots and config have loaded.
   useEffect(() => {
@@ -114,18 +146,62 @@ export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {
     setSelectedId(id)
     setDraft(prompt)
     setDirty(false)
+    setRenaming(false)
     void set('ai_active_prompt_slot', String(id))
   }
 
-  const pickSlot = (id: number): void => {
-    const slot = slots.find((s) => s.id === id)
-    if (slot) selectSlot(id, slot.prompt)
+  const pickSlot = async (id: number): Promise<void> => {
+    if (id === selectedId) return
+    const target = slots.find((s) => s.id === id)
+    if (!target) return
+    if (dirty && selectedId !== null && !isLocked) {
+      if (varsInvalid) {
+        toast.error('Fix invalid placeholders before switching templates.')
+        return
+      }
+      try {
+        await update(selectedId, { prompt: draft })
+        toast.success(`Saved changes to “${current?.name ?? 'template'}”`)
+      } catch (err) {
+        toast.error(getLocalizedErrorMessage(err, t))
+        return
+      }
+    }
+    selectSlot(id, target.prompt)
   }
 
-  const forkDefault = async (): Promise<void> => {
+  const duplicateCurrent = async (): Promise<void> => {
+    const baseName = current?.name?.trim() || 'Custom'
+    const copyName = isLocked ? t('slots.copyName') : `${baseName} (Copy)`
     try {
-      const slot = await create(t('slots.copyName'), draft)
+      const slot = await create(copyName, draft)
       selectSlot(slot.id, slot.prompt)
+      toast.success(`Created “${slot.name}”`)
+    } catch (err) {
+      toast.error(getLocalizedErrorMessage(err, t))
+    }
+  }
+
+  const openRenaming = (): void => {
+    if (!current || isLocked) return
+    setNaming(false)
+    setRenameVal(current.name)
+    setRenaming(true)
+  }
+
+  const cancelRenaming = (): void => {
+    setRenaming(false)
+    setRenameVal('')
+  }
+
+  const confirmRename = async (): Promise<void> => {
+    if (selectedId === null || !current) return
+    const trimmed = renameVal.trim()
+    setRenaming(false)
+    if (!trimmed || trimmed === current.name) return
+    try {
+      await update(selectedId, { name: trimmed })
+      toast.success(`Renamed template to “${trimmed}”`)
     } catch (err) {
       toast.error(getLocalizedErrorMessage(err, t))
     }
@@ -133,6 +209,7 @@ export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {
 
   const openNaming = (): void => {
     nameSubmittedRef.current = false
+    setRenaming(false)
     setNameVal('')
     setNaming(true)
   }
@@ -170,10 +247,34 @@ export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {
   }
 
   const deleteSlot = async (): Promise<void> => {
-    if (selectedId === null) return
+    if (selectedId === null || !current || isLocked) return
+    const snapshot = { name: current.name, prompt: draft }
     try {
       await remove(selectedId)
       if (defaultSlot) selectSlot(defaultSlot.id, defaultSlot.prompt)
+      setDeletedUndo(snapshot)
+      if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current)
+      undoTimerRef.current = window.setTimeout(() => {
+        setDeletedUndo(null)
+        undoTimerRef.current = null
+      }, 6500)
+    } catch (err) {
+      toast.error(getLocalizedErrorMessage(err, t))
+    }
+  }
+
+  const undoDeleteSlot = async (): Promise<void> => {
+    if (!deletedUndo) return
+    const restore = deletedUndo
+    setDeletedUndo(null)
+    if (undoTimerRef.current) {
+      window.clearTimeout(undoTimerRef.current)
+      undoTimerRef.current = null
+    }
+    try {
+      const slot = await create(restore.name, restore.prompt)
+      selectSlot(slot.id, slot.prompt)
+      toast.success(`Restored “${slot.name}”`)
     } catch (err) {
       toast.error(getLocalizedErrorMessage(err, t))
     }
@@ -182,6 +283,34 @@ export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {
   const onDraft = (value: string): void => {
     setDraft(value)
     setDirty(true)
+  }
+
+  const insertVariableAtCursor = (variable: string): void => {
+    if (isLocked) return
+    const token = `{${variable}}`
+    const el = editorTextareaRef.current
+    if (!el) {
+      onDraft(draft ? `${draft}\n${token}` : token)
+      return
+    }
+    const start = el.selectionStart ?? draft.length
+    const end = el.selectionEnd ?? start
+    const next = draft.slice(0, start) + token + draft.slice(end)
+    onDraft(next)
+    const nextPos = start + token.length
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(nextPos, nextPos)
+    })
+  }
+
+  const handleEditorKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault()
+      if (!isLocked && dirty && !varsInvalid) {
+        void saveSlot()
+      }
+    }
   }
 
   if (embedded) {
@@ -207,7 +336,7 @@ export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {
               </p>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
               {naming ? (
                 <div className="flex items-center gap-1.5">
                   <input
@@ -219,23 +348,99 @@ export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {
                       if (e.key === 'Enter') void confirmName()
                       if (e.key === 'Escape') cancelNaming()
                     }}
-                    onBlur={() => void confirmName()}
                     className="h-8.5 w-44 rounded-full border border-[var(--poly-border-strong,#3c3c48)] bg-[var(--poly-surface,#121216)] px-3.5 text-[12.5px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#656772] focus:outline-none"
                   />
+                  <button
+                    type="button"
+                    onClick={() => void confirmName()}
+                    title="Create template"
+                    aria-label="Create template"
+                    className="inline-flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface-elevated,#23232a)] text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-white/15"
+                  >
+                    <Check size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={cancelNaming}
+                    title="Cancel"
+                    aria-label="Cancel"
+                    className="inline-flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-full border border-[var(--poly-border-strong,#26262e)] bg-[var(--poly-surface,#17171c)] text-[#8b8d98] transition-colors hover:bg-[var(--poly-surface-elevated,#1e1e24)] hover:text-[var(--poly-fg,#f1f1f1)]"
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              ) : renaming ? (
+                <div className="flex items-center gap-1.5">
+                  <input
+                    ref={renameInputRef}
+                    value={renameVal}
+                    placeholder="Template name"
+                    onChange={(e) => setRenameVal(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void confirmRename()
+                      if (e.key === 'Escape') cancelRenaming()
+                    }}
+                    className="h-8.5 w-44 rounded-full border border-[var(--poly-border-strong,#3c3c48)] bg-[var(--poly-surface,#121216)] px-3.5 text-[12.5px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#656772] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void confirmRename()}
+                    title="Save name"
+                    aria-label="Save name"
+                    className="inline-flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface-elevated,#23232a)] text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-white/15"
+                  >
+                    <Check size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={cancelRenaming}
+                    title="Cancel"
+                    aria-label="Cancel"
+                    className="inline-flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-full border border-[var(--poly-border-strong,#26262e)] bg-[var(--poly-surface,#17171c)] text-[#8b8d98] transition-colors hover:bg-[var(--poly-surface-elevated,#1e1e24)] hover:text-[var(--poly-fg,#f1f1f1)]"
+                  >
+                    <X size={12} />
+                  </button>
                 </div>
               ) : (
                 <>
                   <ThemedSelect
                     value={selectedId !== null ? String(selectedId) : ''}
-                    onChange={(val) => pickSlot(Number(val))}
+                    onChange={(val) => void pickSlot(Number(val))}
                     options={slots.map((slot) => ({
                       value: String(slot.id),
-                      label: slot.isDefault ? `${slot.name} (Default)` : slot.name
+                      label:
+                        slot.isDefault && !/default/i.test(slot.name)
+                          ? `${slot.name} (Default)`
+                          : slot.name
                     }))}
-                    className="w-48 shrink-0"
+                    className="w-52 shrink-0"
                     triggerClassName="!h-8.5 !rounded-full border-[var(--poly-border-strong,#26262e)] bg-[var(--poly-surface,#17171c)] px-3.5 text-[13px] text-[var(--poly-fg,#d8d9e0)] hover:bg-[var(--poly-surface-elevated,#1e1e24)]"
                     menuClassName="rounded-[14px] border-[var(--poly-border-strong,#27272e)]"
                   />
+                  {!isLocked && (
+                    <>
+                      <AppTooltip label="Rename template" placement="top" focusable={false}>
+                        <button
+                          type="button"
+                          onClick={openRenaming}
+                          aria-label="Rename template"
+                          className="inline-flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-full border border-[var(--poly-border-strong,#26262e)] bg-[var(--poly-surface,#17171c)] text-[#9b9da7] transition-colors hover:bg-[var(--poly-surface-elevated,#1e1e24)] hover:text-[var(--poly-fg,#f1f1f1)]"
+                        >
+                          <Pencil size={12} />
+                        </button>
+                      </AppTooltip>
+                      <AppTooltip label="Duplicate template" placement="top" focusable={false}>
+                        <button
+                          type="button"
+                          onClick={() => void duplicateCurrent()}
+                          aria-label="Duplicate template"
+                          className="inline-flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-full border border-[var(--poly-border-strong,#26262e)] bg-[var(--poly-surface,#17171c)] text-[#9b9da7] transition-colors hover:bg-[var(--poly-surface-elevated,#1e1e24)] hover:text-[var(--poly-fg,#f1f1f1)]"
+                        >
+                          <Copy size={12} />
+                        </button>
+                      </AppTooltip>
+                    </>
+                  )}
                   <button
                     type="button"
                     onClick={openNaming}
@@ -274,32 +479,78 @@ export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {
               onChange={onDraft}
               readOnly={isLocked}
               error={showVarsError}
-              minHeightClassName="min-h-[200px]"
+              minHeightClassName="min-h-[250px]"
+              textareaRef={editorTextareaRef}
+              onKeyDown={handleEditorKeyDown}
             />
 
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
               {REQUIRED_PROMPT_VARS.map((v) => {
                 const present = !missing.includes(v)
+                const chipClasses = `inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10.5px] transition-colors ${
+                  present
+                    ? 'border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131317)] text-[#9a9ba6]'
+                    : 'border-red-500/40 bg-red-500/10 text-red-400'
+                }`
+                if (isLocked) {
+                  return (
+                    <span key={v} className={chipClasses}>
+                      {present ? <Check size={9.5} className="opacity-70" /> : <AlertTriangle size={9.5} />}
+                      {`{${v}}`}
+                    </span>
+                  )
+                }
                 return (
-                  <span
-                    key={v}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${
-                      present
-                        ? 'border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131317)] text-[#9a9ba6]'
-                        : 'border-red-500/40 bg-red-500/10 text-red-400'
-                    }`}
-                  >
-                    {present ? <Check size={10} className="opacity-70" /> : <AlertTriangle size={10} />}
-                    {`{${v}}`}
-                  </span>
+                  <AppTooltip key={v} label={`Insert {${v}} at cursor`} placement="top" focusable={false}>
+                    <button
+                      type="button"
+                      onClick={() => insertVariableAtCursor(v)}
+                      className={`${chipClasses} cursor-pointer hover:border-[var(--poly-border-strong,#3a3a46)] hover:text-[var(--poly-fg,#f1f1f1)]`}
+                    >
+                      {present ? <Check size={9.5} className="opacity-70" /> : <AlertTriangle size={9.5} />}
+                      {`{${v}}`}
+                    </button>
+                  </AppTooltip>
+                )
+              })}
+              {OPTIONAL_PROMPT_VARS.map((v) => {
+                const present = draft.includes(`{${v}}`)
+                const chipClasses = `inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10.5px] transition-colors ${
+                  present
+                    ? 'border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131317)] text-[#9a9ba6]'
+                    : 'border-dashed border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131317)] text-[#7d7f8a]'
+                }`
+                const tooltipText =
+                  'Optional — matched glossary terms are also appended automatically when omitted'
+                if (isLocked) {
+                  return (
+                    <AppTooltip key={v} label={tooltipText} placement="top" focusable={false}>
+                      <span className={chipClasses}>
+                        {present && <Check size={9.5} className="opacity-70" />}
+                        {`{${v}}`}
+                      </span>
+                    </AppTooltip>
+                  )
+                }
+                return (
+                  <AppTooltip key={v} label={`Insert optional {${v}} (${tooltipText})`} placement="top" focusable={false}>
+                    <button
+                      type="button"
+                      onClick={() => insertVariableAtCursor(v)}
+                      className={`${chipClasses} cursor-pointer hover:border-[var(--poly-border-strong,#3a3a46)] hover:text-[var(--poly-fg,#f1f1f1)]`}
+                    >
+                      {present && <Check size={9.5} className="opacity-70" />}
+                      {`{${v}}`}
+                    </button>
+                  </AppTooltip>
                 )
               })}
               {unknown.map((v) => (
                 <span
                   key={`unknown-${v}`}
-                  className="inline-flex items-center gap-1 rounded-full border border-red-500/40 bg-red-500/10 px-2.5 py-0.5 font-mono text-[11px] text-red-400 line-through"
+                  className="inline-flex items-center gap-1 rounded-full border border-red-500/40 bg-red-500/10 px-2 py-0.5 font-mono text-[10.5px] text-red-400 line-through"
                 >
-                  <AlertTriangle size={10} />
+                  <AlertTriangle size={9.5} />
                   {`{${v}}`}
                 </span>
               ))}
@@ -331,16 +582,28 @@ export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {
             )}
           </div>
 
-          {/* Row 3: Calm footer actions in Restart-to-apply pill style */}
+          {/* Row 3: Calm footer actions + inline Undo when deleted */}
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-[#83858f]">
-              {isLocked ? (
+            <div className="flex min-w-0 items-center gap-2 text-[12px] text-[#83858f]">
+              {deletedUndo ? (
+                <>
+                  <span className="truncate">Deleted “{deletedUndo.name}”.</span>
+                  <button
+                    type="button"
+                    onClick={() => void undoDeleteSlot()}
+                    className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3 text-[11.5px] font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
+                  >
+                    <RotateCcw size={11} />
+                    <span>Undo</span>
+                  </button>
+                </>
+              ) : isLocked ? (
                 <>
                   <Lock size={12} className="shrink-0 opacity-70" />
                   <span className="truncate">Duplicate to customize this prompt.</span>
                 </>
               ) : (
-                <span>{dirty ? 'Unsaved changes' : 'Saved'}</span>
+                <span>{dirty ? 'Unsaved changes · ⌘S to save' : 'Saved'}</span>
               )}
             </div>
 
@@ -348,7 +611,7 @@ export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {
               {isLocked ? (
                 <button
                   type="button"
-                  onClick={() => void forkDefault()}
+                  onClick={() => void duplicateCurrent()}
                   className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
                 >
                   <Copy size={12} /> Duplicate &amp; Edit
@@ -358,17 +621,18 @@ export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {
                   <button
                     type="button"
                     onClick={() => void deleteSlot()}
-                    className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/8 px-3.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/18"
+                    className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[#9b9da7] transition-colors hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
                   >
-                    <Trash2 size={12} /> {t('slots.delete')}
+                    <Trash2 size={12} /> Delete
                   </button>
                   <button
                     type="button"
                     onClick={() => void saveSlot()}
                     disabled={!dirty || varsInvalid}
+                    title="Save template (⌘S)"
                     className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-45"
                   >
-                    <Check size={12} /> {t('slots.save')}
+                    <Check size={12} /> Save
                   </button>
                 </>
               )}
@@ -472,7 +736,7 @@ export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {
         {isLocked ? (
           <button
             type="button"
-            onClick={() => void forkDefault()}
+            onClick={() => void duplicateCurrent()}
             className="accent-solid-control inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-amber-500/90 px-4 py-2 text-sm font-medium text-neutral-950 transition-colors hover:bg-amber-500"
           >
             <Pencil size={13} /> {t('slots.editCreateCopy')}
@@ -490,7 +754,7 @@ export function PromptSlotsCard({ embedded = false }: { embedded?: boolean } = {
             <button
               type="button"
               onClick={() => void deleteSlot()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-neutral-800 px-4 py-2 text-sm text-neutral-300 transition-colors hover:bg-neutral-800"
+              className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[#9b9da7] transition-colors hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
             >
               <Trash2 size={13} /> {t('slots.delete')}
             </button>

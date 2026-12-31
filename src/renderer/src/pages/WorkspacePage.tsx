@@ -144,7 +144,7 @@ export function WorkspacePage({
     ]
 
     return (
-      <div className="workspace-page-shell space-y-7 text-[var(--poly-fg,#f1f1f1)]">
+      <div className="space-y-6 text-[var(--poly-fg,#f1f1f1)]">
         <ConfirmDialog
           open={pendingImportPath !== null}
           title="Import workspace"

@@ -13,11 +13,15 @@ import {
   Trash2,
   X
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import { AppTooltip } from '@/components/shared/AppTooltip'
-import { type TranslationHistoryEntry, useTranslationSession } from '@/context/TranslationSession'
+import {
+  type TranslationHistoryEntry,
+  type TranslationSessionEntry,
+  useTranslationSession
+} from '@/context/TranslationSession'
 import { renderSource } from '@/utils/renderSource'
 import { computeDiffSquares, computeWordDiff, type DiffSegment } from '@/utils/textDiff'
 
@@ -154,6 +158,41 @@ function renderSideSegments(
   })
 }
 
+const OPEN_TRANSLATION_HISTORY_EVENT = 'polyhedron:open-translation-history-modal'
+
+export function openTranslationHistoryModal(entry: TranslationSessionEntry): void {
+  window.dispatchEvent(
+    new CustomEvent<TranslationSessionEntry>(OPEN_TRANSLATION_HISTORY_EVENT, { detail: entry })
+  )
+}
+
+export const TranslationHistoryModalHost = memo(function TranslationHistoryModalHost(): React.JSX.Element | null {
+  const session = useTranslationSession()
+  const [entry, setEntry] = useState<TranslationSessionEntry | null>(null)
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<TranslationSessionEntry>).detail
+      if (detail) setEntry(detail)
+    }
+    window.addEventListener(OPEN_TRANSLATION_HISTORY_EVENT, handler)
+    return () => window.removeEventListener(OPEN_TRANSLATION_HISTORY_EVENT, handler)
+  }, [])
+
+  if (!entry) return null
+  return (
+    <TranslationHistoryDialog
+      key={entry.rowId}
+      source={entry.source}
+      history={entry.history ?? []}
+      rowId={entry.rowId}
+      uid={entry.uid}
+      onDelete={(historyId) => session.deleteHistoryEntry(entry.rowId, historyId)}
+      onClose={() => setEntry(null)}
+    />
+  )
+})
+
 export function TranslationHistoryDialog({
   source,
   history,
@@ -173,11 +212,12 @@ export function TranslationHistoryDialog({
   const [viewMode, setViewMode] = useState<DiffViewMode>('split')
   const [copiedUid, setCopiedUid] = useState(false)
 
-  // Prefer live history from the session when rowId is provided so Revert/Delete update live.
-  const liveEntry = useMemo(
-    () => (rowId ? session.entries.find((item) => item.rowId === rowId) ?? null : null),
-    [rowId, session.entries]
-  )
+  // Prefer live history from the session via O(1) index lookup so Revert/Delete update live.
+  const liveEntry = useMemo(() => {
+    if (!rowId) return null
+    const idx = session.rowIndexById.get(rowId)
+    return idx !== undefined ? (session.entries[idx] ?? null) : null
+  }, [rowId, session.entries, session.rowIndexById])
   const resolvedHistory = liveEntry?.history ?? history
   const resolvedUid = uid ?? liveEntry?.uid
 
@@ -254,8 +294,8 @@ export function TranslationHistoryDialog({
             <h2 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[var(--poly-fg,#f1f1f1)]">
               String History
             </h2>
-            <span className="shrink-0 rounded-full border border-[var(--poly-border,#242630)] bg-[var(--poly-surface,#181920)] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[#8b8d98]">
-              {orderedHistory.length}
+            <span className="shrink-0 rounded-full border border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131318)] px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-[#8b8d98]">
+              {orderedHistory.length} {orderedHistory.length === 1 ? 'change' : 'changes'}
             </span>
           </div>
 
@@ -367,7 +407,7 @@ export function TranslationHistoryDialog({
                 return (
                   <article
                     key={change.id}
-                    className="overflow-hidden rounded-xl border border-[var(--poly-border,#22252e)] bg-[var(--poly-surface-deep,#0e1015)]"
+                    className="group overflow-hidden rounded-xl border border-[var(--poly-border,#22252e)] bg-[var(--poly-surface-deep,#0e1015)]"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--poly-border,#1e212a)] bg-[var(--poly-surface-sidebar,#14161c)] px-3.5 py-2">
                       <div className="flex items-center gap-2">
@@ -434,7 +474,7 @@ export function TranslationHistoryDialog({
                           onClick={() => deleteEntry(change.id)}
                           title="Delete history entry"
                           aria-label="Delete history entry"
-                          className="flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-red-500/15 hover:text-red-400"
+                          className="flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] opacity-0 transition-all hover:bg-red-500/15 hover:text-red-400 group-hover:opacity-100 focus:opacity-100"
                         >
                           <Trash2 size={12} />
                         </button>

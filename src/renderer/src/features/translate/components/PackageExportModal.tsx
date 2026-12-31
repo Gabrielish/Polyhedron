@@ -62,11 +62,10 @@ export function PackageExportModal({
   return (
     <div className="app-modal-overlay fixed inset-0 z-[5000] flex items-center justify-center bg-black/65 px-4 backdrop-blur-sm">
       <div role="dialog" aria-modal="true" aria-label={t('exportModal.title')} className="app-modal-panel w-full max-w-180 overflow-hidden rounded-[20px] border border-[var(--poly-border-strong)] bg-[var(--poly-bg)] shadow-[0_24px_80px_rgba(0,0,0,0.68)]">
-        <div className="flex items-center gap-3 border-b border-[var(--poly-border)] px-5 py-4">
+        <div className="flex items-center gap-3 border-b border-[var(--poly-border)] px-5 py-3.5">
           <Package size={17} className="shrink-0 text-[var(--poly-muted)]" />
           <div className="flex-1 min-w-0">
             <h2 className="m-0 text-[15px] font-semibold tracking-[-0.01em] text-[var(--poly-fg)]">{t('exportModal.title')}</h2>
-            <p className="m-0 mt-0.5 text-[12px] text-[var(--poly-muted)]">{t('exportModal.description')}</p>
           </div>
           <button
             type="button"

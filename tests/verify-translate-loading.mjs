@@ -19,10 +19,10 @@ function declaration(file, name) {
   const node = ast.statements.find(node => ts.isFunctionDeclaration(node) && node.name.text === name)
   return node.getText(ast).replace(/^export /, '')
 }
-const ctx = {}
+const { isDeveloperNote } = load('src/shared/developer-notes.ts')
+const ctx = { isDeveloperNote }
 vm.createContext(ctx)
 vm.runInContext(ts.transpileModule([
-  declaration('src/renderer/src/context/TranslationSession.tsx', 'isDeveloperNote'),
   declaration('src/renderer/src/components/translation/TranslationGrid.tsx', 'hasXmlTags'),
   declaration('src/renderer/src/components/translation/TranslationGrid.tsx', 'hasSquareBracketPlaceholder')
 ].join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, ctx)

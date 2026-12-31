@@ -1,3 +1,9 @@
+export {
+  compileGlossaryIndex,
+  matchGlossaryTermsInText,
+  type CompiledGlossaryIndex
+} from '../../../shared/glossary-match'
+
 export interface TermGlossaryEntry {
   id: string
   source: string

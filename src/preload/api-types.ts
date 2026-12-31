@@ -19,18 +19,23 @@ export const REQUIRED_PROMPT_VARS = [
   'TARGET_LANGUAGE'
 ] as const
 
+// Optional variables users can place in a prompt template to control where dynamic
+// context blocks are inserted. When omitted, matching glossary terms are appended
+// automatically only for strings that contain them.
+export const OPTIONAL_PROMPT_VARS = ['GLOSSARY'] as const
+
 export function missingPromptVars(template: string): string[] {
   return REQUIRED_PROMPT_VARS.filter((v) => !template.includes(`{${v}}`))
 }
 
-// {ALL_CAPS} tokens that are not one of the required variables - almost always a typo
+// {ALL_CAPS} tokens that are not one of the known variables - almost always a typo
 // (e.g. {SOURCE_LAGUAGE}). They would reach the AI as literal text, so they block saving.
 // Lowercase/numeric braces ({0}, {1}) are game placeholders and stay untouched.
 export function unknownPromptVars(template: string): string[] {
-  const required = new Set<string>(REQUIRED_PROMPT_VARS)
+  const known = new Set<string>([...REQUIRED_PROMPT_VARS, ...OPTIONAL_PROMPT_VARS])
   const unknown = new Set<string>()
   for (const match of template.matchAll(/\{([A-Z_]+)\}/g)) {
-    if (!required.has(match[1])) unknown.add(match[1])
+    if (!known.has(match[1])) unknown.add(match[1])
   }
   return [...unknown]
 }
@@ -45,6 +50,11 @@ export function reservedPromptHeadings(template: string): string[] {
 }
 
 export interface AiSimilarityExample {
+  src: string
+  tgt: string
+}
+
+export interface AiGlossaryTerm {
   src: string
   tgt: string
 }
@@ -250,10 +260,15 @@ export type ConfigKey =
   | 'daily_progress_checkpoint'
   | 'show_glossary'
   | 'hide_developer_notes'
+  | 'auto_open_last_project'
   | 'divine_path'
   | 'theme_id'
+  | 'theme_color_mode'
   | 'theme_accent'
   | 'theme_accent_foreground'
+  | 'theme_light_accent'
+  | 'theme_light_accent_foreground'
+  | 'theme_accent_favorites'
   | 'theme_app_icon_style'
   | 'cloud_auto_sync_interval'
   | 'cloud_sync_provider'
@@ -368,6 +383,7 @@ export interface TranslationApi {
     provider: 'openai' | 'deepl' | 'google'
     sourceLang: string
     targetLang: string
+    modName?: string | null
   }): Promise<{ jobId: string }>
   onBatchProgress(cb: (data: TranslationBatchProgressEvent) => void): UnsubscribeFn
   onBatchDone(cb: (data: TranslationBatchDoneEvent) => void): UnsubscribeFn
@@ -548,18 +564,21 @@ export interface AiTranslatePayload {
   // Omitted ⇒ the active provider stored in config is used.
   provider?: AiProviderId
   model?: string
+  modName?: string | null
   text: string
   sourceLang: string
   targetLang: string
   // The per-line template (may have been edited in the popup); rendered server-side.
   prompt: string
   examples: AiSimilarityExample[]
+  glossaryTerms?: AiGlossaryTerm[]
 }
 
 export interface AiVariantsPayload {
   // Ask Gemini for alternatives without applying any of them automatically.
   provider?: AiProviderId
   model?: string
+  modName?: string | null
   text: string
   currentTranslation?: string
   variantCount?: 1 | 2 | 3
@@ -567,6 +586,7 @@ export interface AiVariantsPayload {
   targetLang: string
   prompt: string
   examples: AiSimilarityExample[]
+  glossaryTerms?: AiGlossaryTerm[]
 }
 
 export interface AiVariantsResult {
@@ -575,7 +595,8 @@ export interface AiVariantsResult {
 
 export interface AiBatchPayload {
   provider?: AiProviderId
-  entries: { uid: string; source: string }[]
+  modName?: string | null
+  entries: { uid: string; source: string; glossaryTerms?: AiGlossaryTerm[] }[]
   sourceLang: string
   targetLang: string
 }
@@ -638,7 +659,17 @@ export interface LogApi {
 }
 
 export type MetricsService = 'deepl' | 'google'
-export type MetricsRunService = 'deepl' | 'google' | 'openai' | 'manual'
+export type MetricsRunService =
+  | 'deepl'
+  | 'google'
+  | 'gemini'
+  | 'openai'
+  | 'anthropic'
+  | 'grok'
+  | 'deepseek'
+  | 'openrouter'
+  | 'manual'
+export type MetricsServiceFilter = MetricsRunService | 'ai'
 
 export interface MetricsUsage {
   service: MetricsService
@@ -653,6 +684,7 @@ export interface MetricsRun {
   id: number
   jobId: string | null
   service: MetricsRunService
+  model: string | null
   modName: string | null
   sourceLang: string
   targetLang: string
@@ -684,20 +716,21 @@ export interface MetricsApi {
   setConsumed(payload: { service: MetricsService; consumedChars: number }): Promise<MetricsUsage>
   listRuns(payload?: {
     limit?: number
-    service?: MetricsRunService
+    service?: MetricsServiceFilter
     from?: string
     to?: string
   }): Promise<MetricsRun[]>
   aggregateByDay(payload: {
     from: string
     to: string
-    service?: MetricsRunService
+    service?: MetricsServiceFilter
   }): Promise<MetricsDailyBucket[]>
   aggregateByMod(payload: {
     from: string
     to: string
-    service?: MetricsRunService
+    service?: MetricsServiceFilter
   }): Promise<MetricsModBucket[]>
+  clearRuns(): Promise<{ deleted: number }>
 }
 
 export type FeedbackType = 'bug' | 'feature' | 'game-issue' | 'general'
@@ -769,38 +802,36 @@ export interface UpdateApi {
   onState(callback: (state: UpdateState) => void): UnsubscribeFn
 }
 
+export interface SessionEntryPayload {
+  uid: string
+  version?: string
+  source?: string
+  target: string
+  genderVariant?: 'default' | 'female' | 'neutral'
+  genderTargets?: Partial<Record<'default' | 'female' | 'neutral', string>>
+  matchType: XmlMatchType
+  needsReview: boolean
+  needsReviewReason?: string
+  reviewStatus?: ReviewStatus
+  history?: TranslationHistoryEntry[]
+}
+
 export interface SessionApi {
   save(params: {
     key: string
-    entries: Array<{
-      uid: string
-      source?: string
-      target: string
-      genderTargets?: Partial<Record<'default' | 'female' | 'neutral', string>>
-      matchType: XmlMatchType
-      needsReview: boolean
-      needsReviewReason?: string
-      reviewStatus?: ReviewStatus
-      history?: TranslationHistoryEntry[]
-    }>
+    sourcePath?: string
+    entries: SessionEntryPayload[]
   }): Promise<{ success: boolean }>
   patch(params: {
     key: string
-    entries: Array<{
-      uid: string
-      source?: string
-      target: string
-      genderTargets?: Partial<Record<'default' | 'female' | 'neutral', string>>
-      matchType: XmlMatchType
-      needsReview: boolean
-      needsReviewReason?: string
-      reviewStatus?: ReviewStatus
-      history?: TranslationHistoryEntry[]
-    }>
+    entries: SessionEntryPayload[]
   }): Promise<{ success: boolean; needsFullSave?: boolean }>
   load(params: { key: string }): Promise<Array<{
     uid: string
+    version?: string
+    source?: string
     target: string
+    genderVariant?: 'default' | 'female' | 'neutral'
     genderTargets?: Partial<Record<'default' | 'female' | 'neutral', string>>
     matchType: XmlMatchType
     needsReview?: boolean
@@ -808,6 +839,22 @@ export interface SessionApi {
     reviewStatus?: ReviewStatus
     history?: TranslationHistoryEntry[]
   }> | null>
+  loadFast(params: { key: string; sourcePath?: string }): Promise<{
+    fast: boolean
+    entries: Array<{
+      uid: string
+      version?: string
+      source?: string
+      target: string
+      genderVariant?: 'default' | 'female' | 'neutral'
+      genderTargets?: Partial<Record<'default' | 'female' | 'neutral', string>>
+      matchType: XmlMatchType
+      needsReview?: boolean
+      needsReviewReason?: string
+      reviewStatus?: ReviewStatus
+      history?: TranslationHistoryEntry[]
+    }> | null
+  }>
 }
 
 export interface WorkspaceApi {

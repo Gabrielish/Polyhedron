@@ -190,7 +190,8 @@
       "npcGroups": [
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Aelis (Fist Recruit)"
+      "wikiTitle": "Aelis (Fist Recruit)",
+      "sourceName": "Fist Recruit Aelis"
     },
     {
       "name": "Aelis Siryasius",
@@ -244,7 +245,8 @@
       "npcGroups": [
         "Act One / Rosymorn Monastery"
       ],
-      "wikiTitle": "Ahu'u'rag"
+      "wikiTitle": "Ahu'u'rag",
+      "sourceName": "Raider Ahu'u'rag"
     },
     {
       "name": "Aicir Tapol",
@@ -253,7 +255,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Aicir Tapol"
+      "wikiTitle": "Aicir Tapol",
+      "sourceName": "Night Blade Aicir Tapol"
     },
     {
       "name": "Aideen Ni Chuirc",
@@ -409,7 +412,8 @@
       "npcGroups": [
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Amnos"
+      "wikiTitle": "Amnos",
+      "sourceName": "Dead Caravan Agent"
     },
     {
       "name": "Amphol",
@@ -418,7 +422,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Amphol"
+      "wikiTitle": "Amphol",
+      "sourceName": "Dockworker Amphol"
     },
     {
       "name": "Ancient Giant Eagle",
@@ -492,7 +497,8 @@
         "Act Three / Baldur's Gate",
         "Act One / Underdark"
       ],
-      "wikiTitle": "Animated Armour (creature)"
+      "wikiTitle": "Animated Armour (creature)",
+      "sourceName": "Animated Armour"
     },
     {
       "name": "Anita Fischer",
@@ -510,7 +516,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Anna Lidwin"
+      "wikiTitle": "Anna Lidwin",
+      "sourceName": "Sister Lidwin"
     },
     {
       "name": "Annathorn Rose",
@@ -546,7 +553,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Antinia"
+      "wikiTitle": "Antinia",
+      "sourceName": "Antinia the Goon"
     },
     {
       "name": "Antinnia",
@@ -573,7 +581,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Antwun Dufay"
+      "wikiTitle": "Antwun Dufay",
+      "sourceName": "Chamberlain Dufay"
     },
     {
       "name": "Anya",
@@ -622,7 +631,8 @@
         "Act One / Wilderness",
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Aradin Beno"
+      "wikiTitle": "Aradin Beno",
+      "sourceName": "Aradin"
     },
     {
       "name": "Araj Oblodra",
@@ -714,7 +724,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Arden"
+      "wikiTitle": "Arden",
+      "sourceName": "Zealot Arden"
     },
     {
       "name": "Arensen",
@@ -881,7 +892,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Asthena"
+      "wikiTitle": "Asthena",
+      "sourceName": "Servant Asthena"
     },
     {
       "name": "Astoundo the Greater",
@@ -926,7 +938,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Aubree"
+      "wikiTitle": "Aubree",
+      "sourceName": "Fist Aubree"
     },
     {
       "name": "Aubrey",
@@ -972,7 +985,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Avery (Graveyard)"
+      "wikiTitle": "Avery (Graveyard)",
+      "sourceName": "Avery"
     },
     {
       "name": "Avery Sonshal",
@@ -990,7 +1004,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Avgarioletta"
+      "wikiTitle": "Avgarioletta",
+      "sourceName": "Dark Breaker Avgarioletta"
     },
     {
       "name": "Avourel",
@@ -1010,7 +1025,8 @@
         "Party and camp / Attached Followers",
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Aylin"
+      "wikiTitle": "Aylin",
+      "sourceName": "Dame Aylin"
     },
     {
       "name": "Ayo Armbrust",
@@ -1046,7 +1062,8 @@
       "npcGroups": [
         "Act One / Rosymorn Monastery"
       ],
-      "wikiTitle": "Ba'akreth"
+      "wikiTitle": "Ba'akreth",
+      "sourceName": "Youth Ba'akreth"
     },
     {
       "name": "Baalfe",
@@ -1146,7 +1163,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Bala Ofran"
+      "wikiTitle": "Bala Ofran",
+      "sourceName": "Gondian Bala Ofran"
     },
     {
       "name": "Balduran",
@@ -1213,7 +1231,8 @@
       "npcGroups": [
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Baretha"
+      "wikiTitle": "Baretha",
+      "sourceName": "Sarth Baretha"
     },
     {
       "name": "Barnz",
@@ -1269,7 +1288,8 @@
         "Party and camp / Companions",
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Bat (vampire)"
+      "wikiTitle": "Bat (vampire)",
+      "sourceName": "Bat"
     },
     {
       "name": "Battrick Degronce",
@@ -1287,7 +1307,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Baxta"
+      "wikiTitle": "Baxta",
+      "sourceName": "Sharran Sentry Baxta"
     },
     {
       "name": "Baz Hopbank",
@@ -1305,7 +1326,8 @@
       "npcGroups": [
         "Other NPCs"
       ],
-      "wikiTitle": "Bear (wild shape)"
+      "wikiTitle": "Bear (wild shape)",
+      "sourceName": "Bear"
     },
     {
       "name": "Bearclaw",
@@ -1350,7 +1372,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Bel"
+      "wikiTitle": "Bel",
+      "sourceName": "Adept Bel"
     },
     {
       "name": "Beldron",
@@ -1377,7 +1400,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Bella (Bloomridge Park)"
+      "wikiTitle": "Bella (Bloomridge Park)",
+      "sourceName": "Fist Bella"
     },
     {
       "name": "Bella (Wyrm's Rock Fortress)",
@@ -1386,7 +1410,8 @@
       "npcGroups": [
         "Act Three / Wyrm's Crossing"
       ],
-      "wikiTitle": "Bella (Wyrm's Rock Fortress)"
+      "wikiTitle": "Bella (Wyrm's Rock Fortress)",
+      "sourceName": "Fist Bella"
     },
     {
       "name": "Bellar",
@@ -1422,7 +1447,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Belub"
+      "wikiTitle": "Belub",
+      "sourceName": "Acolyte Belub"
     },
     {
       "name": "Ben Golewits",
@@ -1521,7 +1547,8 @@
       "npcGroups": [
         "Act Three / Other Locations"
       ],
-      "wikiTitle": "Bert Adams"
+      "wikiTitle": "Bert Adams",
+      "sourceName": "Tipplesome Patron"
     },
     {
       "name": "Bertram Kostaka",
@@ -1793,7 +1820,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Bloris Meadhoney"
+      "wikiTitle": "Bloris Meadhoney",
+      "sourceName": "Head Clerk Meadhoney"
     },
     {
       "name": "Blossom",
@@ -1829,7 +1857,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Bluenail"
+      "wikiTitle": "Bluenail",
+      "sourceName": "Sharran Novice Bluenail"
     },
     {
       "name": "Blunder Bob",
@@ -1993,7 +2022,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Borri Paver"
+      "wikiTitle": "Borri Paver",
+      "sourceName": "Black Gauntlet Borri Paver"
     },
     {
       "name": "Bortun",
@@ -2065,7 +2095,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Branthos"
+      "wikiTitle": "Branthos",
+      "sourceName": "Harper Branthos"
     },
     {
       "name": "Brathwen",
@@ -2110,7 +2141,8 @@
       "npcGroups": [
         "Act One / Rosymorn Monastery"
       ],
-      "wikiTitle": "Brelal'reth"
+      "wikiTitle": "Brelal'reth",
+      "sourceName": "Warrior Brelal'reth"
     },
     {
       "name": "Brem",
@@ -2201,7 +2233,8 @@
       "npcGroups": [
         "Act One / Underdark"
       ],
-      "wikiTitle": "Brithvar"
+      "wikiTitle": "Brithvar",
+      "sourceName": "Elder Brithvar"
     },
     {
       "name": "Broadhorn",
@@ -2273,7 +2306,8 @@
       "npcGroups": [
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Bryanne"
+      "wikiTitle": "Bryanne",
+      "sourceName": "Flaming Fist Bryanne"
     },
     {
       "name": "Brynna",
@@ -2318,7 +2352,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Bugbear (creature)"
+      "wikiTitle": "Bugbear (creature)",
+      "sourceName": "Bugbear"
     },
     {
       "name": "Bugbear Assassin",
@@ -2518,16 +2553,8 @@
       "npcGroups": [
         "Prologue"
       ],
-      "wikiTitle": "Cambion (creature)"
-    },
-    {
-      "name": "Camp followers",
-      "description": "Camp followers are characters who travel with the party and often remain at camp.",
-      "category": "NPC",
-      "npcGroups": [
-        "Party and camp / Other"
-      ],
-      "wikiTitle": "Camp followers"
+      "wikiTitle": "Cambion (creature)",
+      "sourceName": "Cambion"
     },
     {
       "name": "Cappa Delourese",
@@ -2628,7 +2655,8 @@
       "npcGroups": [
         "Other NPCs"
       ],
-      "wikiTitle": "Cat (Minor Illusion)"
+      "wikiTitle": "Cat (Minor Illusion)",
+      "sourceName": "Cat"
     },
     {
       "name": "Cave Bear",
@@ -2694,7 +2722,8 @@
       "npcGroups": [
         "Act One / Rosymorn Monastery"
       ],
-      "wikiTitle": "Ch'guth"
+      "wikiTitle": "Ch'guth",
+      "sourceName": "Warrior Ch'guth"
     },
     {
       "name": "Ch'kk'ch",
@@ -2721,7 +2750,8 @@
       "npcGroups": [
         "Act Three / Other Locations"
       ],
-      "wikiTitle": "Chalara"
+      "wikiTitle": "Chalara",
+      "sourceName": "News Hawker Chalara"
     },
     {
       "name": "Chapeau",
@@ -2793,7 +2823,8 @@
       "npcGroups": [
         "Act Three / Wyrm's Crossing"
       ],
-      "wikiTitle": "Chelvin"
+      "wikiTitle": "Chelvin",
+      "sourceName": "Harper Chelvin"
     },
     {
       "name": "Chenti",
@@ -2955,7 +2986,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Civilian (Gnome, Iron Throne)"
+      "wikiTitle": "Civilian (Gnome, Iron Throne)",
+      "sourceName": "Civilian"
     },
     {
       "name": "Civilian (High Hall)",
@@ -2964,7 +2996,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Civilian (High Hall)"
+      "wikiTitle": "Civilian (High Hall)",
+      "sourceName": "Civilian"
     },
     {
       "name": "Civilian (Human, Iron Throne)",
@@ -2973,7 +3006,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Civilian (Human, Iron Throne)"
+      "wikiTitle": "Civilian (Human, Iron Throne)",
+      "sourceName": "Civilian"
     },
     {
       "name": "Civilian (Lower City)",
@@ -2982,7 +3016,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Civilian (Lower City)"
+      "wikiTitle": "Civilian (Lower City)",
+      "sourceName": "Civilian"
     },
     {
       "name": "Civilian (Wyrm's Rock Fortress)",
@@ -2991,7 +3026,8 @@
       "npcGroups": [
         "Act Three / Wyrm's Crossing"
       ],
-      "wikiTitle": "Civilian (Wyrm's Rock Fortress)"
+      "wikiTitle": "Civilian (Wyrm's Rock Fortress)",
+      "sourceName": "Civilian"
     },
     {
       "name": "Clack",
@@ -3036,7 +3072,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Cloaker (creature)"
+      "wikiTitle": "Cloaker (creature)",
+      "sourceName": "Cloaker"
     },
     {
       "name": "Clore Falson",
@@ -3045,7 +3082,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Clore Falson"
+      "wikiTitle": "Clore Falson",
+      "sourceName": "Gondian Clore Falson"
     },
     {
       "name": "Clotilde",
@@ -3063,7 +3101,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Clover"
+      "wikiTitle": "Clover",
+      "sourceName": "Fist Clover"
     },
     {
       "name": "Clovia Throaks",
@@ -3144,7 +3183,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Cordrane"
+      "wikiTitle": "Cordrane",
+      "sourceName": "Cordrane the Recent"
     },
     {
       "name": "Cordula Eltan",
@@ -3180,7 +3220,8 @@
       "npcGroups": [
         "Act One / Rosymorn Monastery"
       ],
-      "wikiTitle": "Corliss Undertump"
+      "wikiTitle": "Corliss Undertump",
+      "sourceName": "Corliss"
     },
     {
       "name": "Corlos",
@@ -3207,7 +3248,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Corniche"
+      "wikiTitle": "Corniche",
+      "sourceName": "Night Blade Corniche"
     },
     {
       "name": "Corvus",
@@ -3262,15 +3304,6 @@
         "Act Three / Wyrm's Crossing"
       ],
       "wikiTitle": "Crak"
-    },
-    {
-      "name": "Credits/Cast",
-      "description": "Baldur's Gate 3 features over 240 voice/motion capture actors. This list follows the order in the Credits.",
-      "category": "NPC",
-      "npcGroups": [
-        "Other NPCs"
-      ],
-      "wikiTitle": "Credits/Cast"
     },
     {
       "name": "Creekrider",
@@ -3414,7 +3447,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Cyril"
+      "wikiTitle": "Cyril",
+      "sourceName": "Fist Cyril"
     },
     {
       "name": "D'hak",
@@ -3459,7 +3493,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Daine"
+      "wikiTitle": "Daine",
+      "sourceName": "Acolyte Daine"
     },
     {
       "name": "Dairow Vin",
@@ -3477,7 +3512,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Dal Lightspark"
+      "wikiTitle": "Dal Lightspark",
+      "sourceName": "Harper Lightspark"
     },
     {
       "name": "Dalthar",
@@ -3682,7 +3718,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Dead Halfling (Ancient Lair)"
+      "wikiTitle": "Dead Halfling (Ancient Lair)",
+      "sourceName": "Dead Halfling"
     },
     {
       "name": "Dead Human (Fighter, Ancient Lair)",
@@ -3691,7 +3728,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Dead Human (Fighter, Ancient Lair)"
+      "wikiTitle": "Dead Human (Fighter, Ancient Lair)",
+      "sourceName": "Dead Human"
     },
     {
       "name": "Dead Human (Wizard, Ancient Lair)",
@@ -3700,7 +3738,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Dead Human (Wizard, Ancient Lair)"
+      "wikiTitle": "Dead Human (Wizard, Ancient Lair)",
+      "sourceName": "Dead Human"
     },
     {
       "name": "Dead Mind Flayer (Goblin Camp)",
@@ -3709,7 +3748,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Dead Mind Flayer (Goblin Camp)"
+      "wikiTitle": "Dead Mind Flayer (Goblin Camp)",
+      "sourceName": "Dead Mind Flayer"
     },
     {
       "name": "Dead Myconid",
@@ -3790,7 +3830,8 @@
       "npcGroups": [
         "Act One / Underdark"
       ],
-      "wikiTitle": "Deep Rothé (myconid colony)"
+      "wikiTitle": "Deep Rothé (myconid colony)",
+      "sourceName": "Deep Rothé"
     },
     {
       "name": "Deep Rothé Calf",
@@ -3908,7 +3949,8 @@
       "npcGroups": [
         "Act Three / Wyrm's Crossing"
       ],
-      "wikiTitle": "Deva (Banite)"
+      "wikiTitle": "Deva (Banite)",
+      "sourceName": "Deva"
     },
     {
       "name": "Devella Fountainhead",
@@ -3917,7 +3959,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Devella Fountainhead"
+      "wikiTitle": "Devella Fountainhead",
+      "sourceName": "Gauntlet Devella Fountainhead"
     },
     {
       "name": "Devoured Eternal Debtor",
@@ -4053,7 +4096,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Diomira Trellis"
+      "wikiTitle": "Diomira Trellis",
+      "sourceName": "Untaken Diomira Trellis"
     },
     {
       "name": "Dion",
@@ -4089,7 +4133,8 @@
       "npcGroups": [
         "Other NPCs"
       ],
-      "wikiTitle": "Dire Wolf (wild shape)"
+      "wikiTitle": "Dire Wolf (wild shape)",
+      "sourceName": "Dire Wolf"
     },
     {
       "name": "Discoria",
@@ -4161,7 +4206,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Dohna"
+      "wikiTitle": "Dohna",
+      "sourceName": "Sharran Novice Dohna"
     },
     {
       "name": "Dokksill",
@@ -4188,7 +4234,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Dollay"
+      "wikiTitle": "Dollay",
+      "sourceName": "Sharran Novice Dollay"
     },
     {
       "name": "Dollivar Noot",
@@ -4406,7 +4453,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Dribbles"
+      "wikiTitle": "Dribbles",
+      "sourceName": "Dribbles the Clown"
     },
     {
       "name": "Drim",
@@ -4424,7 +4472,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Dringo"
+      "wikiTitle": "Dringo",
+      "sourceName": "Oyster Boy Dringo"
     },
     {
       "name": "Drongo Bixworth",
@@ -4442,7 +4491,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Droo Falbo"
+      "wikiTitle": "Droo Falbo",
+      "sourceName": "Gondian Droo Falbo"
     },
     {
       "name": "Droona Shveitz",
@@ -4469,7 +4519,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Dror Ragzlin/Zombie"
+      "wikiTitle": "Dror Ragzlin/Zombie",
+      "sourceName": "Zombie Dror Ragzlin"
     },
     {
       "name": "Droralias Dryselis",
@@ -4577,7 +4628,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Dugg"
+      "wikiTitle": "Dugg",
+      "sourceName": "Cashguard Dugg"
     },
     {
       "name": "Dulbers Frint",
@@ -4694,7 +4746,8 @@
       "npcGroups": [
         "Act Three / Wyrm's Crossing"
       ],
-      "wikiTitle": "Earthdigger"
+      "wikiTitle": "Earthdigger",
+      "sourceName": "Fist Earthdigger"
     },
     {
       "name": "Ebber",
@@ -4793,7 +4846,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Edward Tremby"
+      "wikiTitle": "Edward Tremby",
+      "sourceName": "Night Blade Edward Tremby"
     },
     {
       "name": "Edwynna",
@@ -4829,7 +4883,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Efrin Hammerborn"
+      "wikiTitle": "Efrin Hammerborn",
+      "sourceName": "Efrin"
     },
     {
       "name": "Eglantine",
@@ -4856,7 +4911,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Elda (Flaming Fist)"
+      "wikiTitle": "Elda (Flaming Fist)",
+      "sourceName": "Fist Elda"
     },
     {
       "name": "Elda (Night Blade)",
@@ -4865,7 +4921,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Elda (Night Blade)"
+      "wikiTitle": "Elda (Night Blade)",
+      "sourceName": "Night Blade Elda"
     },
     {
       "name": "Eldaernth",
@@ -4902,7 +4959,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Eleganza"
+      "wikiTitle": "Eleganza",
+      "sourceName": "Saer Eleganza"
     },
     {
       "name": "Elegis",
@@ -4920,7 +4978,8 @@
       "npcGroups": [
         "Act One / Underdark"
       ],
-      "wikiTitle": "Elenna Thrinn"
+      "wikiTitle": "Elenna Thrinn",
+      "sourceName": "Sergeant Thrinn"
     },
     {
       "name": "Elias Fischer",
@@ -4956,7 +5015,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Elindale"
+      "wikiTitle": "Elindale",
+      "sourceName": "Harper Elindale"
     },
     {
       "name": "Ellice",
@@ -4975,7 +5035,8 @@
         "Prologue",
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Ellie"
+      "wikiTitle": "Ellie",
+      "sourceName": "Dead Fisher"
     },
     {
       "name": "Elliot",
@@ -5021,7 +5082,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Elonia"
+      "wikiTitle": "Elonia",
+      "sourceName": "Dark Breaker Elonia"
     },
     {
       "name": "Elsa",
@@ -5131,7 +5193,8 @@
         "Act Three / Wyrm's Crossing",
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Enver Gortash"
+      "wikiTitle": "Enver Gortash",
+      "sourceName": "Lord Enver Gortash"
     },
     {
       "name": "Eostre",
@@ -5140,7 +5203,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Eostre"
+      "wikiTitle": "Eostre",
+      "sourceName": "Fist Eostre"
     },
     {
       "name": "Ephren",
@@ -5323,7 +5387,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Falla"
+      "wikiTitle": "Falla",
+      "sourceName": "Zealot Falla"
     },
     {
       "name": "Fallen Champion",
@@ -5386,7 +5451,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Falura"
+      "wikiTitle": "Falura",
+      "sourceName": "Falura the Sous-Chef"
     },
     {
       "name": "Fank",
@@ -5576,7 +5642,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Figaro Pennygood"
+      "wikiTitle": "Figaro Pennygood",
+      "sourceName": "Figaro 'Facemaker' Pennygood"
     },
     {
       "name": "Fillip",
@@ -5594,7 +5661,8 @@
       "npcGroups": [
         "Act One / Underdark"
       ],
-      "wikiTitle": "Filro"
+      "wikiTitle": "Filro",
+      "sourceName": "Filro the Forgotten"
     },
     {
       "name": "Filson Vago",
@@ -5613,15 +5681,6 @@
         "Act One / Wilderness"
       ],
       "wikiTitle": "Findal"
-    },
-    {
-      "name": "Fireliia Jannath",
-      "description": "Lady Fireliia Jannath is a Human in Baldur's Gate 3.",
-      "category": "NPC",
-      "npcGroups": [
-        "Act Three / Baldur's Gate"
-      ],
-      "wikiTitle": "Fireliia Jannath"
     },
     {
       "name": "Fishbait Arno",
@@ -5666,7 +5725,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Fitzy Relma"
+      "wikiTitle": "Fitzy Relma",
+      "sourceName": "Untaken Fitzy Relma"
     },
     {
       "name": "Five",
@@ -5747,7 +5807,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Flange"
+      "wikiTitle": "Flange",
+      "sourceName": "Night Blade Flange"
     },
     {
       "name": "Flansy Thornwhist",
@@ -5977,7 +6038,8 @@
         "Prologue",
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Francis"
+      "wikiTitle": "Francis",
+      "sourceName": "Abducted Nobleman"
     },
     {
       "name": "Fred",
@@ -6022,7 +6084,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Frell Olsin"
+      "wikiTitle": "Frell Olsin",
+      "sourceName": "Gondian Frell Olsin"
     },
     {
       "name": "Frenello",
@@ -6076,7 +6139,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Frunilla"
+      "wikiTitle": "Frunilla",
+      "sourceName": "Saer Frunilla"
     },
     {
       "name": "Fry",
@@ -6103,7 +6167,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Fulguro"
+      "wikiTitle": "Fulguro",
+      "sourceName": "Ironshield Brounce"
     },
     {
       "name": "Funglesby",
@@ -6184,7 +6249,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Fytz"
+      "wikiTitle": "Fytz",
+      "sourceName": "Fytz the Firecracker"
     },
     {
       "name": "G'imre",
@@ -6363,15 +6429,6 @@
       "wikiTitle": "Garret Dortmell"
     },
     {
-      "name": "Garrett",
-      "description": "Garrett is a human refugee in Baldur's Gate 3.",
-      "category": "NPC",
-      "npcGroups": [
-        "Act Three / Rivington"
-      ],
-      "wikiTitle": "Garrett"
-    },
-    {
       "name": "Garri Orne",
       "description": "",
       "category": "NPC",
@@ -6387,7 +6444,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Garrigan"
+      "wikiTitle": "Garrigan",
+      "sourceName": "Sharran Novice Garrigan"
     },
     {
       "name": "Garron Flintsplitter",
@@ -6441,7 +6499,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Genshu Ofran"
+      "wikiTitle": "Genshu Ofran",
+      "sourceName": "Gondian Genshu Ofran"
     },
     {
       "name": "Geraldus",
@@ -6450,7 +6509,8 @@
       "npcGroups": [
         "Act Three / Wyrm's Crossing"
       ],
-      "wikiTitle": "Geraldus"
+      "wikiTitle": "Geraldus",
+      "sourceName": "Harper Geraldus"
     },
     {
       "name": "Gergerann",
@@ -6477,7 +6537,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Gerson"
+      "wikiTitle": "Gerson",
+      "sourceName": "Gerson the Bent"
     },
     {
       "name": "Gethin",
@@ -6541,7 +6602,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Ghislev"
+      "wikiTitle": "Ghislev",
+      "sourceName": "Farslayer of Bhaal Ghislev"
     },
     {
       "name": "Ghulen",
@@ -6550,7 +6612,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Ghulen"
+      "wikiTitle": "Ghulen",
+      "sourceName": "Adept Ghulen"
     },
     {
       "name": "Ghush'ins",
@@ -6568,7 +6631,8 @@
       "npcGroups": [
         "Act One / Rosymorn Monastery"
       ],
-      "wikiTitle": "Giant Eagle (creature)"
+      "wikiTitle": "Giant Eagle (creature)",
+      "sourceName": "Giant Eagle"
     },
     {
       "name": "Giftu Hudd",
@@ -6614,7 +6678,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Gira"
+      "wikiTitle": "Gira",
+      "sourceName": "Dark Breaker Gira"
     },
     {
       "name": "Gizelle Flintsplitter",
@@ -6641,7 +6706,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Glenvora"
+      "wikiTitle": "Glenvora",
+      "sourceName": "Fist Glenvora"
     },
     {
       "name": "Glimmer Whistleborn",
@@ -6659,7 +6725,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Glingo"
+      "wikiTitle": "Glingo",
+      "sourceName": "Glingo Trapeze-Master"
     },
     {
       "name": "Glist",
@@ -6677,7 +6744,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Glomp"
+      "wikiTitle": "Glomp",
+      "sourceName": "Glomp the looter"
     },
     {
       "name": "Glone",
@@ -6686,7 +6754,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Glone"
+      "wikiTitle": "Glone",
+      "sourceName": "Untaken Glone"
     },
     {
       "name": "Gloommask",
@@ -6695,7 +6764,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Gloommask"
+      "wikiTitle": "Gloommask",
+      "sourceName": "Sharran Fidelian Gloommask"
     },
     {
       "name": "Gloomy Fentonson",
@@ -6814,7 +6884,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Golbraith Stredivas"
+      "wikiTitle": "Golbraith Stredivas",
+      "sourceName": "Golbraith"
     },
     {
       "name": "Goldwake",
@@ -6985,7 +7056,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Grassley"
+      "wikiTitle": "Grassley",
+      "sourceName": "Fist Grassley"
     },
     {
       "name": "Grat",
@@ -6994,7 +7066,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Grat"
+      "wikiTitle": "Grat",
+      "sourceName": "Grat the Trader"
     },
     {
       "name": "Gratz",
@@ -7057,7 +7130,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Grenywald"
+      "wikiTitle": "Grenywald",
+      "sourceName": "Harper Grenywald"
     },
     {
       "name": "Gresh",
@@ -7075,7 +7149,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Gretta"
+      "wikiTitle": "Gretta",
+      "sourceName": "Fist Gretta"
     },
     {
       "name": "Greymask",
@@ -7084,7 +7159,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Greymask"
+      "wikiTitle": "Greymask",
+      "sourceName": "Sharran Novice Greymask"
     },
     {
       "name": "Greymon",
@@ -7102,7 +7178,8 @@
       "npcGroups": [
         "Act Three / Wyrm's Crossing"
       ],
-      "wikiTitle": "Greyward"
+      "wikiTitle": "Greyward",
+      "sourceName": "Black Gauntlet Greyward"
     },
     {
       "name": "Gribbo",
@@ -7165,7 +7242,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Grindo Biggs"
+      "wikiTitle": "Grindo Biggs",
+      "sourceName": "Gondian Grindo Biggs"
     },
     {
       "name": "Griska",
@@ -7256,7 +7334,8 @@
       "npcGroups": [
         "Act One / Underdark"
       ],
-      "wikiTitle": "Grumm"
+      "wikiTitle": "Grumm",
+      "sourceName": "Novice Grumm"
     },
     {
       "name": "Grundlgornn",
@@ -7319,7 +7398,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Gudrun"
+      "wikiTitle": "Gudrun",
+      "sourceName": "Fist of Bane Gudrun"
     },
     {
       "name": "Guex",
@@ -7373,7 +7453,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Gur Hunter Warrior (Handaxe)"
+      "wikiTitle": "Gur Hunter Warrior (Handaxe)",
+      "sourceName": "Gur Hunter Warrior"
     },
     {
       "name": "Gur Hunter Warrior (Scimitar)",
@@ -7382,7 +7463,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Gur Hunter Warrior (Scimitar)"
+      "wikiTitle": "Gur Hunter Warrior (Scimitar)",
+      "sourceName": "Gur Hunter Warrior"
     },
     {
       "name": "Gurd",
@@ -7445,7 +7527,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Gut"
+      "wikiTitle": "Gut",
+      "sourceName": "True Soul Gut"
     },
     {
       "name": "Gydd",
@@ -7454,7 +7537,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Gydd"
+      "wikiTitle": "Gydd",
+      "sourceName": "Sharran Fidelian Gydd"
     },
     {
       "name": "Gyldro Angleiron",
@@ -7463,7 +7547,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Gyldro Angleiron"
+      "wikiTitle": "Gyldro Angleiron",
+      "sourceName": "Gyldro Angleiron the Smith"
     },
     {
       "name": "Gyordi",
@@ -7492,15 +7577,6 @@
         "Act Three / Other Locations"
       ],
       "wikiTitle": "Haarlep"
-    },
-    {
-      "name": "Habor Koltz",
-      "description": "",
-      "category": "NPC",
-      "npcGroups": [
-        "Act Three / Baldur's Gate"
-      ],
-      "wikiTitle": "Habor Koltz"
     },
     {
       "name": "Hadenwell",
@@ -7536,7 +7612,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Hahns Rives"
+      "wikiTitle": "Hahns Rives",
+      "sourceName": "Black Gauntlet Hahns Rives"
     },
     {
       "name": "Hairy Henry",
@@ -7564,15 +7641,6 @@
         "Act Three / Baldur's Gate"
       ],
       "wikiTitle": "Halantow"
-    },
-    {
-      "name": "Halfar",
-      "description": "",
-      "category": "NPC",
-      "npcGroups": [
-        "Act Three / Other Locations"
-      ],
-      "wikiTitle": "Halfar"
     },
     {
       "name": "Halsin",
@@ -7829,7 +7897,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Hegira"
+      "wikiTitle": "Hegira",
+      "sourceName": "Sister Hegira"
     },
     {
       "name": "Helag",
@@ -7856,7 +7925,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Helena Anchev"
+      "wikiTitle": "Helena Anchev",
+      "sourceName": "Orin's Mother Helena"
     },
     {
       "name": "Helenia",
@@ -7901,7 +7971,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Hendly"
+      "wikiTitle": "Hendly",
+      "sourceName": "Sharran Sentry Hendly"
     },
     {
       "name": "Henk",
@@ -8165,7 +8236,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Humboldt"
+      "wikiTitle": "Humboldt",
+      "sourceName": "Sharran Novice Humboldt"
     },
     {
       "name": "Humgoole",
@@ -8219,7 +8291,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Hyena (Shadow-Cursed Lands)"
+      "wikiTitle": "Hyena (Shadow-Cursed Lands)",
+      "sourceName": "Hyena"
     },
     {
       "name": "Hyrald",
@@ -8228,7 +8301,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Hyrald"
+      "wikiTitle": "Hyrald",
+      "sourceName": "Sharran Fidelian Hyrald"
     },
     {
       "name": "Hyrla Sname",
@@ -8275,7 +8349,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Ifran"
+      "wikiTitle": "Ifran",
+      "sourceName": "Black Gauntlet Ifran"
     },
     {
       "name": "Ignur",
@@ -8284,7 +8359,8 @@
       "npcGroups": [
         "Act Three / Wyrm's Crossing"
       ],
-      "wikiTitle": "Ignur"
+      "wikiTitle": "Ignur",
+      "sourceName": "Black Gauntlet Ignur"
     },
     {
       "name": "Ikaron",
@@ -8330,7 +8406,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Imwise"
+      "wikiTitle": "Imwise",
+      "sourceName": "Sharran Sentry Imwise"
     },
     {
       "name": "Incontinentia Figgin",
@@ -8348,7 +8425,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Indora Ralston"
+      "wikiTitle": "Indora Ralston",
+      "sourceName": "Black Gauntlet Indora Ralston"
     },
     {
       "name": "Indra",
@@ -8540,7 +8618,8 @@
       "npcGroups": [
         "Act One / Rosymorn Monastery"
       ],
-      "wikiTitle": "Ith'dul"
+      "wikiTitle": "Ith'dul",
+      "sourceName": "Warrior Ith'dul"
     },
     {
       "name": "Ito",
@@ -8668,7 +8747,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Jaheira (doppelganger)"
+      "wikiTitle": "Jaheira (doppelganger)",
+      "sourceName": "Jaheira"
     },
     {
       "name": "Janina",
@@ -8749,7 +8829,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Jawn"
+      "wikiTitle": "Jawn",
+      "sourceName": "Warrior Jawn"
     },
     {
       "name": "Jaxbock",
@@ -8797,15 +8878,6 @@
       "wikiTitle": "Jeffers Morston"
     },
     {
-      "name": "Jelliwig",
-      "description": "Jelliwig is a pixie who runs the printing press for the Baldur's Mouth Gazette.",
-      "category": "NPC",
-      "npcGroups": [
-        "Act Three / Baldur's Gate"
-      ],
-      "wikiTitle": "Jelliwig"
-    },
-    {
       "name": "Jenniver Antilles",
       "description": "Jenniver Antilles is a human. He is on the stairs towards the Abandoned Windmill in Rivington during Act Three.",
       "category": "NPC",
@@ -8839,7 +8911,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Jerbold"
+      "wikiTitle": "Jerbold",
+      "sourceName": "Fist Jerbold"
     },
     {
       "name": "Jerris",
@@ -8866,7 +8939,8 @@
       "npcGroups": [
         "Act One / Underdark"
       ],
-      "wikiTitle": "Jhaam"
+      "wikiTitle": "Jhaam",
+      "sourceName": "Executed Drow"
     },
     {
       "name": "Jhe'rezath",
@@ -8983,7 +9057,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Justiciar Crusader (archetype)"
+      "wikiTitle": "Justiciar Crusader (archetype)",
+      "sourceName": "Justiciar Crusader"
     },
     {
       "name": "Juxon",
@@ -8992,7 +9067,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Juxon"
+      "wikiTitle": "Juxon",
+      "sourceName": "Porter Juxon"
     },
     {
       "name": "Jy'ir",
@@ -9240,7 +9316,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Kepso"
+      "wikiTitle": "Kepso",
+      "sourceName": "Fist Kepso"
     },
     {
       "name": "Keren",
@@ -9258,7 +9335,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Keris"
+      "wikiTitle": "Keris",
+      "sourceName": "Adept Keris"
     },
     {
       "name": "Kerz",
@@ -9358,7 +9436,8 @@
       "npcGroups": [
         "Act Three / Wyrm's Crossing"
       ],
-      "wikiTitle": "Kira"
+      "wikiTitle": "Kira",
+      "sourceName": "Kira the Cat"
     },
     {
       "name": "Kirgrath",
@@ -9475,7 +9554,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Klen"
+      "wikiTitle": "Klen",
+      "sourceName": "Zealot Klen"
     },
     {
       "name": "Klorrvank",
@@ -9502,7 +9582,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Koll (doppelganger)"
+      "wikiTitle": "Koll (doppelganger)",
+      "sourceName": "Koll"
     },
     {
       "name": "Koll (kobold)",
@@ -9511,7 +9592,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Koll (kobold)"
+      "wikiTitle": "Koll (kobold)",
+      "sourceName": "Koll"
     },
     {
       "name": "Kolobeg",
@@ -9550,7 +9632,8 @@
         "Act One / Wilderness",
         "Other Planes"
       ],
-      "wikiTitle": "Korrilla Hearthflame"
+      "wikiTitle": "Korrilla Hearthflame",
+      "sourceName": "Korrilla"
     },
     {
       "name": "Korrinna Koreena",
@@ -9641,7 +9724,8 @@
       "npcGroups": [
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Krug"
+      "wikiTitle": "Krug",
+      "sourceName": "Dead Goblin Raider"
     },
     {
       "name": "Kryss",
@@ -9659,7 +9743,8 @@
       "npcGroups": [
         "Act One / Underdark"
       ],
-      "wikiTitle": "Kuo-Toa (creature)"
+      "wikiTitle": "Kuo-Toa (creature)",
+      "sourceName": "Kuo-Toa"
     },
     {
       "name": "Kur",
@@ -9686,7 +9771,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Kuthbert"
+      "wikiTitle": "Kuthbert",
+      "sourceName": "Fist Kuthbert"
     },
     {
       "name": "Kyberos",
@@ -9853,7 +9939,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Lamona"
+      "wikiTitle": "Lamona",
+      "sourceName": "Sharran Fidelian Lamona"
     },
     {
       "name": "Lann Tarv",
@@ -9926,7 +10013,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Lassandra"
+      "wikiTitle": "Lassandra",
+      "sourceName": "Harper Lassandra"
     },
     {
       "name": "Leafsong",
@@ -9971,7 +10059,8 @@
       "npcGroups": [
         "Act Three / Wyrm's Crossing"
       ],
-      "wikiTitle": "Leistine"
+      "wikiTitle": "Leistine",
+      "sourceName": "Harper Leistine"
     },
     {
       "name": "Lens",
@@ -9980,7 +10069,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Lens"
+      "wikiTitle": "Lens",
+      "sourceName": "Lens the Journalist"
     },
     {
       "name": "Leon",
@@ -10016,7 +10106,8 @@
       "npcGroups": [
         "Act Three / Other Locations"
       ],
-      "wikiTitle": "Lewis Morell"
+      "wikiTitle": "Lewis Morell",
+      "sourceName": "Dead Cultist"
     },
     {
       "name": "Leysin",
@@ -10025,7 +10116,8 @@
       "npcGroups": [
         "Act Three / Wyrm's Crossing"
       ],
-      "wikiTitle": "Leysin"
+      "wikiTitle": "Leysin",
+      "sourceName": "Harper Leysin"
     },
     {
       "name": "Leythim",
@@ -10081,7 +10173,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Liara Portyr"
+      "wikiTitle": "Liara Portyr",
+      "sourceName": "Blaze Liara Portyr"
     },
     {
       "name": "Librarian Eternal Debtor",
@@ -10127,7 +10220,8 @@
       "npcGroups": [
         "Act Three / Other Locations"
       ],
-      "wikiTitle": "Lilly Tilly"
+      "wikiTitle": "Lilly Tilly",
+      "sourceName": "Gondian Lilly Tilly"
     },
     {
       "name": "Limeburn Sphagwood",
@@ -10181,7 +10275,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Lionel (Graveyard)"
+      "wikiTitle": "Lionel (Graveyard)",
+      "sourceName": "Lionel"
     },
     {
       "name": "Lionel (Rivington)",
@@ -10190,7 +10285,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Lionel (Rivington)"
+      "wikiTitle": "Lionel (Rivington)",
+      "sourceName": "Lionel"
     },
     {
       "name": "Lir'i'c",
@@ -10210,24 +10306,6 @@
         "Act Three / Rivington"
       ],
       "wikiTitle": "Liron Dustclotter"
-    },
-    {
-      "name": "List of Bosses",
-      "description": "Bosses are a special type of character in Baldur's Gate 3. The informal term Boss is used by the community to describe those NPCs, but is not mentioned in Quests or in the Journal.",
-      "category": "NPC",
-      "npcGroups": [
-        "Other NPCs"
-      ],
-      "wikiTitle": "List of Bosses"
-    },
-    {
-      "name": "List of characters",
-      "description": "This is a table of all characters in Baldur's Gate 3.  You can collapse the section for each chapter with the link/button on the right side.",
-      "category": "NPC",
-      "npcGroups": [
-        "Other NPCs"
-      ],
-      "wikiTitle": "List of characters"
     },
     {
       "name": "Listelia Dryselis",
@@ -10327,7 +10405,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Lockhorn"
+      "wikiTitle": "Lockhorn",
+      "sourceName": "Sister Lockhorn"
     },
     {
       "name": "Loic",
@@ -10354,7 +10433,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Lora (goblin)"
+      "wikiTitle": "Lora (goblin)",
+      "sourceName": "Lora"
     },
     {
       "name": "Lora Bergauz",
@@ -10363,7 +10443,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Lora Bergauz"
+      "wikiTitle": "Lora Bergauz",
+      "sourceName": "Lora"
     },
     {
       "name": "Lord Amber's Bodyguard",
@@ -10444,7 +10525,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Lorgan"
+      "wikiTitle": "Lorgan",
+      "sourceName": "Father Lorgan"
     },
     {
       "name": "Lorin",
@@ -10527,7 +10609,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Lowa"
+      "wikiTitle": "Lowa",
+      "sourceName": "Gondian Lowa"
     },
     {
       "name": "Loyal Eternal Debtor",
@@ -10636,7 +10719,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Lump"
+      "wikiTitle": "Lump",
+      "sourceName": "Lump the Enlightened"
     },
     {
       "name": "Lunkbug",
@@ -10881,7 +10965,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Madstene"
+      "wikiTitle": "Madstene",
+      "sourceName": "Fist Healer Madstene"
     },
     {
       "name": "Maeve",
@@ -10944,7 +11029,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Magnolia"
+      "wikiTitle": "Magnolia",
+      "sourceName": "Fist Magnolia"
     },
     {
       "name": "Magpie Davys",
@@ -11016,7 +11102,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Malik (iron consul)"
+      "wikiTitle": "Malik (iron consul)",
+      "sourceName": "Iron Consul Malik the Cruel"
     },
     {
       "name": "Malik (zealot)",
@@ -11025,7 +11112,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Malik (zealot)"
+      "wikiTitle": "Malik (zealot)",
+      "sourceName": "Zealot Malik"
     },
     {
       "name": "Malta",
@@ -11106,7 +11194,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Manzarde"
+      "wikiTitle": "Manzarde",
+      "sourceName": "Saer Manzarde"
     },
     {
       "name": "Mar'hyah",
@@ -11134,7 +11223,8 @@
         "Prologue",
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Marcus (dead fisher)"
+      "wikiTitle": "Marcus (dead fisher)",
+      "sourceName": "Dead Fisher"
     },
     {
       "name": "Marcus Falgor",
@@ -11143,7 +11233,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Marcus Falgor"
+      "wikiTitle": "Marcus Falgor",
+      "sourceName": "Fist Marcus"
     },
     {
       "name": "Margolenn",
@@ -11180,7 +11271,8 @@
       "npcGroups": [
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Marilla"
+      "wikiTitle": "Marilla",
+      "sourceName": "Flaming Fist Mercenary"
     },
     {
       "name": "Marjoram",
@@ -11189,7 +11281,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Marjoram"
+      "wikiTitle": "Marjoram",
+      "sourceName": "Chef Marjoram"
     },
     {
       "name": "Markiza",
@@ -11234,7 +11327,8 @@
       "npcGroups": [
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Marten (Dead Toll Collector)"
+      "wikiTitle": "Marten (Dead Toll Collector)",
+      "sourceName": "Dead Toll Collector"
     },
     {
       "name": "Marten (iron consul)",
@@ -11243,7 +11337,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Marten (iron consul)"
+      "wikiTitle": "Marten (iron consul)",
+      "sourceName": "Iron Consul Marten the Hammer"
     },
     {
       "name": "Martin Yoglin",
@@ -11271,7 +11366,8 @@
         "Act Three / Baldur's Gate",
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Mask of Regret (Overgrown Tunnel)"
+      "wikiTitle": "Mask of Regret (Overgrown Tunnel)",
+      "sourceName": "Mask of Regret"
     },
     {
       "name": "Mask of Servitude (Overgrown Tunnel)",
@@ -11280,7 +11376,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Mask of Servitude (Overgrown Tunnel)"
+      "wikiTitle": "Mask of Servitude (Overgrown Tunnel)",
+      "sourceName": "Mask of Servitude"
     },
     {
       "name": "Mask of Servitude (The Blushing Mermaid)",
@@ -11289,7 +11386,8 @@
       "npcGroups": [
         "Act Three / Other Locations"
       ],
-      "wikiTitle": "Mask of Servitude (The Blushing Mermaid)"
+      "wikiTitle": "Mask of Servitude (The Blushing Mermaid)",
+      "sourceName": "Mask of Servitude"
     },
     {
       "name": "Mask of Terror (Overgrown Tunnel)",
@@ -11298,7 +11396,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Mask of Terror (Overgrown Tunnel)"
+      "wikiTitle": "Mask of Terror (Overgrown Tunnel)",
+      "sourceName": "Mask of Terror"
     },
     {
       "name": "Mask of Terror (The Blushing Mermaid)",
@@ -11307,7 +11406,8 @@
       "npcGroups": [
         "Act Three / Other Locations"
       ],
-      "wikiTitle": "Mask of Terror (The Blushing Mermaid)"
+      "wikiTitle": "Mask of Terror (The Blushing Mermaid)",
+      "sourceName": "Mask of Terror"
     },
     {
       "name": "Mask of Vengeance (Overgrown Tunnel)",
@@ -11316,7 +11416,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Mask of Vengeance (Overgrown Tunnel)"
+      "wikiTitle": "Mask of Vengeance (Overgrown Tunnel)",
+      "sourceName": "Mask of Vengeance"
     },
     {
       "name": "Mask of Vengeance (The Blushing Mermaid)",
@@ -11325,7 +11426,8 @@
       "npcGroups": [
         "Act Three / Other Locations"
       ],
-      "wikiTitle": "Mask of Vengeance (The Blushing Mermaid)"
+      "wikiTitle": "Mask of Vengeance (The Blushing Mermaid)",
+      "sourceName": "Mask of Vengeance"
     },
     {
       "name": "Matey Tallhamper",
@@ -11454,7 +11556,8 @@
       "npcGroups": [
         "Act Three / Wyrm's Crossing"
       ],
-      "wikiTitle": "Melia"
+      "wikiTitle": "Melia",
+      "sourceName": "Black Gauntlet Melia"
     },
     {
       "name": "Melkor",
@@ -11481,7 +11584,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Menalda"
+      "wikiTitle": "Menalda",
+      "sourceName": "Gondian Menalda"
     },
     {
       "name": "Mercer",
@@ -11625,7 +11729,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Mikki Kori"
+      "wikiTitle": "Mikki Kori",
+      "sourceName": "Dark Breaker Mikki Kori"
     },
     {
       "name": "Miklaur",
@@ -11671,7 +11776,8 @@
         "Prologue",
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Mind Flayer (nautiloid wreck)"
+      "wikiTitle": "Mind Flayer (nautiloid wreck)",
+      "sourceName": "Mind Flayer"
     },
     {
       "name": "Mind Flayer (prologue)",
@@ -11681,7 +11787,8 @@
         "Prologue",
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Mind Flayer (prologue)"
+      "wikiTitle": "Mind Flayer (prologue)",
+      "sourceName": "Mind Flayer"
     },
     {
       "name": "Mind Flayer (windmill)",
@@ -11690,7 +11797,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Mind Flayer (windmill)"
+      "wikiTitle": "Mind Flayer (windmill)",
+      "sourceName": "Mind Flayer"
     },
     {
       "name": "Mino",
@@ -11730,7 +11838,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Minthara/Zombie"
+      "wikiTitle": "Minthara/Zombie",
+      "sourceName": "Zombie Minthara"
     },
     {
       "name": "Mir'ic",
@@ -11872,7 +11981,8 @@
       "npcGroups": [
         "Act Three / Wyrm's Crossing"
       ],
-      "wikiTitle": "Mohlen"
+      "wikiTitle": "Mohlen",
+      "sourceName": "Black Gauntlet Mohlen"
     },
     {
       "name": "Moke",
@@ -11910,7 +12020,8 @@
       "npcGroups": [
         "Act Three / Other Locations"
       ],
-      "wikiTitle": "Molly"
+      "wikiTitle": "Molly",
+      "sourceName": "Molly the Orphan"
     },
     {
       "name": "Monifa Diallo",
@@ -11937,7 +12048,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Monteith"
+      "wikiTitle": "Monteith",
+      "sourceName": "Sharran Novice Monteith"
     },
     {
       "name": "Montgomery",
@@ -11973,7 +12085,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Moosk"
+      "wikiTitle": "Moosk",
+      "sourceName": "Iron Consul Moosk"
     },
     {
       "name": "Morann",
@@ -12072,7 +12185,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Mummy (wraith)"
+      "wikiTitle": "Mummy (wraith)",
+      "sourceName": "Mummy"
     },
     {
       "name": "Munish",
@@ -12081,7 +12195,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Munish"
+      "wikiTitle": "Munish",
+      "sourceName": "Zealot Munish"
     },
     {
       "name": "Murmath",
@@ -12325,7 +12440,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Ned'Cirannis"
+      "wikiTitle": "Ned'Cirannis",
+      "sourceName": "Dissected Drow"
     },
     {
       "name": "Neddio",
@@ -12352,7 +12468,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Neeme"
+      "wikiTitle": "Neeme",
+      "sourceName": "Apprentice Neeme"
     },
     {
       "name": "Nelburn Frust",
@@ -12406,7 +12523,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Nere/Zombie"
+      "wikiTitle": "Nere/Zombie",
+      "sourceName": "Nere"
     },
     {
       "name": "Nerela",
@@ -12433,7 +12551,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Nessa"
+      "wikiTitle": "Nessa",
+      "sourceName": "Displacer Beast"
     },
     {
       "name": "Nestor",
@@ -12651,7 +12770,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Norya Baker"
+      "wikiTitle": "Norya Baker",
+      "sourceName": "Dark Breaker Norya Baker"
     },
     {
       "name": "Norys",
@@ -12715,7 +12835,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Nudelmann"
+      "wikiTitle": "Nudelmann",
+      "sourceName": "Fist Nudelmann"
     },
     {
       "name": "Nuff",
@@ -12834,7 +12955,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Ohara Ohira"
+      "wikiTitle": "Ohara Ohira",
+      "sourceName": "Dark Breaker Ohara Ohira"
     },
     {
       "name": "Okralope",
@@ -12862,15 +12984,6 @@
         "Act One / Wilderness"
       ],
       "wikiTitle": "Olak"
-    },
-    {
-      "name": "Olam",
-      "description": "Olam is a dead aasimar Harper whose corpse is in the House of Healing Morgue. He attempted to lift the Shadow Curse more than a hundred years before the events of Act Two, until he eventually succumbed to the darkness.",
-      "category": "NPC",
-      "npcGroups": [
-        "Act Two / Shadow-Cursed Lands"
-      ],
-      "wikiTitle": "Olam"
     },
     {
       "name": "Old Flake-Eyes",
@@ -13035,7 +13148,8 @@
       "npcGroups": [
         "Act One / Underdark"
       ],
-      "wikiTitle": "Orgarth"
+      "wikiTitle": "Orgarth",
+      "sourceName": "Stone Guard Orgarth"
     },
     {
       "name": "Orik",
@@ -13082,7 +13196,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Ormo"
+      "wikiTitle": "Ormo",
+      "sourceName": "Ruffian Ormo"
     },
     {
       "name": "Ormont",
@@ -13166,7 +13281,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Oveer"
+      "wikiTitle": "Oveer",
+      "sourceName": "Porter Oveer"
     },
     {
       "name": "Owlbear Cub",
@@ -13203,7 +13319,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Padulla"
+      "wikiTitle": "Padulla",
+      "sourceName": "Untaken Padulla"
     },
     {
       "name": "Pagnola",
@@ -13221,7 +13338,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Pammella Nortale"
+      "wikiTitle": "Pammella Nortale",
+      "sourceName": "Hostel Mother Pammella Nortale"
     },
     {
       "name": "Pandirna",
@@ -13266,7 +13384,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Pard"
+      "wikiTitle": "Pard",
+      "sourceName": "Fist Pard"
     },
     {
       "name": "Patricia",
@@ -13311,7 +13430,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Peete"
+      "wikiTitle": "Peete",
+      "sourceName": "Sailor Peete"
     },
     {
       "name": "Peetri Sname",
@@ -13620,7 +13740,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Plagg"
+      "wikiTitle": "Plagg",
+      "sourceName": "Warrior Plagg"
     },
     {
       "name": "Plig",
@@ -13656,7 +13777,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Polandulus"
+      "wikiTitle": "Polandulus",
+      "sourceName": "Fist of Bane Polandulus"
     },
     {
       "name": "Pollo the Muscle",
@@ -13701,7 +13823,8 @@
       "npcGroups": [
         "Act One / Underdark"
       ],
-      "wikiTitle": "Pooldripp"
+      "wikiTitle": "Pooldripp",
+      "sourceName": "Pooldripp the Zealous"
     },
     {
       "name": "Poole",
@@ -13846,7 +13969,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Qirahe"
+      "wikiTitle": "Qirahe",
+      "sourceName": "Fist Qirahe"
     },
     {
       "name": "Qora",
@@ -13956,7 +14080,8 @@
       "npcGroups": [
         "Act One / Rosymorn Monastery"
       ],
-      "wikiTitle": "Qun'irel"
+      "wikiTitle": "Qun'irel",
+      "sourceName": "Youth Qun'irel"
     },
     {
       "name": "Ra'gur",
@@ -14028,7 +14153,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Raheni"
+      "wikiTitle": "Raheni",
+      "sourceName": "Seawind Raheni"
     },
     {
       "name": "Rahir",
@@ -14121,7 +14247,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Rat (albino)"
+      "wikiTitle": "Rat (albino)",
+      "sourceName": "Rat"
     },
     {
       "name": "Rath",
@@ -14139,7 +14266,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Raven (white)"
+      "wikiTitle": "Raven (white)",
+      "sourceName": "Raven"
     },
     {
       "name": "Raylen Jannath",
@@ -14212,7 +14340,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Redhammer"
+      "wikiTitle": "Redhammer",
+      "sourceName": "Redhammer the Deviser"
     },
     {
       "name": "Refugee (The Risen Road)",
@@ -14221,7 +14350,8 @@
       "npcGroups": [
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Refugee (The Risen Road)"
+      "wikiTitle": "Refugee (The Risen Road)",
+      "sourceName": "Refugee"
     },
     {
       "name": "Reklan",
@@ -14296,15 +14426,6 @@
       "wikiTitle": "Rhett"
     },
     {
-      "name": "Rhol",
-      "description": "Queen Rhol, the Despoiler is a tiefling dancer in Sharess' Caress in Wyrm's Crossing during Act Three.",
-      "category": "NPC",
-      "npcGroups": [
-        "Act Three / Wyrm's Crossing"
-      ],
-      "wikiTitle": "Rhol"
-    },
-    {
       "name": "Rhy",
       "description": "Rhy is one of the tiefling refugees seeking shelter at the Emerald Grove in Act One.",
       "category": "NPC",
@@ -14329,7 +14450,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Richter"
+      "wikiTitle": "Richter",
+      "sourceName": "Fist Richter"
     },
     {
       "name": "Ricks Garven",
@@ -14348,15 +14470,6 @@
         "Act Three / Baldur's Gate"
       ],
       "wikiTitle": "Rigg"
-    },
-    {
-      "name": "Rih'al",
-      "description": "M'lar Rih'al is a scout who discovered the Rosymorn Monastery is now a location for a githyanki Crèche.",
-      "category": "NPC",
-      "npcGroups": [
-        "Act One / Rosymorn Monastery"
-      ],
-      "wikiTitle": "Rih'al"
     },
     {
       "name": "Rikka",
@@ -14401,7 +14514,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Ripper"
+      "wikiTitle": "Ripper",
+      "sourceName": "Goblin Brawler"
     },
     {
       "name": "Rizzle",
@@ -14410,7 +14524,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Rizzle"
+      "wikiTitle": "Rizzle",
+      "sourceName": "Goblin Brawler"
     },
     {
       "name": "Roah Moonglow",
@@ -14549,7 +14664,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Rose"
+      "wikiTitle": "Rose",
+      "sourceName": "Sister Rose the Penitent"
     },
     {
       "name": "Rossina",
@@ -14585,7 +14701,8 @@
       "npcGroups": [
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Rowan (Mountain Pass)"
+      "wikiTitle": "Rowan (Mountain Pass)",
+      "sourceName": "Flaming Fist Rowan"
     },
     {
       "name": "Rowan (Requisitioned Barn)",
@@ -14594,7 +14711,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Rowan (Requisitioned Barn)"
+      "wikiTitle": "Rowan (Requisitioned Barn)",
+      "sourceName": "Fist Rowan"
     },
     {
       "name": "Rowan Elkfriend",
@@ -14705,15 +14823,6 @@
       "wikiTitle": "Rupertine Verily"
     },
     {
-      "name": "Rurik",
-      "description": "Rurik was a Dwarf Rogue located outside the Risen Road Toll House, in Early Access.",
-      "category": "NPC",
-      "npcGroups": [
-        "Act One / Other Locations"
-      ],
-      "wikiTitle": "Rurik"
-    },
-    {
       "name": "Ruth Linnacker",
       "description": "Lady Ruth Linnacker is a patriar of Baldur's Gate who is present at  Gortash's ordination as the Archduke of the city.",
       "category": "NPC",
@@ -14756,7 +14865,8 @@
       "npcGroups": [
         "Other NPCs"
       ],
-      "wikiTitle": "Sabre-Tooth Tiger"
+      "wikiTitle": "Sabre-Tooth Tiger",
+      "sourceName": "Sabre-Toothed Tiger"
     },
     {
       "name": "Sacrificed Cultist (high elf)",
@@ -14766,7 +14876,8 @@
         "Prologue",
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Sacrificed Cultist (high elf)"
+      "wikiTitle": "Sacrificed Cultist (high elf)",
+      "sourceName": "Sacrificed Cultist"
     },
     {
       "name": "Sacrificed Cultist (human)",
@@ -14776,7 +14887,8 @@
         "Prologue",
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Sacrificed Cultist (human)"
+      "wikiTitle": "Sacrificed Cultist (human)",
+      "sourceName": "Sacrificed Cultist"
     },
     {
       "name": "Sacrum",
@@ -14785,7 +14897,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Sacrum"
+      "wikiTitle": "Sacrum",
+      "sourceName": "Strange Beggar Sacrum"
     },
     {
       "name": "Sadar Illanov",
@@ -14875,7 +14988,8 @@
       "npcGroups": [
         "Act One / Rosymorn Monastery"
       ],
-      "wikiTitle": "Samwell Staxford"
+      "wikiTitle": "Samwell Staxford",
+      "sourceName": "Dead Zealot of the Absolute"
     },
     {
       "name": "Sanseverina",
@@ -15200,7 +15314,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Sharley"
+      "wikiTitle": "Sharley",
+      "sourceName": "Bosun Sharley"
     },
     {
       "name": "Sharlz Molar",
@@ -15254,7 +15369,8 @@
       "npcGroups": [
         "Other NPCs"
       ],
-      "wikiTitle": "Sharran Wolf (Viconia)"
+      "wikiTitle": "Sharran Wolf (Viconia)",
+      "sourceName": "Sharran Wolf"
     },
     {
       "name": "Shattered Duergar",
@@ -15281,7 +15397,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Sherrill"
+      "wikiTitle": "Sherrill",
+      "sourceName": "Dark Breaker Sherrill"
     },
     {
       "name": "Shirra Clarwen",
@@ -15362,7 +15479,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Silena"
+      "wikiTitle": "Silena",
+      "sourceName": "Fist Silena"
     },
     {
       "name": "Silfy",
@@ -15518,7 +15636,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Skywin"
+      "wikiTitle": "Skywin",
+      "sourceName": "Harper Skywin"
     },
     {
       "name": "Slack-Skinned Head",
@@ -15572,7 +15691,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Slice"
+      "wikiTitle": "Slice",
+      "sourceName": "Tracker Slice"
     },
     {
       "name": "Slick Inatra",
@@ -15744,7 +15864,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Sneem"
+      "wikiTitle": "Sneem",
+      "sourceName": "Sharp-Eye Sneem"
     },
     {
       "name": "Sneezer Phibbs",
@@ -15951,7 +16072,8 @@
       "npcGroups": [
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Sszaryn"
+      "wikiTitle": "Sszaryn",
+      "sourceName": "Dead Drow Raider"
     },
     {
       "name": "Stalker Svignee",
@@ -16008,15 +16130,6 @@
       "wikiTitle": "Steffy"
     },
     {
-      "name": "Sterlac",
-      "description": "Sterlac is a murdered party guest in the Szarr Palace in the Upper City of Baldur's Gate.",
-      "category": "NPC",
-      "npcGroups": [
-        "Act Three / Baldur's Gate"
-      ],
-      "wikiTitle": "Sterlac"
-    },
-    {
       "name": "Sticky Dondo",
       "description": "Sticky Dondo is a human child who runs the Fetcher's Brats shop out of the Guildhall.",
       "category": "NPC",
@@ -16032,7 +16145,8 @@
       "npcGroups": [
         "Act Three / Wyrm's Crossing"
       ],
-      "wikiTitle": "Stijin"
+      "wikiTitle": "Stijin",
+      "sourceName": "Black Gauntlet Stijin"
     },
     {
       "name": "Stimk",
@@ -16098,7 +16212,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Stropes"
+      "wikiTitle": "Stropes",
+      "sourceName": "Devastator Stropes"
     },
     {
       "name": "Stug Minedale",
@@ -16125,7 +16240,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Sul (goblin)"
+      "wikiTitle": "Sul (goblin)",
+      "sourceName": "Warrior Sul"
     },
     {
       "name": "Sul (pilgrim)",
@@ -16134,7 +16250,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Sul (pilgrim)"
+      "wikiTitle": "Sul (pilgrim)",
+      "sourceName": "Pilgrim Sul"
     },
     {
       "name": "Sula Ghevora",
@@ -16209,15 +16326,6 @@
       "wikiTitle": "Sylbert"
     },
     {
-      "name": "Syllabub Fran",
-      "description": "Syllabub Fran, also known as Shimmer the Siren, is a drunk performer in Baldur's Gate during Act Three.",
-      "category": "NPC",
-      "npcGroups": [
-        "Act Three / Other Locations"
-      ],
-      "wikiTitle": "Syllabub Fran"
-    },
-    {
       "name": "Syllving",
       "description": "Fist Healer Syllving is a is a dwarven healer and a member of the Flaming Fist. She is on the streets of Lower City in Act Three.",
       "category": "NPC",
@@ -16260,7 +16368,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Taeglyn"
+      "wikiTitle": "Taeglyn",
+      "sourceName": "Dead Elf"
     },
     {
       "name": "Tahan",
@@ -16369,7 +16478,8 @@
       "npcGroups": [
         "Act Three / Wyrm's Crossing"
       ],
-      "wikiTitle": "Tamia Holzt"
+      "wikiTitle": "Tamia Holzt",
+      "sourceName": "Black Gauntlet Tamia Holzt"
     },
     {
       "name": "Tara",
@@ -16407,7 +16517,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Taron"
+      "wikiTitle": "Taron",
+      "sourceName": "Dead Half-Elf"
     },
     {
       "name": "Taslim",
@@ -16497,7 +16608,8 @@
       "npcGroups": [
         "Act Three / Other Locations"
       ],
-      "wikiTitle": "Teth'ka"
+      "wikiTitle": "Teth'ka",
+      "sourceName": "Dead Githyanki Warrior"
     },
     {
       "name": "Thadwick",
@@ -16579,7 +16691,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Thauniel Rusk"
+      "wikiTitle": "Thauniel Rusk",
+      "sourceName": "Fist Rusk"
     },
     {
       "name": "The Dark Urge (Origin)",
@@ -16745,7 +16858,8 @@
       "npcGroups": [
         "Act Three / Wyrm's Crossing"
       ],
-      "wikiTitle": "Thonos"
+      "wikiTitle": "Thonos",
+      "sourceName": "Harper Thonos"
     },
     {
       "name": "Thorne",
@@ -16827,7 +16941,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Thunder (Flaming Fist)"
+      "wikiTitle": "Thunder (Flaming Fist)",
+      "sourceName": "Thunder"
     },
     {
       "name": "Thyssa Shineboot",
@@ -16881,7 +16996,8 @@
       "npcGroups": [
         "Act Three / Other Locations"
       ],
-      "wikiTitle": "Timmy"
+      "wikiTitle": "Timmy",
+      "sourceName": "Timmy the Orphan"
     },
     {
       "name": "Tina Two-Thumbs",
@@ -16917,7 +17033,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Tiny (Goblin)"
+      "wikiTitle": "Tiny (Goblin)",
+      "sourceName": "Tiny"
     },
     {
       "name": "Tizg",
@@ -16998,7 +17115,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Topaz (Blue Jay)"
+      "wikiTitle": "Topaz (Blue Jay)",
+      "sourceName": "Topaz"
     },
     {
       "name": "Torgga",
@@ -17044,7 +17162,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Tozad"
+      "wikiTitle": "Tozad",
+      "sourceName": "Tracker Tozad"
     },
     {
       "name": "Tra'an",
@@ -17125,7 +17244,8 @@
       "npcGroups": [
         "Act One / Wilderness"
       ],
-      "wikiTitle": "Trunk (goblin)"
+      "wikiTitle": "Trunk (goblin)",
+      "sourceName": "Trunk"
     },
     {
       "name": "Trynn",
@@ -17270,7 +17390,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Tylda"
+      "wikiTitle": "Tylda",
+      "sourceName": "Sharran Novice Tylda"
     },
     {
       "name": "Tylman Sands",
@@ -17319,7 +17440,8 @@
         "Act Three / Baldur's Gate",
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Ulder Ravengard"
+      "wikiTitle": "Ulder Ravengard",
+      "sourceName": "Duke Ulder Ravengard"
     },
     {
       "name": "Ulinn",
@@ -17328,7 +17450,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Ulinn"
+      "wikiTitle": "Ulinn",
+      "sourceName": "Fist Ulinn"
     },
     {
       "name": "Ulkov Sully",
@@ -17491,24 +17614,14 @@
       "wikiTitle": "Us"
     },
     {
-      "name": "User:Capranaut/bex",
-      "description": "",
-      "category": "NPC",
-      "npcGroups": [
-        "Act Three / Rivington",
-        "Act One / Wilderness",
-        "Act Two / Shadow-Cursed Lands"
-      ],
-      "wikiTitle": "User:Capranaut/bex"
-    },
-    {
       "name": "Uttermask",
       "description": "Uttermask is a Sharran Fidelian within the Cloister of Sombre Embrace located at X: -391 Y: -1663.",
       "category": "NPC",
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Uttermask"
+      "wikiTitle": "Uttermask",
+      "sourceName": "Sharran Fidelian Uttermask"
     },
     {
       "name": "Uva",
@@ -17517,7 +17630,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Uva"
+      "wikiTitle": "Uva",
+      "sourceName": "Black Gauntlet Uva"
     },
     {
       "name": "Vagga",
@@ -17555,7 +17669,8 @@
       "npcGroups": [
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Vance (Dead Toll Collector)"
+      "wikiTitle": "Vance (Dead Toll Collector)",
+      "sourceName": "Dead Toll Collector"
     },
     {
       "name": "Vanessa",
@@ -17582,7 +17697,8 @@
       "npcGroups": [
         "Act Three / Other Locations"
       ],
-      "wikiTitle": "Vanra Bergauz"
+      "wikiTitle": "Vanra Bergauz",
+      "sourceName": "Vanra"
     },
     {
       "name": "Varanna Sunblossom",
@@ -17693,7 +17809,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Vermit"
+      "wikiTitle": "Vermit",
+      "sourceName": "Goblin"
     },
     {
       "name": "Verres",
@@ -17729,7 +17846,8 @@
       "npcGroups": [
         "Act Three / Other Locations"
       ],
-      "wikiTitle": "Verryn"
+      "wikiTitle": "Verryn",
+      "sourceName": "Placer Verryn"
     },
     {
       "name": "Vez",
@@ -17756,7 +17874,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Vhynce"
+      "wikiTitle": "Vhynce",
+      "sourceName": "Tailor Vhynce"
     },
     {
       "name": "Viconia DeVir",
@@ -17792,7 +17911,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Vikki"
+      "wikiTitle": "Vikki",
+      "sourceName": "Cashguard Basher Vikki"
     },
     {
       "name": "Vilhelm",
@@ -17846,7 +17966,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Vinnia"
+      "wikiTitle": "Vinnia",
+      "sourceName": "Night Blade Vinnia"
     },
     {
       "name": "Vinshent Fenteman",
@@ -17882,7 +18003,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Virry"
+      "wikiTitle": "Virry",
+      "sourceName": "Fist Virry"
     },
     {
       "name": "Vis'kiir",
@@ -18000,7 +18122,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Vlomina"
+      "wikiTitle": "Vlomina",
+      "sourceName": "Guard Vlomina"
     },
     {
       "name": "Vol",
@@ -18095,7 +18218,8 @@
       "npcGroups": [
         "Act One / Rosymorn Monastery"
       ],
-      "wikiTitle": "Vu'un"
+      "wikiTitle": "Vu'un",
+      "sourceName": "Warrior Vu'un"
     },
     {
       "name": "Vulk",
@@ -18197,7 +18321,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Wearne"
+      "wikiTitle": "Wearne",
+      "sourceName": "Fist Wearne"
     },
     {
       "name": "Welso",
@@ -18243,7 +18368,8 @@
         "Party and camp / Camp Followers",
         "Party and camp / Attached Followers"
       ],
-      "wikiTitle": "Werewolf (creature)"
+      "wikiTitle": "Werewolf (creature)",
+      "sourceName": "Werewolf"
     },
     {
       "name": "Wexford",
@@ -18288,7 +18414,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Williams"
+      "wikiTitle": "Williams",
+      "sourceName": "Fist Williams"
     },
     {
       "name": "Willinx Jindlebee",
@@ -18451,7 +18578,8 @@
       "npcGroups": [
         "Act Two / Shadow-Cursed Lands"
       ],
-      "wikiTitle": "Wulbren Bongle/Zombie"
+      "wikiTitle": "Wulbren Bongle/Zombie",
+      "sourceName": "Zombie Wulbren"
     },
     {
       "name": "Wulf",
@@ -18460,7 +18588,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Wulf"
+      "wikiTitle": "Wulf",
+      "sourceName": "Guard Wulf"
     },
     {
       "name": "Wuloona Dor",
@@ -18497,7 +18626,8 @@
       "npcGroups": [
         "Act One / Underdark"
       ],
-      "wikiTitle": "Xargrim"
+      "wikiTitle": "Xargrim",
+      "sourceName": "Pale Corpse"
     },
     {
       "name": "Xeph",
@@ -18533,7 +18663,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Yannis"
+      "wikiTitle": "Yannis",
+      "sourceName": "Sister Yannis"
     },
     {
       "name": "Yeller Dawg",
@@ -18572,7 +18703,8 @@
         "Act Two / Shadow-Cursed Lands",
         "Act One / Other Locations"
       ],
-      "wikiTitle": "Yeva"
+      "wikiTitle": "Yeva",
+      "sourceName": "Gauntlet Yeva"
     },
     {
       "name": "Yimuir",
@@ -18581,7 +18713,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Yimuir"
+      "wikiTitle": "Yimuir",
+      "sourceName": "Waiter Yimuir"
     },
     {
       "name": "Yonas",
@@ -18635,7 +18768,8 @@
       "npcGroups": [
         "Act One / Rosymorn Monastery"
       ],
-      "wikiTitle": "Yr'rk"
+      "wikiTitle": "Yr'rk",
+      "sourceName": "Warrior Yr'rk"
     },
     {
       "name": "Yul",
@@ -18746,7 +18880,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Zana Hade"
+      "wikiTitle": "Zana Hade",
+      "sourceName": "Fist of Bane Zana Hade"
     },
     {
       "name": "Zanner Toobin",
@@ -18783,7 +18918,8 @@
       "npcGroups": [
         "Act Three / Rivington"
       ],
-      "wikiTitle": "Zara"
+      "wikiTitle": "Zara",
+      "sourceName": "Zara the Mummy"
     },
     {
       "name": "Zarys",
@@ -18801,7 +18937,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Zastreya"
+      "wikiTitle": "Zastreya",
+      "sourceName": "Untaken Zastreya"
     },
     {
       "name": "Zastri",
@@ -18819,7 +18956,8 @@
       "npcGroups": [
         "Act Three / Baldur's Gate"
       ],
-      "wikiTitle": "Zeddi'in"
+      "wikiTitle": "Zeddi'in",
+      "sourceName": "Raider Zeddi'in"
     },
     {
       "name": "Zeffy Softbluff",

@@ -1,8 +1,8 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import {
   ArrowRight,
+  ArrowUpRight,
   BookOpen,
-  BookText,
   Camera,
   Check,
   ChevronDown,
@@ -11,13 +11,9 @@ import {
   CircleCheck,
   CircleDashed,
   CircleX,
-  ClipboardPaste,
   Code2,
   Copy,
-  CirclePlus,
-  FolderPlus,
   ExternalLink,
-  Eye,
   Flag,
   FlaskConical,
   GraduationCap,
@@ -30,28 +26,25 @@ import {
   Package,
   PanelBottomClose,
   PanelBottomOpen,
-  Pencil,
   ScrollText,
   Shield,
   SlidersHorizontal,
   Sparkles,
   Swords,
-  Trash2,
   UserCog,
   UsersRound,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { toast } from 'sonner'
-import { GameDataFolderModal } from '@/components/reference/GameDataFolderModal'
+import { useLocation } from 'react-router-dom'
 import characterCreationSourceIndex from '@/data/characterCreationSources.json'
-import { GameDataSourceModal } from '@/components/reference/GameDataSourceModal'
-import { ModalShell } from '@/components/shared/ModalShell'
+import { EmptySessionState } from '@/components/shared/EmptySessionState'
 import { HighlightedTextarea } from '@/components/shared/HighlightedTextarea'
 import { SessionProgressPill } from '@/features/translate/components/TranslationStats'
 import { AppTooltip } from '@/components/shared/AppTooltip'
 import { FloatingItemPager } from '@/components/shared/FloatingItemPager'
 import { StyledWebview } from '@/components/shared/StyledWebview'
 import { TextSearchInput } from '@/components/shared/TextSearchInput'
+import { ThemedSelect } from '@/components/shared/ThemedSelect'
 import { AITranslateModal } from '@/components/translation/AITranslateModal'
 import { SimilarityExamplesModal } from '@/components/translation/SimilarityExamplesModal'
 import { TranslationHistoryDialog } from '@/components/translation/TranslationHistoryDialog'
@@ -71,10 +64,9 @@ import {
 import {
   loadGameDataOverrides,
   mergeGameDataEntries,
-  referenceEntryKey,
-  saveGameDataOverrides
+  referenceEntryKey
 } from '@/data/gameDataOverrides'
-import { useRetainedMemo } from '@/hooks/useRetainedMemo'
+import { seedRetainedMemo, useRetainedMemo } from '@/hooks/useRetainedMemo'
 import { useSessionStructure } from '@/hooks/useSessionStructure'
 import { cn } from '@/lib/utils'
 import { extractLarianTags, type TextSelection, wrapSelectionWithTag } from '@/utils/larianTags'
@@ -113,6 +105,7 @@ interface GameDataUiState {
   matchCase?: boolean
   wholeWord?: boolean
   untranslatedOnly?: boolean
+  translationFilter?: 'all' | 'untranslated' | 'translated'
   showContentUid?: boolean
   selectedByCategory?: Partial<Record<ReferenceCategory, string>>
 }
@@ -243,8 +236,7 @@ function QuestTreeList({
   selectedObjective,
   onSelectObjective,
   collapseSectionsByDefault = false,
-  searching = false,
-  onAddToSection
+  searching = false
 }: {
   stateKey: string
   entries: ReferenceCatalogEntry[]
@@ -259,7 +251,6 @@ function QuestTreeList({
   onSelectObjective: (entry: ReferenceCatalogEntry, objective: FlattenedQuestObjective) => void
   collapseSectionsByDefault?: boolean
   searching?: boolean
-  onAddToSection?: (section: string) => void
 }): React.JSX.Element {
   const listRef = useRef<HTMLDivElement>(null)
   const hasAutoExpanded = useRef(false)
@@ -345,8 +336,12 @@ function QuestTreeList({
     return (
       <div key={`${entry.name}:${depth}`}>
         <div className={cn(
-          'group relative flex min-w-0 items-center gap-1 before:content-[\'\'] before:pointer-events-none before:absolute before:inset-0 before:rounded-md before:transition-colors',
-          selected ? 'before:bg-amber-500/10' : 'hover:before:bg-[var(--poly-surface-elevated,#262626)]'
+          'group relative flex min-w-0 items-center gap-1 before:content-[\'\'] before:pointer-events-none before:absolute before:inset-0 before:rounded-lg before:transition-colors',
+          selected
+            ? 'before:bg-[var(--poly-surface-elevated,#22222b)]'
+            : open
+              ? 'before:bg-[color-mix(in_srgb,var(--poly-surface,#15151b)_85%,transparent)] hover:before:bg-[var(--poly-surface-hover,#1d1d24)]'
+              : 'hover:before:bg-[var(--poly-surface-hover,#1d1d24)]'
         )} style={{ paddingLeft: depth * 12 }}>
           {hasChildren || hasObjectives ? (
             <button
@@ -366,9 +361,9 @@ function QuestTreeList({
                   return next
                 })
               }}
-              className="flex h-7 w-6 shrink-0 items-center justify-center rounded text-neutral-500 hover:text-neutral-200"
+              className="game-data-folder-toggle relative z-[1] flex h-6.5 w-6 shrink-0 items-center justify-center rounded-md"
             >
-              {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+              {open ? <ChevronDown size={12} className="text-[var(--poly-muted,#8b8d98)]" /> : <ChevronRight size={12} className="text-[#62646f]" />}
             </button>
           ) : (
             <span className="w-6 shrink-0" aria-hidden="true" />
@@ -376,28 +371,22 @@ function QuestTreeList({
           {(() => {
             const stats = statusByEntry.get(referenceEntryKey(entry)) ?? emptyReferenceStatusCounts()
             return <>
-              <div className="group relative z-[1] flex min-w-0 flex-1 items-center gap-1 rounded-md px-1">
+              <div className="group relative z-[1] flex min-w-0 flex-1 items-center gap-1 rounded-lg px-1">
                 <button
                   type="button"
                   onClick={() => onSelect(entry)}
                   data-game-data-selected={selected ? 'true' : undefined}
                   data-game-data-entry-key={referenceEntryKey(entry)}
                   data-game-data-group-path={entry.section || 'Other quests'}
-                  className={cn('game-data-quest-title min-w-0 flex-1 truncate rounded-md border-0 px-1 py-1.5 text-left text-[11px] transition-colors', selected ? 'text-amber-300' : 'text-neutral-300 hover:text-neutral-100')}
+                  className={cn(
+                    'game-data-quest-title min-w-0 flex-1 truncate rounded-lg border-0 px-1 py-1 text-left text-[11.5px] transition-colors',
+                    selected || open
+                      ? 'font-medium text-[var(--poly-fg,#f1f1f1)]'
+                      : 'text-[var(--poly-muted,#9a9ca8)] group-hover:text-[var(--poly-fg,#f1f1f1)]'
+                  )}
                 >
                   <span className="min-w-0 flex-1 truncate">{entry.category === 'Tutorial' || entry.category === 'Inspiration' ? referenceTitleSource(entry) : entry.name}{translatedTitle && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{stripGameMarkup(translatedTitle)}</span></>}</span>
                 </button>
-                {entry.category === 'Quest' && onAddToSection && <AppTooltip label="Add entry" focusable={false}>
-                  <button
-                    type="button"
-                    aria-label={`Add entry to ${entry.section || 'Other quests'}`}
-                    onClick={() => onAddToSection(entry.section || 'Other quests')}
-                    className="game-data-folder-add relative -translate-x-1.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100"
-                  >
-                    <CirclePlus size={14} className="block shrink-0" />
-                  </button>
-                </AppTooltip>}
-                <ReferenceMissingFields entry={entry} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} className="relative -translate-x-1.5" />
                 <ReferenceStatusRings stats={stats} endIndex={1} className="relative -translate-x-1.5" />
               </div>
               <ReferenceStatusRings stats={stats} startIndex={1} className="relative -translate-x-1.5" />
@@ -424,19 +413,23 @@ function QuestTreeList({
                 objectiveRows.forEach((row) => { fieldStats[entryReviewStatus(row)] += 1; fieldStats.total += 1 })
                 const active = selectedObjective?.questName === entry.name && selectedObjective.objective.key === objective.key
                 return <div key={objective.key} data-game-data-objective-entry-key={referenceEntryKey(entry)} data-game-data-objective-key={objective.key} className={cn(
-                  'group relative flex min-w-0 items-center gap-1 before:content-[\'\'] before:pointer-events-none before:absolute before:inset-0 before:rounded-md before:transition-colors',
-                  active ? 'before:bg-amber-500/10' : 'hover:before:bg-[var(--poly-surface-elevated,#262626)]'
+                  'group relative flex min-w-0 items-center gap-1 before:content-[\'\'] before:pointer-events-none before:absolute before:inset-0 before:rounded-lg before:transition-colors',
+                  active ? 'before:bg-[var(--poly-surface-elevated,#22222b)]' : 'hover:before:bg-[var(--poly-surface-hover,#1d1d24)]'
                 )} style={{ paddingLeft: Math.min(objective.depth, 5) * 10 }}>
-                  <div className="group relative z-[1] flex min-w-0 flex-1 items-center gap-1 rounded-md px-1">
+                  <div className="group relative z-[1] flex min-w-0 flex-1 items-center gap-1 rounded-lg px-1">
                     <button
                       type="button"
                       aria-pressed={active}
                       onClick={() => onSelectObjective(entry, objective)}
-                      className={cn('game-data-objective-title min-w-0 flex-1 truncate rounded px-1 py-1 text-left text-[10px] transition-colors', active ? 'text-amber-300' : 'text-neutral-400 hover:text-neutral-200')}
+                      className={cn(
+                        'game-data-objective-title min-w-0 flex-1 truncate rounded-lg px-1 py-1 text-left text-[11px] transition-colors',
+                        active
+                          ? 'font-medium text-[var(--poly-fg,#f1f1f1)]'
+                          : 'text-[var(--poly-muted,#9a9ca8)] group-hover:text-[var(--poly-fg,#f1f1f1)]'
+                      )}
                     >
                       <span className="mr-1 text-[9px] text-neutral-600">•</span>{objective.title}{translatedObjectiveTitle && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{stripGameMarkup(translatedObjectiveTitle)}</span></>}
                     </button>
-                    <ObjectiveMissingFields entry={entry} objective={objective} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} className="relative -translate-x-1.5" />
                     <ReferenceStatusRings stats={fieldStats} endIndex={1} className="relative -translate-x-1.5" />
                   </div>
                   <ReferenceStatusRings stats={fieldStats} startIndex={1} className="relative -translate-x-1.5" />
@@ -559,11 +552,6 @@ function QuestTreeList({
               {open ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
               <span className="min-w-0 flex-1 truncate">{section.replaceAll(' / ', ' · ')}</span>
             </button>
-            {onAddToSection && <AppTooltip label="Add entry" focusable={false}>
-              <button type="button" aria-label={`Add entry to ${section}`} onClick={() => onAddToSection(section)} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
-                <CirclePlus size={13} />
-              </button>
-            </AppTooltip>}
             <span className="mr-1 min-w-4 text-right font-mono text-[9.5px] font-normal normal-case tracking-normal tabular-nums text-neutral-600">{group.length}</span>
           </div>
           {open && <div className="space-y-0.5">{group.map((entry) => renderQuest(entry))}</div>}
@@ -598,8 +586,8 @@ const compareCharacterCreationLabel = (left: string, right: string): number =>
   left.localeCompare(right, undefined, { numeric: true, sensitivity: 'base' })
 
 function CharacterCreationTreeList({
-  stateKey, entries, current, onSelect, statusByEntry, rowsBySource, sourceKeysByPrefix,
-  showTranslatedTitles, customFolders, onAddToFolder
+  stateKey, entries, current, onSelect, statusByEntry, rowsBySource,
+  showTranslatedTitles, customFolders
 }: {
   stateKey: string
   entries: ReferenceCatalogEntry[]
@@ -607,10 +595,8 @@ function CharacterCreationTreeList({
   onSelect: (entry: ReferenceCatalogEntry) => void
   statusByEntry: Map<string, ReferenceStatusCounts>
   rowsBySource: Map<string, TranslationSessionEntry[]>
-  sourceKeysByPrefix: Map<string, string[]>
   showTranslatedTitles: boolean
   customFolders: string[]
-  onAddToFolder: (path: string, action: 'folder' | 'entry') => void
 }): React.JSX.Element {
   const listRef = useRef<HTMLDivElement>(null)
   const [expanded, setExpanded] = usePersistedSet(
@@ -650,8 +636,6 @@ function CharacterCreationTreeList({
           {open ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
           <span className="min-w-0 flex-1 truncate">{label}</span>
         </button>
-        <AppTooltip label="Add subfolder" focusable={false}><button type="button" aria-label={`Add subfolder to ${path}`} onClick={() => onAddToFolder(path, 'folder')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100"><FolderPlus size={13} /></button></AppTooltip>
-        <AppTooltip label="Add entry" focusable={false}><button type="button" aria-label={`Add entry to ${path}`} onClick={() => onAddToFolder(path, 'entry')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100"><CirclePlus size={13} /></button></AppTooltip>
         <span className="ml-1 min-w-4 text-right text-[9px] font-normal normal-case tracking-normal text-neutral-600">{folderCount}</span>
       </div>
       {open && <div>
@@ -663,13 +647,12 @@ function CharacterCreationTreeList({
             ? (titleRows.find((row) => row.target.trim() && row.reviewStatus === 'verified') ?? titleRows.find((row) => row.target.trim()))?.target.trim()
             : undefined
           return <div key={referenceEntryKey(entry)} className={cn(
-            'group relative flex min-w-0 items-center gap-1 before:content-[\'\'] before:pointer-events-none before:absolute before:inset-0 before:rounded-md before:transition-colors',
-            selected ? 'before:bg-amber-500/10' : 'hover:before:bg-[var(--poly-surface-elevated,#262626)]'
+            'group relative flex min-w-0 items-center gap-1 before:content-[\'\'] before:pointer-events-none before:absolute before:inset-0 before:rounded-lg before:transition-colors',
+            selected ? 'before:bg-[var(--poly-surface-elevated,#22222b)]' : 'hover:before:bg-[var(--poly-surface-hover,#1d1d24)]'
           )} style={{ paddingLeft: 9 + depth * 12 }}>
-            <button type="button" onClick={() => onSelect(entry)} data-game-data-selected={selected ? 'true' : undefined} data-game-data-entry-key={referenceEntryKey(entry)} data-game-data-group-path={path} className={cn('game-data-character-title relative z-[1] min-w-0 flex-1 truncate rounded-md border-0 px-2 py-1.5 text-left text-[11px] transition-colors', selected ? 'text-amber-300' : 'text-neutral-300 hover:text-neutral-100')}>
+            <button type="button" onClick={() => onSelect(entry)} data-game-data-selected={selected ? 'true' : undefined} data-game-data-entry-key={referenceEntryKey(entry)} data-game-data-group-path={path} className={cn('game-data-character-title relative z-[1] min-w-0 flex-1 truncate rounded-lg border-0 px-2 py-1 text-left text-[11.5px] transition-colors', selected ? 'font-medium text-[var(--poly-fg,#f1f1f1)]' : 'text-[var(--poly-muted,#9a9ca8)] group-hover:text-[var(--poly-fg,#f1f1f1)]')}>
               {entry.name}{translatedTitle && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{stripGameMarkup(translatedTitle)}</span></>}
             </button>
-            <ReferenceMissingFields entry={entry} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} className="relative z-[1] -translate-x-1.5" />
             <ReferenceStatusRings stats={statusByEntry.get(referenceEntryKey(entry)) ?? emptyReferenceStatusCounts()} className="relative z-[1] -translate-x-1.5" />
           </div>
         })}</div>
@@ -765,10 +748,8 @@ function NpcTreeList({
   statusByEntry,
   searching,
   rowsBySource,
-  sourceKeysByPrefix,
   showTranslatedTitles,
-  customFolders,
-  onAddToFolder
+  customFolders
 }: {
   stateKey: string
   entries: ReferenceCatalogEntry[]
@@ -777,10 +758,8 @@ function NpcTreeList({
   statusByEntry: Map<string, ReferenceStatusCounts>
   searching: boolean
   rowsBySource: Map<string, TranslationSessionEntry[]>
-  sourceKeysByPrefix: Map<string, string[]>
   showTranslatedTitles: boolean
   customFolders: string[]
-  onAddToFolder: (path: string, action: 'folder' | 'entry') => void
 }): React.JSX.Element {
   const listRef = useRef<HTMLDivElement>(null)
   const hasAutoExpanded = useRef(false)
@@ -867,20 +846,20 @@ function NpcTreeList({
       data-game-data-entry-key={referenceEntryKey(entry)}
       data-game-data-group-path={groupPath.replaceAll('/', ' / ')}
       className={cn(
-        'game-data-list-entry flex min-h-8 w-full items-center rounded-md text-left text-[11px] transition-colors',
+        'game-data-list-entry flex min-h-7 w-full items-center rounded-lg py-1 text-left text-[11.5px] transition-colors',
         depth === 0 ? 'px-2' : 'px-2',
-        current?.name === entry.name ? 'bg-amber-500/10 text-amber-300' : 'text-neutral-300'
+        current?.name === entry.name
+          ? 'bg-[var(--poly-surface-elevated,#22222b)] font-medium text-[var(--poly-fg,#f1f1f1)]'
+          : 'text-[var(--poly-muted,#9a9ca8)] hover:bg-[var(--poly-surface-hover,#1d1d24)] hover:text-[var(--poly-fg,#f1f1f1)]'
       )}
       style={{ paddingLeft: `${12 + depth * 12}px`, paddingRight: 0 }}
     >
       <span className="min-w-0 flex-1 truncate">{entry.name}{translatedTitle && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{stripGameMarkup(translatedTitle)}</span></>}</span>
-      <ReferenceMissingFields entry={entry} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} className="relative -translate-x-1.5" />
       <ReferenceStatusRings stats={statusByEntry.get(referenceEntryKey(entry)) ?? emptyReferenceStatusCounts()} className="relative -translate-x-1.5" />
     </button>
   }
   const renderGroup = (label: string, node: NpcGroupNode, path: string, depth: number): React.JSX.Element => {
     const open = searching || (depth === 0 ? !collapsed.has(path) : expanded.has(path))
-    const addSubfolder = node.children.size > 0 && node.entries.length === 0
     const headerClass = depth === 0
       ? 'sticky top-0 z-10 bg-[var(--poly-bg,#0c0d0f)] px-2 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-neutral-500'
       : 'px-3 py-1.5 text-[11px] text-neutral-400'
@@ -896,21 +875,6 @@ function NpcTreeList({
           {open ? <ChevronDown size={depth === 0 ? 12 : 11} /> : <ChevronRight size={depth === 0 ? 12 : 11} />}
           <span className="flex-1">{label}</span>
         </button>
-        <AppTooltip
-          label={addSubfolder ? 'Add subfolder' : 'Add entry'}
-          focusable={false}
-        >
-          <button
-            type="button"
-            aria-label={`${addSubfolder ? 'Add subfolder to' : 'Add entry to'} ${label}`}
-            onClick={() => onAddToFolder(path, addSubfolder ? 'folder' : 'entry')}
-            className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100"
-          >
-            {addSubfolder
-              ? <FolderPlus size={14} className="block shrink-0" />
-              : <CirclePlus size={14} className="block shrink-0" />}
-          </button>
-        </AppTooltip>
         <span className="mr-1 min-w-4 text-right text-[9px] font-normal normal-case tracking-normal text-neutral-600">{countEntries(node)}</span>
         </div>
         {open && (
@@ -1003,7 +967,7 @@ interface ItemFolderNode {
 }
 
 function AlchemyTreeList({
-  stateKey, entries, current, onSelect, statusByEntry, rowsBySource, sourceKeysByPrefix,
+  stateKey, entries, current, onSelect, statusByEntry, rowsBySource,
   showTranslatedTitles, searching, categoryLabelSources
 }: {
   stateKey: string
@@ -1012,7 +976,6 @@ function AlchemyTreeList({
   onSelect: (entry: ReferenceCatalogEntry) => void
   statusByEntry: Map<string, ReferenceStatusCounts>
   rowsBySource: Map<string, TranslationSessionEntry[]>
-  sourceKeysByPrefix: Map<string, string[]>
   showTranslatedTitles: boolean
   searching: boolean
   categoryLabelSources: Record<string, string>
@@ -1125,13 +1088,12 @@ function AlchemyTreeList({
           ? (titleRows.find((row) => row.target.trim() && row.reviewStatus === 'verified') ?? titleRows.find((row) => row.target.trim()))?.target.trim()
           : undefined
         return <div key={referenceEntryKey(entry)} className={cn(
-          'group relative flex min-w-0 items-center gap-1 before:content-[\'\'] before:pointer-events-none before:absolute before:inset-0 before:rounded-md before:transition-colors',
-          selected ? 'before:bg-amber-500/10' : 'hover:before:bg-[var(--poly-surface-elevated,#262626)]'
+          'group relative flex min-w-0 items-center gap-1 before:content-[\'\'] before:pointer-events-none before:absolute before:inset-0 before:rounded-lg before:transition-colors',
+          selected ? 'before:bg-[var(--poly-surface-elevated,#22222b)]' : 'hover:before:bg-[var(--poly-surface-hover,#1d1d24)]'
         )} style={{ paddingLeft: depth * 10 }}>
-          <button type="button" onClick={() => onSelect(entry)} data-game-data-selected={selected ? 'true' : undefined} data-game-data-entry-key={referenceEntryKey(entry)} data-game-data-group-path={entry.alchemyGroup ?? parent} className={cn('game-data-alchemy-title relative z-[1] min-w-0 flex-1 truncate rounded-md border-0 px-2 py-1.5 text-left text-[11px] transition-colors', selected ? 'text-amber-300' : 'text-neutral-300 hover:text-neutral-100')}>
+          <button type="button" onClick={() => onSelect(entry)} data-game-data-selected={selected ? 'true' : undefined} data-game-data-entry-key={referenceEntryKey(entry)} data-game-data-group-path={entry.alchemyGroup ?? parent} className={cn('game-data-alchemy-title relative z-[1] min-w-0 flex-1 truncate rounded-lg border-0 px-2 py-1 text-left text-[11.5px] transition-colors', selected ? 'font-medium text-[var(--poly-fg,#f1f1f1)]' : 'text-[var(--poly-muted,#9a9ca8)] group-hover:text-[var(--poly-fg,#f1f1f1)]')}>
             <span className="inline-flex min-w-0 items-center gap-1.5">{entryIcon(entry, 'h-4 w-4')}<span className="truncate">{entry.name}</span>{translation && <><span className="shrink-0 text-neutral-500"> · </span><span className="truncate text-[var(--poly-accent)]">{stripGameMarkup(translation)}</span></>}</span>
           </button>
-          <ReferenceMissingFields entry={entry} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} className="relative z-[1] -translate-x-1.5" />
           <ReferenceStatusRings stats={statusByEntry.get(referenceEntryKey(entry)) ?? emptyReferenceStatusCounts()} className="relative z-[1] -translate-x-1.5" />
         </div>
       }
@@ -1143,10 +1105,7 @@ function AlchemyTreeList({
               ? <span className="inline-flex min-w-0 flex-1 items-center gap-1">{renderCategoryLabel(parent, '')}</span>
               : <span className="min-w-0 flex-1 truncate">{parent}</span>}
           </button>
-          {['Ingredients', 'Extracts', 'Potions', 'Elixirs', 'Grenades', 'Coatings'].includes(parent) && <>
-            <ReferenceMissingFields entry={categoryLabelEntry(parent)} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} />
-            {renderCategoryEditButton(parent)}
-          </>}
+          {['Ingredients', 'Extracts', 'Potions', 'Elixirs', 'Grenades', 'Coatings'].includes(parent) && renderCategoryEditButton(parent)}
           <span className="mr-1 min-w-4 text-right text-[9px] text-neutral-600">{parentCount}</span>
         </div>
         {parentOpen && <div className="space-y-0.5">
@@ -1159,10 +1118,7 @@ function AlchemyTreeList({
                       ? <span className="inline-flex min-w-0 flex-1 items-center gap-1">{renderCategoryLabel(displayChildLabel(child), '')}</span>
                       : <span className="min-w-0 flex-1 truncate">{child}</span>}
                   </button>
-                  {parent === 'Extracts' && <>
-                    <ReferenceMissingFields entry={categoryLabelEntry(displayChildLabel(child))} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} />
-                    {renderCategoryEditButton(displayChildLabel(child))}
-                  </>}
+                  {parent === 'Extracts' && renderCategoryEditButton(displayChildLabel(child))}
                   <span className="mr-2 text-[9px] text-neutral-600">{rows.length}</span>
                 </div>}
                 {(searching || expanded.has(`${parent}/${child}`)) && <div className="space-y-0.5 border-l border-[var(--poly-border,#24282f)] ml-6 pl-1">{rows.map((entry) => renderEntry(entry))}</div>}
@@ -1193,9 +1149,7 @@ function ItemTreeList({
   searching,
   statusByEntry,
   rowsBySource,
-  sourceKeysByPrefix,
   showTranslatedTitles,
-  onAddToFolder,
   customFolders,
   customGroupsByEntry
 }: {
@@ -1206,9 +1160,7 @@ function ItemTreeList({
   searching: boolean
   statusByEntry: Map<string, ReferenceStatusCounts>
   rowsBySource: Map<string, TranslationSessionEntry[]>
-  sourceKeysByPrefix: Map<string, string[]>
   showTranslatedTitles: boolean
-  onAddToFolder: (path: string, action: 'folder' | 'entry') => void
   customFolders: string[]
   customGroupsByEntry: Record<string, string[]>
 }): React.JSX.Element {
@@ -1403,14 +1355,15 @@ function ItemTreeList({
       data-game-data-entry-key={referenceEntryKey(entry)}
       data-game-data-group-path={groupPath}
       className={cn(
-        'game-data-list-entry game-data-item-entry ml-5 flex min-h-8 w-[calc(100%-1.25rem)] items-center rounded pl-2 pr-0 text-left text-[11px] transition-colors',
-        current?.name === entry.name ? 'bg-amber-500/10' : 'hover:bg-[var(--poly-surface-elevated,#262626)]'
+        'game-data-list-entry game-data-item-entry ml-5 flex min-h-7 w-[calc(100%-1.25rem)] items-center rounded-lg py-1 pl-2 pr-0 text-left text-[11.5px] transition-colors',
+        current?.name === entry.name
+          ? 'bg-[var(--poly-surface-elevated,#22222b)] font-medium'
+          : 'hover:bg-[var(--poly-surface-hover,#1d1d24)]'
       )}
     >
       <span className={cn('min-w-0 flex-1 truncate', rarityColor(entry.rarity))} style={entry.rarity?.toLowerCase() === 'story item' ? { color: '#fb923c' } : undefined}>
         {entry.name}{titleTranslation && <><span className="text-neutral-500"> · </span><span className="text-[var(--poly-accent)]">{titleTranslation}</span></>}
       </span>
-      <ReferenceMissingFields entry={entry} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} className="relative -translate-x-1.5" />
       <ReferenceStatusRings stats={statusByEntry.get(referenceEntryKey(entry)) ?? emptyReferenceStatusCounts()} className="relative -translate-x-1.5" />
     </button>
   }
@@ -1419,7 +1372,6 @@ function ItemTreeList({
   const renderCustomFolder = (label: string, node: ItemFolderNode, path: string, depth: number): React.JSX.Element => {
     const key = `custom:${path.replaceAll(' / ', '/')}`
     const open = searching || expandedTypes.has(key)
-    const addSubfolder = node.children.size > 0 && node.entries.length === 0
     return <div key={key}>
       <div className="game-data-folder-row group flex items-center gap-1.5 rounded px-2 py-1.5" style={{ paddingLeft: `${12 + depth * 12}px` }}>
         <button type="button" aria-expanded={open} onClick={() => toggleType(key)} className="game-data-folder-toggle flex min-w-0 flex-1 items-center gap-1.5 text-left text-[11px] text-neutral-400 hover:text-neutral-200">
@@ -1427,11 +1379,6 @@ function ItemTreeList({
           <span className="flex-1 truncate">{label}</span>
           <span className="text-[9px] text-neutral-600">{countFolderEntries(node)}</span>
         </button>
-        <AppTooltip label={addSubfolder ? 'Add subfolder' : 'Add entry'} focusable={false}>
-          <button type="button" aria-label={`${addSubfolder ? 'Add subfolder to' : 'Add entry to'} ${label}`} onClick={() => onAddToFolder(path, addSubfolder ? 'folder' : 'entry')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
-            {addSubfolder ? <FolderPlus size={13} /> : <CirclePlus size={13} />}
-          </button>
-        </AppTooltip>
       </div>
       {open && <div className="ml-2 border-l border-[var(--poly-border,#24282f)]">
         {[...node.children].sort(([a], [b]) => a.localeCompare(b)).map(([childLabel, child]) => renderCustomFolder(childLabel, child, `${path} / ${childLabel}`, depth + 1))}
@@ -1521,11 +1468,6 @@ function ItemTreeList({
                 {sectionOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
                 <span className="flex-1">{section}</span>
               </button>
-              <AppTooltip label="Add subfolder" focusable={false}>
-                <button type="button" aria-label={`Add subfolder to ${section}`} onClick={() => onAddToFolder(section, 'folder')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
-                  <FolderPlus size={13} />
-                </button>
-              </AppTooltip>
               <span className="mr-1 min-w-4 text-right text-[9px] font-normal normal-case tracking-normal text-neutral-600">{count}</span>
             </div>
             {sectionOpen && <>
@@ -1545,11 +1487,6 @@ function ItemTreeList({
                       {typeOpen ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
                       <span className="flex-1">{type}</span>
                     </button>
-                    <AppTooltip label="Add entry" focusable={false}>
-                      <button type="button" aria-label={`Add entry to ${type}`} onClick={() => onAddToFolder(`${section} / ${type}`, 'entry')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
-                        <CirclePlus size={14} className="block shrink-0" />
-                      </button>
-                    </AppTooltip>
                     <span className="mr-1 min-w-4 text-right text-[9px] font-normal normal-case tracking-normal text-neutral-600">{typeCount}</span>
                   </div>
                   {typeOpen && typeGroup.subtypes.size === 0 && typeGroup.items.map((entry) => renderItemEntry(entry, `${key}/${entry.name}`, section))}
@@ -1568,11 +1505,6 @@ function ItemTreeList({
                             {subtypeOpen ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
                             <span className="flex-1">{subtype}</span>
                           </button>
-                          <AppTooltip label="Add entry" focusable={false}>
-                            <button type="button" aria-label={`Add entry to ${subtype}`} onClick={() => onAddToFolder(`${section} / ${type} / ${subtype}`, 'entry')} className="game-data-folder-add inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border-strong,#343a33)] text-neutral-500 opacity-0 transition group-hover:opacity-100 focus:opacity-100">
-                              <CirclePlus size={14} className="block shrink-0" />
-                            </button>
-                          </AppTooltip>
                           <span className="mr-1 min-w-4 text-right text-[9px] font-normal normal-case tracking-normal text-neutral-600">{items.length}</span>
                         </div>
                         {subtypeOpen && items.map((entry) => renderItemEntry(entry, `${subtypeKey}/${entry.name}`, section))}
@@ -1714,14 +1646,18 @@ function rowsForQuestObjectiveText(
     ? rowsBySource.get(normalize(associatedSource)) ?? []
     : rowsForReferenceText(fallbackText, rowsBySource, sourceKeysByPrefix)
 }
+function isQuestGroupingHeaderTitle(title: string): boolean {
+  return /^Quest Complete(?:\s*\([^)]+\))?$/i.test(title.trim())
+}
 function questObjectiveSourcesLinked(
   entry: ReferenceCatalogEntry,
   rowsBySource: Map<string, TranslationSessionEntry[]>,
   sourceKeysByPrefix: Map<string, string[]>
 ): boolean {
-  return flattenQuestObjectives(entry.objectives ?? []).every(({ text, key }) =>
-    rowsForQuestObjectiveText(entry, key, text, rowsBySource, sourceKeysByPrefix).length > 0
-  )
+  return flattenQuestObjectives(entry.objectives ?? []).every(({ text, key, label }) => {
+    if (label === 'Objective' && isQuestGroupingHeaderTitle(text)) return true
+    return rowsForQuestObjectiveText(entry, key, text, rowsBySource, sourceKeysByPrefix).length > 0
+  })
 }
 function entrySupportsReadableContent(entry: ReferenceCatalogEntry): boolean {
   return (
@@ -1775,9 +1711,9 @@ function LocalTranslationInput({
           end: event.currentTarget.selectionEnd
         })
       }
-      containerClassName="game-data-translation-input min-h-[42px] rounded-xl border-[var(--poly-border,#1e1e25)] bg-[var(--poly-bg,#0b0b0f)] transition-colors hover:border-[var(--poly-border-strong,#2b2b34)] focus-within:border-[var(--poly-border-strong,#3d3d4a)]"
-      overlayClassName="px-3 py-2 text-[13px] leading-[1.6]"
-      className="resize-none px-3 py-2 text-[13px] leading-[1.6]"
+      containerClassName="game-data-translation-input min-h-[42px] flex-1 rounded-xl border-[var(--poly-border,#1e1e25)] bg-[var(--poly-bg,#0b0b0f)] transition-colors hover:border-[var(--poly-border-strong,#2b2b34)] focus-within:border-[var(--poly-border-strong,#3d3d4a)]"
+      overlayClassName="px-3.5 py-2.5 text-[13px] leading-[1.6]"
+      className="resize-none px-3.5 py-2.5 text-[13px] leading-[1.6]"
     />
   )
 }
@@ -1799,8 +1735,6 @@ function GameDataSearch({
   onMatchCaseChange,
   wholeWord,
   onWholeWordChange,
-  showTranslatedTitles,
-  onShowTranslatedTitlesChange,
   className
 }: {
   query: string
@@ -1810,8 +1744,6 @@ function GameDataSearch({
   onMatchCaseChange: (value: boolean) => void
   wholeWord: boolean
   onWholeWordChange: (value: boolean) => void
-  showTranslatedTitles: boolean
-  onShowTranslatedTitlesChange: (value: boolean) => void
   className?: string
 }): React.JSX.Element {
   return (
@@ -1823,13 +1755,7 @@ function GameDataSearch({
       onMatchCaseChange={onMatchCaseChange}
       matchWholeWord={wholeWord}
       onMatchWholeWordChange={onWholeWordChange}
-      leadingToggle={{
-        label: 'Translation',
-        active: showTranslatedTitles,
-        onClick: () => onShowTranslatedTitlesChange(!showTranslatedTitles),
-        icon: <Languages size={14} />
-      }}
-      className={cn('min-w-0 flex-1', className)}
+      className={cn('min-w-0', className)}
     />
   )
 }
@@ -1878,87 +1804,6 @@ function referenceTitleRows(
   if (exactRows?.length) return exactRows
   const fallbackSource = referenceTitleSource(entry)
   return fallbackSource === entry.name ? [] : rowsBySource.get(normalize(fallbackSource)) ?? []
-}
-function ReferenceMissingFields({
-  entry,
-  rowsBySource,
-  sourceKeysByPrefix,
-  className
-}: {
-  entry: ReferenceCatalogEntry
-  rowsBySource: Map<string, TranslationSessionEntry[]>
-  sourceKeysByPrefix: Map<string, string[]>
-  className?: string
-}): React.JSX.Element | null {
-  const missing: Array<{ marker: string; label: string }> = []
-  if (!referenceTitleRows(entry, rowsBySource).length) missing.push({ marker: 'T', label: 'Title EN is missing from the loaded XML' })
-  if (
-    entry.category !== 'NPC' &&
-    entry.category !== 'Character Creation' &&
-    !entry.alchemyCategoryLabel &&
-    (entry.description.trim().length > 0 || Boolean(entry.descriptionSourceName?.trim())) &&
-    !rowsForEntryDescription(entry, rowsBySource, sourceKeysByPrefix).length
-  ) {
-    missing.push({ marker: 'D', label: 'Description EN is missing from the loaded XML' })
-  }
-  if (
-    (entry.category === 'Book' || entry.itemGroups?.some((group) => group.type === 'Notes')) &&
-    !rowsForReferenceContent(entry, rowsBySource, sourceKeysByPrefix).length
-  ) {
-    const isNote = entry.itemGroups?.some((group) => group.type === 'Notes')
-    missing.push({
-      marker: 'X',
-      label: isNote ? 'Note text EN is missing from the loaded XML' : 'Book text EN is missing from the loaded XML'
-    })
-  }
-  if (entry.category === 'Quest' && flattenQuestObjectives(entry.objectives ?? []).length > 0 && !questObjectiveSourcesLinked(entry, rowsBySource, sourceKeysByPrefix)) {
-    missing.push({ marker: 'O', label: 'Quest objectives are missing from the loaded XML' })
-  }
-  if (!missing.length) return null
-  return (
-    <span className={cn("ml-1 inline-flex shrink-0 items-center gap-1", className)}>
-      {missing.map(({ marker, label }) => (
-        <AppTooltip key={marker} label={label}>
-          <span
-            role="img"
-            aria-label={label}
-            className="inline-flex h-3.5 min-w-3.5 cursor-default select-none items-center justify-center rounded border border-rose-400/30 bg-rose-500/10 px-0.5 text-[8px] font-bold leading-none text-rose-300"
-          >
-            {marker}
-          </span>
-        </AppTooltip>
-      ))}
-    </span>
-  )
-}
-function ObjectiveMissingFields({
-  entry,
-  objective,
-  rowsBySource,
-  sourceKeysByPrefix,
-  className
-}: {
-  entry: ReferenceCatalogEntry
-  objective: FlattenedQuestObjective
-  rowsBySource: Map<string, TranslationSessionEntry[]>
-  sourceKeysByPrefix: Map<string, string[]>
-  className?: string
-}): React.JSX.Element | null {
-  const missing: Array<{ marker: 'T' | 'D'; label: string }> = []
-  if (!rowsForQuestObjectiveText(entry, `${objective.key}:title`, objective.title, rowsBySource, sourceKeysByPrefix).length) {
-    missing.push({ marker: 'T', label: 'Objective title EN is missing from the loaded XML' })
-  }
-  if (!objective.journalEntries.length || objective.journalEntries.some((text, index) =>
-    !rowsForQuestObjectiveText(entry, `${objective.key}:description:${index}`, text, rowsBySource, sourceKeysByPrefix).length
-  )) {
-    missing.push({ marker: 'D', label: 'Objective description EN is missing from the loaded XML' })
-  }
-  if (!missing.length) return null
-  return <span className={cn("ml-1 inline-flex shrink-0 items-center gap-1", className)}>
-    {missing.map(({ marker, label }) => <AppTooltip key={marker} label={label}>
-      <span role="img" aria-label={label} className="inline-flex h-3.5 min-w-3.5 cursor-default select-none items-center justify-center rounded border border-rose-400/30 bg-rose-500/10 px-0.5 text-[8px] font-bold leading-none text-rose-300">{marker}</span>
-    </AppTooltip>)}
-  </span>
 }
 function ReferenceStatusRings({ stats, startIndex = 0, endIndex, className }: { stats: ReferenceStatusCounts; startIndex?: number; endIndex?: number; className?: string }): React.JSX.Element {
   return (
@@ -2034,24 +1879,26 @@ function GameDataTooltipButton({
   className: string
   children: React.ReactNode
 }): React.JSX.Element {
+  const pushRight = /\bml-auto\b/.test(className)
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={tooltip}
-      className={cn(
-        'group/game-data-tooltip relative z-20 focus:outline-none hover:z-50 focus:z-50',
-        className
-      )}
+    <AppTooltip
+      label={tooltip}
+      placement="top"
+      focusable={false}
+      className={pushRight ? 'ml-auto inline-flex shrink-0 items-center' : 'inline-flex shrink-0 items-center'}
     >
-      {children}
-      <span
-        role="tooltip"
-        className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-[100] w-max max-w-56 -translate-x-1/2 translate-y-[2px] whitespace-nowrap rounded-full border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface-elevated,#1a1a22)] px-2.5 py-1 text-[11px] font-medium leading-tight text-[var(--poly-fg,#f1f1f1)] opacity-0 shadow-[0_4px_12px_rgba(0,0,0,0.28)] transition-all duration-150 group-hover/game-data-tooltip:translate-y-0 group-hover/game-data-tooltip:opacity-100 group-focus-visible/game-data-tooltip:translate-y-0 group-focus-visible/game-data-tooltip:opacity-100"
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={tooltip}
+        className={cn(
+          'focus:outline-none',
+          className
+        )}
       >
-        {tooltip}
-      </span>
-    </button>
+        {children}
+      </button>
+    </AppTooltip>
   )
 }
 
@@ -2062,7 +1909,6 @@ function TranslationField({
   targetLang,
   update,
   copy,
-  paste,
   showContentUid,
   onGemini,
   onSimilarity,
@@ -2072,9 +1918,7 @@ function TranslationField({
   onSelectionChange,
   toggleNeedsReview,
   setReviewStatus,
-  termGlossary,
-  sourceAssociationLabel,
-  onSourceAssociation
+  termGlossary
 }: {
   label: string
   source: string
@@ -2083,7 +1927,6 @@ function TranslationField({
   targetLang: string
   update: (rowId: string, value: string) => void
   copy: () => void
-  paste: (rowId: string) => void
   onGemini: (entry: TranslationSessionEntry) => void
   onSimilarity: (entry: TranslationSessionEntry) => void
   onHistory: (entry: TranslationSessionEntry) => void
@@ -2093,8 +1936,6 @@ function TranslationField({
   toggleNeedsReview: (rowId: string) => void
   setReviewStatus: (rowId: string, status: ReviewStatus) => void
   termGlossary: TermGlossaryEntry[]
-  sourceAssociationLabel?: 'Add' | 'Edit'
-  onSourceAssociation?: () => void
 }): React.JSX.Element {
   const toolbarCustomization = useTranslateToolbarCustomization()
   const [feedbackKey, setFeedbackKey] = useState<string | null>(null)
@@ -2109,42 +1950,58 @@ function TranslationField({
   }
   const reveal = (uid: string) => {
     window.sessionStorage.setItem('polyhedron:reveal-uid', uid)
+    window.dispatchEvent(new CustomEvent('polyhedron:reveal-translation', { detail: { uid } }))
     window.location.hash = '#/translate'
   }
-  const sourceCard = (source: string, entry?: TranslationSessionEntry) => {
-    const copyKey = `src:${entry?.rowId ?? 'missing'}`
-    const uidKey = `uid:${entry?.rowId ?? 'missing'}`
+  const cleanSourceLabel = label.trim().replace(/\s+EN$/i, '')
+
+  const showOpenInTranslate = !toolbarCustomization.row.hidden.includes('reveal-in-translate')
+
+  const sourceCard = (source: string) => {
     return (
       <div className="flex min-w-0 flex-col">
-        <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7c7e8a]">
-          <span>{label} · EN</span>
-          <button
-            type="button"
-            onClick={() => {
-              if (entry?.source) void navigator.clipboard.writeText(entry.source)
-              else copy()
-              flashFeedback(copyKey)
-            }}
-            title={feedbackKey === copyKey ? 'Copied!' : 'Copy source'}
-            className={cn(
-              'translate-row-ghost-btn ml-auto inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg transition-colors',
-              feedbackKey === copyKey
-                ? 'bg-emerald-500/15 text-emerald-400'
-                : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
-            )}
-          >
-            {feedbackKey === copyKey ? (
-              <Check size={12} strokeWidth={2.4} />
-            ) : (
-              <Copy size={12} strokeWidth={1.75} />
-            )}
-          </button>
+        <div className="mb-1.5 flex h-6 items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7c7e8a]">
+          <span>{cleanSourceLabel} · EN</span>
         </div>
-        <div className="translation-source-text flex-1 whitespace-pre-wrap rounded-xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-bg,#0b0b0f)] px-3.5 py-2.5 text-[13px] leading-[1.6] text-[var(--poly-fg,#e8e9ef)]">
+        <div className="translation-source-text min-h-[42px] flex-1 whitespace-pre-wrap rounded-xl border border-transparent bg-[var(--poly-bg,#0b0b0f)] px-3.5 py-2.5 text-[13px] leading-[1.6] text-[var(--poly-fg,#e8e9ef)]">
           {renderSource(source, { termGlossary, whitespaceHighlight: true })}
         </div>
-        {showContentUid && entry?.uid && (
-          <div className="mt-2">
+      </div>
+    )
+  }
+
+  const translationCard = (entry: TranslationSessionEntry) => {
+    return (
+      <div className="flex min-w-0 flex-col">
+        <div className="mb-1.5 flex h-6 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7c7e8a]">
+          <span>Translation · {targetLang}</span>
+          {showOpenInTranslate && entry.uid && (
+            <GameDataTooltipButton
+              tooltip="Open in Translate"
+              onClick={() => reveal(entry.uid)}
+              className="translate-row-ghost-btn ml-auto inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
+            >
+              <ArrowUpRight size={13} strokeWidth={1.85} />
+            </GameDataTooltipButton>
+          )}
+        </div>
+        <LocalTranslationInput
+          value={entry.target}
+          inputRef={(element) => inputRefFor(entry.rowId, element)}
+          onSelectionChange={(selection) => onSelectionChange(entry.rowId, selection)}
+          onCommit={(value) => update(entry.rowId, value)}
+        />
+      </div>
+    )
+  }
+
+  const actionFooter = (entry: TranslationSessionEntry) => {
+    const uidKey = `uid:${entry.rowId}`
+    const copyKey = `src:${entry.rowId}`
+    return (
+      <div className="mt-2.5 grid min-h-6 grid-cols-1 items-center gap-x-3.5 gap-y-2 md:grid-cols-2">
+        <div className="flex min-w-0 items-center gap-2">
+          {showContentUid && entry.uid && (
             <button
               type="button"
               onClick={() => {
@@ -2153,7 +2010,7 @@ function TranslationField({
               }}
               title={feedbackKey === uidKey ? 'Copied!' : 'Click to copy ID'}
               className={cn(
-                'translate-uid-pill inline-flex h-[22px] max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2 font-mono text-[10px] transition-colors',
+                'translate-uid-pill inline-flex h-[22px] max-w-[260px] cursor-pointer items-center gap-1.5 rounded-full border px-2 font-mono text-[10px] transition-colors select-none',
                 feedbackKey === uidKey
                   ? 'border-emerald-400/40 bg-emerald-500/12 text-emerald-300'
                   : 'border-[var(--poly-border,#222229)] bg-[var(--poly-surface,#131318)] text-[#838592] hover:border-[var(--poly-border-strong,#353542)] hover:text-white'
@@ -2166,58 +2023,29 @@ function TranslationField({
               )}
               <span className="truncate">{feedbackKey === uidKey ? 'Copied ID' : entry.uid}</span>
             </button>
-          </div>
-        )}
-      </div>
-    )
-  }
-  const sourceAssociationControl = sourceAssociationLabel && onSourceAssociation ? (
-    <button
-      type="button"
-      onClick={onSourceAssociation}
-      className="translate-batch-pill inline-flex h-5.5 cursor-pointer items-center gap-1 rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-surface,#131318)] px-2 text-[10px] font-medium normal-case tracking-normal text-[#9a9ca8] transition-colors hover:border-[var(--poly-border-strong,#343440)] hover:bg-[var(--poly-surface-elevated,#1d1d24)] hover:text-white"
-    >
-      {sourceAssociationLabel === 'Edit' ? <Pencil size={9.5} /> : <BookText size={9.5} />}
-      {sourceAssociationLabel}
-    </button>
-  ) : null
-
-  const translationCard = (entry: TranslationSessionEntry) => {
-    const pasteKey = `paste:${entry.rowId}`
-    return (
-      <div className="flex min-w-0 flex-col">
-        <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7c7e8a]">
-          <span>Translation · {targetLang}</span>
-          {entries[0]?.rowId === entry.rowId && sourceAssociationControl}
-          <button
-            type="button"
+          )}
+          <GameDataTooltipButton
+            tooltip={feedbackKey === copyKey ? 'Copied!' : 'Copy source'}
             onClick={() => {
-              paste(entry.rowId)
-              flashFeedback(pasteKey)
+              if (entry.source) void navigator.clipboard.writeText(entry.source)
+              else copy()
+              flashFeedback(copyKey)
             }}
-            title={feedbackKey === pasteKey ? 'Pasted!' : 'Paste translation'}
-            aria-label="Paste translation"
             className={cn(
-              'translate-row-ghost-btn ml-auto inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg transition-colors',
-              feedbackKey === pasteKey
+              'translate-row-ghost-btn ml-auto inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full transition-colors',
+              feedbackKey === copyKey
                 ? 'bg-emerald-500/15 text-emerald-400'
                 : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
             )}
           >
-            {feedbackKey === pasteKey ? (
-              <Check size={12} strokeWidth={2.4} />
+            {feedbackKey === copyKey ? (
+              <Check size={13} strokeWidth={2.4} />
             ) : (
-              <ClipboardPaste size={12} strokeWidth={1.75} />
+              <Copy size={13} strokeWidth={1.75} />
             )}
-          </button>
+          </GameDataTooltipButton>
         </div>
-        <LocalTranslationInput
-          value={entry.target}
-          inputRef={(element) => inputRefFor(entry.rowId, element)}
-          onSelectionChange={(selection) => onSelectionChange(entry.rowId, selection)}
-          onCommit={(value) => update(entry.rowId, value)}
-        />
-        <div className="mt-2 flex min-h-6 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           {(() => {
             const statusButton = (value: ReviewStatus) => {
               const option = reviewStatusOptions.find(item => item.value === value)!
@@ -2237,15 +2065,15 @@ function TranslationField({
               )
             }
             const renderers: Record<RowToolbarItemId, React.ReactNode> = {
-              'reveal-in-translate': <GameDataTooltipButton tooltip="Reveal in Translate" onClick={() => reveal(entry.uid)} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><Eye size={13.5} strokeWidth={1.75} /></GameDataTooltipButton>,
+              'reveal-in-translate': null,
               'gender-default': null,
               'gender-female': null,
               'gender-neutral': null,
-              ai: <GameDataTooltipButton tooltip="Translate with Gemini" onClick={() => onGemini(entry)} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><Sparkles size={13.5} strokeWidth={1.75} /></GameDataTooltipButton>,
-              similarity: <GameDataTooltipButton tooltip="Show similarity examples" onClick={() => onSimilarity(entry)} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><BookOpen size={13.5} strokeWidth={1.75} /></GameDataTooltipButton>,
-              history: <GameDataTooltipButton tooltip="History of changes" onClick={() => onHistory(entry)} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><History size={13} strokeWidth={1.75} /></GameDataTooltipButton>,
-              'apply-tag': extractLarianTags(entry.source).length > 0 ? <GameDataTooltipButton tooltip="Apply next source tag" onClick={() => onTag(entry)} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><Code2 size={13.5} strokeWidth={1.75} /></GameDataTooltipButton> : null,
-              'review-note': <GameDataTooltipButton tooltip="Flag for review" onClick={() => toggleNeedsReview(entry.rowId)} className={cn('translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg transition-colors', entry.needsReview ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/22' : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-rose-300')}><Flag size={13} strokeWidth={1.75} /></GameDataTooltipButton>,
+              ai: <GameDataTooltipButton tooltip="Translate with Gemini" onClick={() => onGemini(entry)} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><Sparkles size={13.5} strokeWidth={1.75} /></GameDataTooltipButton>,
+              similarity: <GameDataTooltipButton tooltip="Show similarity examples" onClick={() => onSimilarity(entry)} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><BookOpen size={13.5} strokeWidth={1.75} /></GameDataTooltipButton>,
+              history: <GameDataTooltipButton tooltip="History of changes" onClick={() => onHistory(entry)} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><History size={13} strokeWidth={1.75} /></GameDataTooltipButton>,
+              'apply-tag': extractLarianTags(entry.source).length > 0 ? <GameDataTooltipButton tooltip="Apply next source tag" onClick={() => onTag(entry)} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><Code2 size={13.5} strokeWidth={1.75} /></GameDataTooltipButton> : null,
+              'review-note': <GameDataTooltipButton tooltip="Flag for review" onClick={() => toggleNeedsReview(entry.rowId)} className={cn('translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full transition-colors', entry.needsReview ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/22' : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-rose-300')}><Flag size={13} strokeWidth={1.75} /></GameDataTooltipButton>,
               notes: <NotesButton scope="game-data" entryKey={entry.uid || entry.rowId} entryLabel={entry.source} />,
               'status-untranslated': statusButton('untranslated'),
               'status-not-verified': statusButton('not-verified'),
@@ -2303,29 +2131,54 @@ function TranslationField({
   }
 
   return (
-    <div className="mt-3 space-y-2.5">
+    <div className="mt-3 space-y-3">
       {entries.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface-deep,#0b0b0e)] p-3.5">
+        <div className="rounded-2xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface,#101014)] p-4">
           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
             {sourceCard(sourceText)}
             <div className="flex min-w-0 flex-col">
-              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7c7e8a]">
+              <div className="mb-1.5 flex h-6 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7c7e8a]">
                 <span>Translation · {targetLang}</span>
-                {sourceAssociationControl}
               </div>
               <div className="flex min-h-[42px] flex-1 items-center rounded-xl border border-dashed border-[var(--poly-border,#22222a)] bg-[var(--poly-bg,#0b0b0f)] px-3.5 text-[12px] italic text-[#6d6f7b]">
                 This text is not present in the loaded XML.
               </div>
             </div>
           </div>
+          {sourceText && (
+            <div className="mt-2.5 grid min-h-6 grid-cols-1 items-center gap-x-3.5 md:grid-cols-2">
+              <div className="flex min-w-0 items-center">
+                <GameDataTooltipButton
+                  tooltip={feedbackKey === 'src:missing' ? 'Copied!' : 'Copy source'}
+                  onClick={() => {
+                    copy()
+                    flashFeedback('src:missing')
+                  }}
+                  className={cn(
+                    'translate-row-ghost-btn ml-auto inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full transition-colors',
+                    feedbackKey === 'src:missing'
+                      ? 'bg-emerald-500/15 text-emerald-400'
+                      : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
+                  )}
+                >
+                  {feedbackKey === 'src:missing' ? (
+                    <Check size={13} strokeWidth={2.4} />
+                  ) : (
+                    <Copy size={13} strokeWidth={1.75} />
+                  )}
+                </GameDataTooltipButton>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         entries.map((entry) => (
-          <div key={entry.rowId} className="rounded-2xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface-deep,#0b0b0e)] p-3.5">
+          <div key={entry.rowId} className="rounded-2xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface,#101014)] p-4">
             <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-              {sourceCard(entry.source, entry)}
+              {sourceCard(entry.source)}
               {translationCard(entry)}
             </div>
+            {actionFooter(entry)}
           </div>
         ))
       )}
@@ -2345,12 +2198,10 @@ function GameDataList({
   sourceKeysByPrefix,
   showTranslatedTitles,
   customFolders,
-  onAddToFolder,
   customCharacterCreationFolders,
   customItemFolders,
   customItemGroupsByEntry,
   alchemyCategorySources,
-  onAddToSection,
   searching = false
 }: {
   stateKey: string
@@ -2365,12 +2216,10 @@ function GameDataList({
   sourceKeysByPrefix: Map<string, string[]>
   showTranslatedTitles: boolean
   customFolders: string[]
-  onAddToFolder: (path: string, action: 'folder' | 'entry') => void
   customCharacterCreationFolders: string[]
   customItemFolders: string[]
   customItemGroupsByEntry: Record<string, string[]>
   alchemyCategorySources: Record<string, string>
-  onAddToSection: (section: string) => void
   searching?: boolean
 }): React.JSX.Element {
   const parentRef = useRef<HTMLDivElement>(null)
@@ -2451,9 +2300,7 @@ function GameDataList({
       searching={searching}
       statusByEntry={statusByEntry}
       rowsBySource={rowsBySource}
-      sourceKeysByPrefix={sourceKeysByPrefix}
       showTranslatedTitles={showTranslatedTitles}
-      onAddToFolder={onAddToFolder}
       customFolders={customItemFolders}
       customGroupsByEntry={customItemGroupsByEntry}
     />
@@ -2466,17 +2313,16 @@ function GameDataList({
       onSelect={onSelect}
       statusByEntry={statusByEntry}
       rowsBySource={rowsBySource}
-      sourceKeysByPrefix={sourceKeysByPrefix}
       showTranslatedTitles={showTranslatedTitles}
       categoryLabelSources={alchemyCategorySources}
       searching={searching}
     />
   }
   if (category === 'NPC') {
-    return <NpcTreeList stateKey={stateKey} entries={entries} current={current} onSelect={onSelect} statusByEntry={statusByEntry} searching={searching} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} showTranslatedTitles={showTranslatedTitles} customFolders={customFolders} onAddToFolder={onAddToFolder} />
+    return <NpcTreeList stateKey={stateKey} entries={entries} current={current} onSelect={onSelect} statusByEntry={statusByEntry} searching={searching} rowsBySource={rowsBySource} showTranslatedTitles={showTranslatedTitles} customFolders={customFolders} />
   }
   if (category === 'Character Creation') {
-    return <CharacterCreationTreeList stateKey={stateKey} entries={entries} current={current} onSelect={onSelect} statusByEntry={statusByEntry} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} showTranslatedTitles={showTranslatedTitles} customFolders={customCharacterCreationFolders} onAddToFolder={onAddToFolder} />
+    return <CharacterCreationTreeList stateKey={stateKey} entries={entries} current={current} onSelect={onSelect} statusByEntry={statusByEntry} rowsBySource={rowsBySource} showTranslatedTitles={showTranslatedTitles} customFolders={customCharacterCreationFolders} />
   }
   if (category === 'Quest' || category === 'Book' || category === 'Location' || category === 'Tutorial' || category === 'Inspiration' || category === 'Mechanics' || category === 'Interface' || category === 'Photo Mode') {
     return (
@@ -2494,7 +2340,6 @@ function GameDataList({
         showTranslatedTitles={showTranslatedTitles}
         collapseSectionsByDefault={category === 'Book' || category === 'Mechanics' || category === 'Interface' || category === 'Photo Mode' || category === 'Tutorial'}
         searching={searching}
-        onAddToSection={category === 'Quest' || category === 'Book' || category === 'Location' ? onAddToSection : undefined}
       />
     )
   }
@@ -2523,10 +2368,10 @@ function GameDataList({
                 data-game-data-selected={current?.name === entry.name ? 'true' : undefined}
                 data-game-data-entry-key={referenceEntryKey(entry)}
                 className={cn(
-                  'game-data-list-row translation-special-filter-option flex h-[52px] w-full cursor-pointer items-start gap-2 rounded-md px-2.5 py-2 text-left transition-colors focus:outline-none focus-visible:outline-none',
+                  'game-data-list-row translation-special-filter-option flex h-[52px] w-full cursor-pointer items-start gap-2 rounded-lg px-2.5 py-2 text-left transition-colors focus:outline-none focus-visible:outline-none',
                   current === entry
-                    ? 'is-selected text-[var(--poly-accent)]'
-                    : 'text-neutral-300'
+                    ? 'is-selected font-medium text-[var(--poly-fg,#f1f1f1)]'
+                    : 'text-[var(--poly-muted,#9a9ca8)]'
                 )}
               >
                 <ItemIcon size={14} className="mt-0.5 shrink-0" />
@@ -2549,7 +2394,6 @@ function GameDataList({
                     {entry.category}
                   </span>
                 </span>
-                <ReferenceMissingFields entry={entry} rowsBySource={rowsBySource} sourceKeysByPrefix={sourceKeysByPrefix} />
               </button>
             </div>
           )
@@ -2558,9 +2402,68 @@ function GameDataList({
     </div>
   )
 }
+function buildGameDataSourceMembership(
+  sourceEntries: TranslationSessionEntry[]
+): Map<string, string[]> {
+  const map = new Map<string, string[]>()
+  for (const row of sourceEntries) {
+    const key = normalize(row.source)
+    const rows = map.get(key)
+    if (rows) rows.push(row.rowId)
+    else map.set(key, [row.rowId])
+  }
+  return map
+}
+
+function buildGameDataSourcePrefixes(
+  sourceMembership: Map<string, string[]>
+): Map<string, string[]> {
+  const prefixes = new Map<string, string[]>()
+  for (const source of sourceMembership.keys()) {
+    const prefix = source.slice(0, SOURCE_PREFIX_LENGTH)
+    const matches = prefixes.get(prefix)
+    if (matches) matches.push(source)
+    else prefixes.set(prefix, [source])
+  }
+  return prefixes
+}
+
+function buildGameDataRowsBySource(
+  sourceMembership: Map<string, string[]>,
+  entries: TranslationSessionEntry[]
+): Map<string, TranslationSessionEntry[]> {
+  const current = new Map(entries.map((entry) => [entry.rowId, entry]))
+  return new Map(
+    [...sourceMembership].map(([source, ids]) => [source, ids.map((id) => current.get(id)!)])
+  )
+}
+
+export function prewarmGameDataIndexes(
+  sourceEntries: TranslationSessionEntry[],
+  entries: TranslationSessionEntry[]
+): void {
+  const sourceMembership = seedRetainedMemo(
+    'game-data:membership',
+    [sourceEntries, SOURCE_NORMALIZATION_VERSION],
+    () => buildGameDataSourceMembership(sourceEntries)
+  )
+  seedRetainedMemo(
+    'game-data:source-prefixes',
+    [sourceMembership, SOURCE_NORMALIZATION_VERSION],
+    () => buildGameDataSourcePrefixes(sourceMembership)
+  )
+  seedRetainedMemo(
+    'game-data:rows',
+    [sourceMembership, entries, SOURCE_NORMALIZATION_VERSION],
+    () => buildGameDataRowsBySource(sourceMembership, entries)
+  )
+}
+
 export function ReferencePage(): React.JSX.Element {
   const session = useTranslationSession()
-  const [userOverrides, setUserOverrides] = useState(loadGameDataOverrides)
+  const location = useLocation()
+  const lastHandledGameDataNavRef = useRef<unknown>(null)
+  const userOverrides = useMemo(loadGameDataOverrides, [])
   const sourceEntries = useSessionStructure(session.entries)
   const sourceNameByUid = useMemo(
     () => new Map(sourceEntries.map((entry) => [normalize(entry.uid), entry.source] as const)),
@@ -2570,21 +2473,6 @@ export function ReferencePage(): React.JSX.Element {
     () => new Map(sourceEntries.map((entry) => [normalize(entry.uid), entry] as const)),
     [sourceEntries]
   )
-  const [folderModal, setFolderModal] = useState<{ path: string; category: 'NPC' | 'Item' | 'Character Creation' } | null>(null)
-  const [sourceModal, setSourceModal] = useState<{ mode: 'add' | 'edit'; path: string; entry?: ReferenceCatalogEntry; category: 'NPC' | 'Quest' | 'Location' | 'Book' | 'Item' | 'Alchemy' | 'Character Creation'; field: 'title' | 'description' | 'content' | 'questObjective'; contentIndex?: number; objectiveFieldKey?: string; objectiveSource?: string } | null>(null)
-  const [pendingEntryDelete, setPendingEntryDelete] = useState<{ entry: ReferenceCatalogEntry; path: string } | null>(null)
-  const [entryContextMenu, setEntryContextMenu] = useState<{
-    x: number
-    y: number
-    entry: ReferenceCatalogEntry
-    path: string
-  } | null>(null)
-  const [objectiveContextMenu, setObjectiveContextMenu] = useState<{
-    x: number
-    y: number
-    entry: ReferenceCatalogEntry
-    objective: FlattenedQuestObjective
-  } | null>(null)
   const catalogEntries = useMemo(() => {
     const existing = getReferenceCatalog()
     const knownNames = new Set(existing.filter((entry) => entry.category === 'Character Creation').map((entry) => normalize(entry.name)))
@@ -2614,7 +2502,14 @@ export function ReferencePage(): React.JSX.Element {
   const [query, setQuery] = useState(() => readGameDataUiState().query ?? '')
   const [matchCase, setMatchCase] = useState(() => readGameDataUiState().matchCase ?? false)
   const [wholeWord, setWholeWord] = useState(() => readGameDataUiState().wholeWord ?? false)
-  const [untranslatedOnly, setUntranslatedOnly] = useState(() => readGameDataUiState().untranslatedOnly ?? false)
+  const [translationFilter, setTranslationFilter] = useState<'all' | 'untranslated' | 'translated'>(() => {
+    const saved = readGameDataUiState()
+    if (saved.translationFilter === 'untranslated' || saved.translationFilter === 'translated') {
+      return saved.translationFilter
+    }
+    return saved.untranslatedOnly ? 'untranslated' : 'all'
+  })
+  const [reviewFilter, setReviewFilter] = useState<'all' | ReviewStatus>('all')
   const [showWikiPane, setShowWikiPane] = useState<boolean | null>(() => {
     try {
       const saved = window.localStorage.getItem(WIKI_PANE_PREFERENCE)
@@ -2680,14 +2575,15 @@ export function ReferencePage(): React.JSX.Element {
         query,
         matchCase,
         wholeWord,
-        untranslatedOnly,
+        untranslatedOnly: translationFilter === 'untranslated',
+        translationFilter,
         selectedByCategory,
         showContentUid
       } satisfies GameDataUiState))
     } catch {
       // Keep Game Data state for this visit if session storage is unavailable.
     }
-  }, [category, matchCase, query, selectedByCategory, showContentUid, untranslatedOnly, wholeWord])
+  }, [category, matchCase, query, selectedByCategory, showContentUid, translationFilter, wholeWord])
   useEffect(() => {
     try {
       if (showWikiPane === null) window.localStorage.removeItem(WIKI_PANE_PREFERENCE)
@@ -2720,9 +2616,6 @@ export function ReferencePage(): React.JSX.Element {
       window.removeEventListener('storage', handleSync)
     }
   }, [termGlossaryKey])
-  useEffect(() => {
-    saveGameDataOverrides(userOverrides)
-  }, [userOverrides])
   const categoryCounts = useMemo(() => {
     const counts = new Map<ReferenceCategory, number>()
     for (const entry of catalogEntries) {
@@ -2734,11 +2627,45 @@ export function ReferencePage(): React.JSX.Element {
       ) continue
       if ((entry.itemGroups?.length ?? 0) > 0) {
         counts.set('Item', (counts.get('Item') ?? 0) + 1)
+        if (entry.category !== 'Item') {
+          counts.set(entry.category, (counts.get(entry.category) ?? 0) + 1)
+        }
+      } else {
+        counts.set(entry.category, (counts.get(entry.category) ?? 0) + 1)
       }
-      counts.set(entry.category, (counts.get(entry.category) ?? 0) + 1)
     }
     return counts
   }, [catalogEntries])
+  useEffect(() => {
+    const navState = (
+      location.state as {
+        openGameData?: { category: ReferenceCategory; entryName: string; uid?: string }
+      } | null
+    )?.openGameData
+    if (!navState || lastHandledGameDataNavRef.current === navState) return
+    lastHandledGameDataNavRef.current = navState
+    setCategory(navState.category)
+    setQuery('')
+    setTranslationFilter('all')
+    setReviewFilter('all')
+    setSelectedQuestObjective(null)
+    const match =
+      catalogEntries.find(
+        (entry) =>
+          (navState.category === 'Item'
+            ? (entry.itemGroups?.length ?? 0) > 0
+            : entry.category === navState.category) &&
+          (entry.name === navState.entryName ||
+            (navState.uid &&
+              (entry.sourceUid?.toLowerCase() === navState.uid.toLowerCase() ||
+                entry.id?.toLowerCase() === navState.uid.toLowerCase())))
+      ) ?? null
+    if (match) {
+      setSelected(match)
+      setSelectedByCategory((previous) => ({ ...previous, [navState.category]: match.name }))
+    }
+  }, [catalogEntries, location.state])
+
   const allEntries = useMemo(
     () =>
       catalogEntries
@@ -2765,30 +2692,21 @@ export function ReferencePage(): React.JSX.Element {
     }
     return new Map([...map].map(([source, uids]) => [source, ` ${uids.join(' ')}`]))
   }, [sourceEntries, showContentUid])
-  const sourceMembership = useRetainedMemo('game-data:membership', () => {
-    const map = new Map<string, string[]>()
-    for (const row of sourceEntries) {
-      const key = normalize(row.source)
-      const rows = map.get(key)
-      if (rows) rows.push(row.rowId)
-      else map.set(key, [row.rowId])
-    }
-    return map
-  }, [sourceEntries, SOURCE_NORMALIZATION_VERSION])
-  const sourceKeysByPrefix = useRetainedMemo('game-data:source-prefixes', () => {
-    const prefixes = new Map<string, string[]>()
-    for (const source of sourceMembership.keys()) {
-      const prefix = source.slice(0, SOURCE_PREFIX_LENGTH)
-      const matches = prefixes.get(prefix)
-      if (matches) matches.push(source)
-      else prefixes.set(prefix, [source])
-    }
-    return prefixes
-  }, [sourceMembership, SOURCE_NORMALIZATION_VERSION])
-  const rowsBySource = useRetainedMemo('game-data:rows', () => {
-    const current = new Map(session.entries.map(entry => [entry.rowId, entry]))
-    return new Map([...sourceMembership].map(([source, ids]) => [source, ids.map(id => current.get(id)!)]))
-  }, [sourceMembership, session.entries, SOURCE_NORMALIZATION_VERSION])
+  const sourceMembership = useRetainedMemo(
+    'game-data:membership',
+    () => buildGameDataSourceMembership(sourceEntries),
+    [sourceEntries, SOURCE_NORMALIZATION_VERSION]
+  )
+  const sourceKeysByPrefix = useRetainedMemo(
+    'game-data:source-prefixes',
+    () => buildGameDataSourcePrefixes(sourceMembership),
+    [sourceMembership, SOURCE_NORMALIZATION_VERSION]
+  )
+  const rowsBySource = useRetainedMemo(
+    'game-data:rows',
+    () => buildGameDataRowsBySource(sourceMembership, session.entries),
+    [sourceMembership, session.entries, SOURCE_NORMALIZATION_VERSION]
+  )
   const searchableEntries = useMemo(
     () =>
       allEntries.map((entry) => ({
@@ -2797,8 +2715,9 @@ export function ReferencePage(): React.JSX.Element {
       })),
     [allEntries, showContentUid, uidBySource]
   )
-  const entryHasUntranslated = useMemo(() => {
-    const map = new Map<string, boolean>()
+  const { entryHasUntranslated, entryReviewStatuses } = useMemo(() => {
+    const untranslatedMap = new Map<string, boolean>()
+    const statusMap = new Map<string, Set<ReviewStatus>>()
     for (const entry of allEntries) {
       const hasDesc = entry.category !== 'Character Creation'
         ? entry.description.trim().length > 0 || Boolean(entry.descriptionSourceName?.trim())
@@ -2810,23 +2729,38 @@ export function ReferencePage(): React.JSX.Element {
         ...rowsForReferenceContent(entry, rowsBySource, sourceKeysByPrefix),
         ...rowsForQuestObjectives(entry, rowsBySource, sourceKeysByPrefix)
       ]
-      map.set(referenceEntryKey(entry), rows.some((row) => !row.target.trim()))
+      const key = referenceEntryKey(entry)
+      untranslatedMap.set(key, rows.some((row) => !row.target.trim()))
+      const statuses = new Set<ReviewStatus>()
+      for (const row of rows) statuses.add(entryReviewStatus(row))
+      statusMap.set(key, statuses)
     }
-    return map
+    return { entryHasUntranslated: untranslatedMap, entryReviewStatuses: statusMap }
   }, [allEntries, rowsBySource, sourceKeysByPrefix])
   const untranslatedCategoryCount = useMemo(
     () => allEntries.reduce((count, entry) => count + (entryHasUntranslated.get(referenceEntryKey(entry)) ? 1 : 0), 0),
     [allEntries, entryHasUntranslated]
   )
+  const translatedCategoryCount = Math.max(0, allEntries.length - untranslatedCategoryCount)
   const filtered = useMemo(() => {
-    const matched = query.trim()
+    let matched = query.trim()
       ? searchableEntries
           .filter((item) => gameDataSearchMatches(item.searchText, query, matchCase, wholeWord))
           .map((item) => item.entry)
       : allEntries
-    if (!untranslatedOnly) return matched
-    return matched.filter((entry) => entryHasUntranslated.get(referenceEntryKey(entry)))
-  }, [allEntries, entryHasUntranslated, matchCase, query, searchableEntries, untranslatedOnly, wholeWord])
+    if (translationFilter !== 'all') {
+      matched = matched.filter((entry) => {
+        const hasUntranslated = Boolean(entryHasUntranslated.get(referenceEntryKey(entry)))
+        return translationFilter === 'untranslated' ? hasUntranslated : !hasUntranslated
+      })
+    }
+    if (reviewFilter !== 'all') {
+      matched = matched.filter((entry) =>
+        Boolean(entryReviewStatuses.get(referenceEntryKey(entry))?.has(reviewFilter))
+      )
+    }
+    return matched
+  }, [allEntries, entryHasUntranslated, entryReviewStatuses, matchCase, query, reviewFilter, searchableEntries, translationFilter, wholeWord])
   const current =
     selected && (!category || selected.category === category || (category === 'Item' && selected.itemGroups?.length))
       ? selected
@@ -2844,10 +2778,6 @@ export function ReferencePage(): React.JSX.Element {
   const descriptionIsItem = current
     ? category === 'Item' || (current.itemGroups?.length ?? 0) > 0
     : false
-  const isGameDataItem = current
-    ? category === 'Item' || current.category === 'Item'
-    : false
-  const isAlchemyEntry = current?.category === 'Alchemy' && !current.alchemyCategoryLabel
   const linkedEffects = current
     ? (current.effect ?? []).map((text) => ({
         text,
@@ -2866,288 +2796,10 @@ export function ReferencePage(): React.JSX.Element {
   const activeQuestObjective = current?.category === 'Quest' && selectedQuestObjective?.questName === current.name
     ? selectedQuestObjective.objective
     : null
-  const contextSupportsContent = entryContextMenu ? entrySupportsReadableContent(entryContextMenu.entry) : false
-  const contextBookTextSources = entryContextMenu && contextSupportsContent
-    ? linkedBookContentSourceTexts(entryContextMenu.entry, rowsBySource, sourceKeysByPrefix)
-    : []
-  const contextBookTextIndex = entryContextMenu && contextSupportsContent
-    ? (contextBookTextSources.length > 0 ? 0 : -1)
-    : -1
-  const contextHasBookText = contextBookTextIndex >= 0
-  const contextHasTitle = entryContextMenu
-    ? referenceTitleRows(entryContextMenu.entry, rowsBySource).length > 0
-    : false
-  const contextHasDescription = entryContextMenu
-    ? rowsForEntryDescription(entryContextMenu.entry, rowsBySource, sourceKeysByPrefix).length > 0
-    : false
-  const sourceModalInitialUid = sourceModal?.entry
-    ? sourceModal.field === 'questObjective'
-      ? sourceModal.objectiveFieldKey
-        ? rowsForQuestObjectiveText(sourceModal.entry, sourceModal.objectiveFieldKey, sourceModal.objectiveSource ?? '', rowsBySource, sourceKeysByPrefix)[0]?.uid
-        : undefined
-      : sourceModal.field === 'content'
-      ? (() => {
-          if (sourceModal.contentIndex === undefined) return undefined
-          const contentSources = linkedBookContentSourceTexts(sourceModal.entry!, rowsBySource, sourceKeysByPrefix)
-          const text = contentSources[sourceModal.contentIndex]
-          if (!text) return undefined
-          return (sourceModal.entry?.contentSourceNames?.length
-            ? rowsBySource.get(normalize(text)) ?? []
-            : rowsForReferenceText(text, rowsBySource, sourceKeysByPrefix))[0]?.uid
-        })()
-      : (
-        (sourceModal.field === 'description'
-          ? session.entries.find((row) => normalize(row.source) === normalize(sourceModal.entry?.descriptionSourceName ?? sourceModal.entry?.description ?? ''))
-          : session.entries.find((row) => row.uid === sourceModal.entry?.sourceUid)) ??
-        (sourceModal.field === 'description'
-          ? rowsForEntryDescription(sourceModal.entry, rowsBySource, sourceKeysByPrefix)[0]
-          : referenceTitleRows(sourceModal.entry, rowsBySource)[0])
-      )?.uid
-    : undefined
   const Icon = iconFor(current?.category ?? category ?? 'Weapon')
   const wikiUrl = current
     ? (current.wikiUrl ?? `https://bg3.wiki${wikiPath(current.category, current.wikiTitle ?? current.name)}`)
     : `https://bg3.wiki${wikiPath(category ?? 'Weapon')}`
-  const openFolderAction = (path: string, action: 'folder' | 'entry') => {
-    const normalizedPath = path.split('/').map((part) => part.trim()).filter(Boolean).join(' / ')
-    const folderCategory = category === 'Item' ? 'Item' : category === 'Character Creation' ? 'Character Creation' : 'NPC'
-    if (action === 'folder') setFolderModal({ path: normalizedPath, category: folderCategory })
-    else setSourceModal({ mode: 'add', path: normalizedPath, category: folderCategory, field: 'title' })
-  }
-  const openAddSectionEntry = (section: string) => setSourceModal({
-    mode: 'add',
-    path: section,
-    category: category === 'Location' || category === 'Book' || category === 'Item' || category === 'Character Creation' ? category : 'Quest',
-    field: 'title'
-  })
-  const saveFolder = (name: string) => {
-    if (!folderModal) return
-    const path = `${folderModal.path} / ${name}`
-    const existingFolders = folderModal.category === 'NPC' ? userOverrides.npcFolders : folderModal.category === 'Item' ? userOverrides.itemFolders : userOverrides.characterCreationFolders
-    if (existingFolders.some((existing) => normalize(existing) === normalize(path))) {
-      toast.error('A subfolder with that name already exists here.')
-      return
-    }
-    setUserOverrides((previous) => folderModal.category === 'NPC'
-      ? { ...previous, npcFolders: [...previous.npcFolders, path] }
-      : folderModal.category === 'Item'
-        ? { ...previous, itemFolders: [...previous.itemFolders, path] }
-        : { ...previous, characterCreationFolders: [...previous.characterCreationFolders, path] })
-    setFolderModal(null)
-  }
-  const saveSourceAssociation = (uid: string) => {
-    if (!sourceModal) return
-    const sourceRow = session.entries.find((entry) => entry.uid === uid)
-    if (!sourceRow) { toast.error('That Source ID is no longer present in the loaded XML.'); return }
-    if (sourceModal.field === 'questObjective') {
-      if (!sourceModal.entry || !sourceModal.objectiveFieldKey) {
-        toast.error('Could not identify the selected quest objective field.')
-        return
-      }
-      const key = referenceEntryKey(sourceModal.entry)
-      const isAddingDescription = sourceModal.objectiveFieldKey.endsWith(':description:add')
-      if (isAddingDescription) {
-        const objectiveKey = sourceModal.objectiveFieldKey.slice(0, -':description:add'.length)
-        setUserOverrides((previous) => ({
-          ...previous,
-          questObjectiveAddedJournalEntriesByEntry: {
-            ...previous.questObjectiveAddedJournalEntriesByEntry,
-            [key]: {
-              ...(previous.questObjectiveAddedJournalEntriesByEntry[key] ?? {}),
-              [objectiveKey]: [...new Set([
-                ...(previous.questObjectiveAddedJournalEntriesByEntry[key]?.[objectiveKey] ?? []),
-                sourceRow.source
-              ])]
-            }
-          }
-        }))
-        setSelected(sourceModal.entry)
-        setSelectedByCategory((previous) => ({ ...previous, Quest: sourceModal.entry!.name }))
-        setSelectedQuestObjective((previous) => previous?.questName === sourceModal.entry!.name && previous.objective.key === objectiveKey
-          ? { ...previous, objective: { ...previous.objective, journalEntries: [...new Set([...previous.objective.journalEntries, sourceRow.source])] } }
-          : previous)
-        setSourceModal(null)
-        return
-      }
-      const objectiveSources = {
-        ...(sourceModal.entry.questObjectiveSourceNames ?? {}),
-        [sourceModal.objectiveFieldKey]: sourceRow.source
-      }
-      setUserOverrides((previous) => {
-        const entrySources = previous.questObjectiveSourceNamesByEntry[key] ?? {}
-        return {
-          ...previous,
-          questObjectiveSourceNamesByEntry: {
-            ...previous.questObjectiveSourceNamesByEntry,
-            [key]: { ...entrySources, [sourceModal.objectiveFieldKey!]: sourceRow.source }
-          }
-        }
-      })
-      // `current` prefers the selected entry object, which can predate the updated catalog.
-      // Refresh it too so the newly associated XML row is visible immediately.
-      setSelected({ ...sourceModal.entry, questObjectiveSourceNames: objectiveSources })
-      setSourceModal(null)
-      return
-    }
-    const entry = sourceModal.mode === 'edit'
-      ? sourceModal.entry
-      : catalogEntries.find((candidate) => candidate.category === sourceModal.category && (
-          (sourceModal.category !== 'Item' || (candidate.itemGroups?.length ?? 0) > 0) &&
-          ((candidate.id && normalize(candidate.id) === normalize(uid)) ||
-            normalize(candidate.name) === normalize(sourceRow.source) ||
-            normalize(referenceTitleSource(candidate)) === normalize(sourceRow.source) ||
-            (candidate.sourceName && normalize(candidate.sourceName) === normalize(sourceRow.source)))
-        ))
-    if (!entry) {
-      toast.error(`No existing Wiki ${sourceModal.category} matches this Source ID or source text. No Game Data entry was created.`)
-      return
-    }
-    const key = referenceEntryKey(entry)
-    const currentContentSources = userOverrides.contentSourceNamesByEntry[key] ?? entry.contentSourceNames ?? linkedBookContentSourceTexts(entry, rowsBySource, sourceKeysByPrefix)
-    const nextContentSources = sourceModal.field === 'content'
-      ? sourceModal.contentIndex === undefined
-        ? [...new Set([...currentContentSources, sourceRow.source])]
-        : currentContentSources.map((text, index) => index === sourceModal.contentIndex ? sourceRow.source : text)
-      : currentContentSources
-    setUserOverrides((previous) => ({
-      ...previous,
-      ...(sourceModal.field === 'description'
-        ? { descriptionSourceNameByEntry: { ...previous.descriptionSourceNameByEntry, [key]: sourceRow.source } }
-        : sourceModal.field === 'content'
-          ? { contentSourceNamesByEntry: { ...previous.contentSourceNamesByEntry, [key]: nextContentSources } }
-        : {
-            sourceUidByEntry: { ...previous.sourceUidByEntry, [key]: sourceRow.uid },
-            sourceNameByEntry: { ...previous.sourceNameByEntry, [key]: sourceRow.source }
-          }),
-      ...(sourceModal.mode === 'add' && sourceModal.category === 'NPC' ? {
-        npcGroupsByEntry: {
-          ...previous.npcGroupsByEntry,
-          [key]: [...new Set([...(previous.npcGroupsByEntry[key] ?? entry.npcGroups ?? []), sourceModal.path])]
-        },
-        hiddenNpcEntries: previous.hiddenNpcEntries.filter((hiddenKey) => hiddenKey !== key)
-      } : {}),
-      ...(sourceModal.mode === 'add' && sourceModal.category === 'Quest' ? {
-        questSectionByEntry: { ...previous.questSectionByEntry, [key]: sourceModal.path },
-        hiddenEntries: previous.hiddenEntries.filter((hiddenKey) => hiddenKey !== key)
-      } : {}),
-      ...(sourceModal.mode === 'add' && sourceModal.category === 'Location' ? {
-        locationSectionByEntry: { ...previous.locationSectionByEntry, [key]: sourceModal.path },
-        hiddenEntries: previous.hiddenEntries.filter((hiddenKey) => hiddenKey !== key)
-      } : {}),
-      ...(sourceModal.mode === 'add' && sourceModal.category === 'Book' ? {
-        bookSectionByEntry: { ...previous.bookSectionByEntry, [key]: sourceModal.path },
-        hiddenEntries: previous.hiddenEntries.filter((hiddenKey) => hiddenKey !== key)
-      } : {}),
-      ...(sourceModal.mode === 'add' && sourceModal.category === 'Item' ? {
-        itemGroupsByEntry: { ...previous.itemGroupsByEntry, [key]: [...new Set([...(previous.itemGroupsByEntry[key] ?? []), sourceModal.path])] },
-        hiddenEntries: previous.hiddenEntries.filter((hiddenKey) => hiddenKey !== key)
-      } : {}),
-      ...(sourceModal.mode === 'add' && sourceModal.category === 'Character Creation' ? {
-        characterCreationSectionByEntry: { ...previous.characterCreationSectionByEntry, [key]: sourceModal.path },
-        hiddenEntries: previous.hiddenEntries.filter((hiddenKey) => hiddenKey !== key)
-      } : {})
-    }))
-    setCategory(sourceModal.category)
-    const selectedEntry = {
-      ...entry,
-      ...(sourceModal.field === 'description'
-        ? { descriptionSourceName: sourceRow.source }
-        : sourceModal.field === 'content'
-          ? { contentSourceNames: nextContentSources }
-        : { sourceUid: sourceRow.uid, sourceName: sourceRow.source }),
-      ...(sourceModal.mode === 'add' && sourceModal.category === 'NPC'
-        ? { npcGroups: [...new Set([...(entry.npcGroups ?? []), sourceModal.path])] }
-        : {}),
-      ...(sourceModal.mode === 'add' && (sourceModal.category === 'Quest' || sourceModal.category === 'Location' || sourceModal.category === 'Book' || sourceModal.category === 'Character Creation') ? { section: sourceModal.path } : {})
-    }
-    setSelected(selectedEntry)
-    setSelectedByCategory((previous) => ({ ...previous, [sourceModal.category]: entry.name }))
-    setSourceModal(null)
-  }
-  const openEditEntry = (entry: ReferenceCatalogEntry, field: 'title' | 'description' | 'content' = 'title', contentIndex?: number) => {
-    setEntryContextMenu(null)
-    const sourceCategory = (category === 'Item' ? 'Item' : entry.category) as 'NPC' | 'Quest' | 'Location' | 'Book' | 'Item' | 'Alchemy' | 'Character Creation'
-    setSourceModal({ mode: 'edit', path: entry.npcGroups?.[0] ?? entry.section ?? '', entry, category: sourceCategory, field, contentIndex })
-  }
-  const openQuestObjectiveAssociation = (entry: ReferenceCatalogEntry, fieldKey: string, source: string) => {
-    setSourceModal({ mode: 'edit', path: '', entry, category: 'Quest', field: 'questObjective', objectiveFieldKey: fieldKey, objectiveSource: source })
-  }
-  const openAddQuestObjectiveDescription = (entry: ReferenceCatalogEntry, objective: FlattenedQuestObjective) => {
-    setSourceModal({ mode: 'edit', path: '', entry, category: 'Quest', field: 'questObjective', objectiveFieldKey: `${objective.key}:description:add` })
-  }
-  const deleteGameDataEntry = () => {
-    if (!pendingEntryDelete) return
-    const { entry, path } = pendingEntryDelete
-    const key = referenceEntryKey(entry)
-    if (entry.category === 'Item' && userOverrides.itemGroupsByEntry[key]?.includes(path)) {
-      setUserOverrides((previous) => ({
-        ...previous,
-        itemGroupsByEntry: {
-          ...previous.itemGroupsByEntry,
-          [key]: (previous.itemGroupsByEntry[key] ?? []).filter((groupPath) => normalize(groupPath) !== normalize(path))
-        }
-      }))
-      if (selected && referenceEntryKey(selected) === key) setSelected(null)
-      setEntryContextMenu(null)
-      setPendingEntryDelete(null)
-      return
-    }
-    if (entry.category !== 'NPC') {
-      setUserOverrides((previous) => ({ ...previous, hiddenEntries: [...new Set([...previous.hiddenEntries, key])] }))
-      if (selected && referenceEntryKey(selected) === key) setSelected(null)
-      setEntryContextMenu(null)
-      setPendingEntryDelete(null)
-      return
-    }
-    const existingPaths = userOverrides.npcGroupsByEntry[key] ?? entry.npcGroups ?? []
-    const remainingPaths = existingPaths.filter((candidate) => normalize(candidate) !== normalize(path))
-    setUserOverrides((previous) => ({
-      ...previous,
-      npcGroupsByEntry: { ...previous.npcGroupsByEntry, [key]: remainingPaths },
-      hiddenNpcEntries: remainingPaths.length ? previous.hiddenNpcEntries : [...new Set([...previous.hiddenNpcEntries, key])]
-    }))
-    if (selected && referenceEntryKey(selected) === key) setSelected(null)
-    setEntryContextMenu(null)
-    setPendingEntryDelete(null)
-  }
-  const handleGameDataContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
-    const objectiveRow = (event.target as HTMLElement).closest<HTMLElement>('[data-game-data-objective-entry-key]')
-    if (objectiveRow) {
-      const entryKey = objectiveRow.dataset.gameDataObjectiveEntryKey
-      const objectiveKey = objectiveRow.dataset.gameDataObjectiveKey
-      const entry = catalogEntries.find((candidate) => referenceEntryKey(candidate) === entryKey)
-      const objective = entry?.category === 'Quest'
-        ? flattenQuestObjectiveNodes(entry.objectives ?? []).find((candidate) => candidate.key === objectiveKey)
-        : undefined
-      if (entry && objective) {
-        event.preventDefault()
-        setEntryContextMenu(null)
-        setSelected(entry)
-        setSelectedByCategory((previous) => ({ ...previous, Quest: entry.name }))
-        setSelectedQuestObjective({ questName: entry.name, objective })
-        setObjectiveContextMenu({ x: event.clientX, y: event.clientY, entry, objective })
-        return
-      }
-    }
-    const row = (event.target as HTMLElement).closest<HTMLElement>('[data-game-data-entry-key]')
-    const key = row?.dataset.gameDataEntryKey
-    if (!key) {
-      setEntryContextMenu(null)
-      setObjectiveContextMenu(null)
-      return
-    }
-    const entry = catalogEntries.find((candidate) => referenceEntryKey(candidate) === key)
-    if (!entry) return
-    const isItemEntry = (entry.itemGroups?.length ?? 0) > 0
-    if (!isItemEntry && entry.category !== 'NPC' && entry.category !== 'Quest' && entry.category !== 'Location' && entry.category !== 'Book' && entry.category !== 'Item' && entry.category !== 'Alchemy' && entry.category !== 'Character Creation') return
-    event.preventDefault()
-    setSelected(entry)
-    setObjectiveContextMenu(null)
-    const listCategory = category === 'Item' ? 'Item' : entry.category
-    setSelectedByCategory((previous) => ({ ...previous, [listCategory]: entry.name }))
-    const path = (row?.dataset.gameDataGroupPath ?? entry.npcGroups?.[0] ?? entry.section ?? '').split('/').map((part) => part.trim()).filter(Boolean).join(' / ')
-    setEntryContextMenu({ x: event.clientX, y: event.clientY, entry, path })
-  }
   const update = (rowId: string, value: string) => {
     session.updateEntry(rowId, value)
     session.setReviewStatus(rowId, value.trim() ? 'needs-review' : 'untranslated')
@@ -3176,10 +2828,6 @@ export function ReferencePage(): React.JSX.Element {
     })
   }
   const copy = (text: string) => () => void navigator.clipboard.writeText(text)
-  const paste = async (rowId: string) => {
-    const text = await navigator.clipboard.readText()
-    if (text) session.updateEntry(rowId, text)
-  }
   const renderQuestTextField = (source: string, label: string, fieldKey: string) => {
     const linkedRows = current?.category === 'Quest'
       ? rowsForQuestObjectiveText(current, fieldKey, source, rowsBySource, sourceKeysByPrefix)
@@ -3194,7 +2842,6 @@ export function ReferencePage(): React.JSX.Element {
         targetLang={session.targetLang.toUpperCase()}
         update={update}
         copy={copy(displaySource)}
-        paste={paste}
         showContentUid={showContentUid}
         onGemini={setAiEntry}
         onSimilarity={setSimilarityEntry}
@@ -3208,21 +2855,11 @@ export function ReferencePage(): React.JSX.Element {
         toggleNeedsReview={openNeedsReviewModal}
         setReviewStatus={session.setReviewStatus}
         termGlossary={termGlossary}
-        sourceAssociationLabel={linkedRows.length > 0 ? 'Edit' : 'Add'}
-        onSourceAssociation={() => current && openQuestObjectiveAssociation(current, fieldKey, source)}
       />
       </div>
     )
   }
-  if (session.phase !== 'loaded') return (
-    <div className="flex h-full items-center justify-center p-8 text-center">
-      <div className="rounded-2xl border border-[var(--poly-border,#1e1e26)] bg-[var(--poly-surface,#111115)] px-8 py-7">
-        <Swords className="mx-auto mb-3 text-[var(--poly-muted,#83858f)]" size={24} />
-        <h1 className="mb-1.5 text-[15px] font-semibold text-[var(--poly-fg,#f1f1f1)]">Game Data</h1>
-        <p className="text-[13px] text-[var(--poly-muted,#83858f)]">Load a localization XML in Translate first.</p>
-      </div>
-    </div>
-  )
+  if (session.phase !== 'loaded') return <EmptySessionState title="Game Data" />
   const saving = session.autoSaveStatus === 'saving'
   const pendingSave = !saving && session.autoSaveStatus === 'pending'
   const activeCategoryMeta = CATEGORIES.find((item) => item.value === category) ?? CATEGORIES[0]
@@ -3271,60 +2908,7 @@ export function ReferencePage(): React.JSX.Element {
           onClose={() => setHistoryEntry(null)}
         />
       )}
-      <GameDataFolderModal
-        open={folderModal !== null}
-        parentPath={folderModal?.path ?? ''}
-        onClose={() => setFolderModal(null)}
-        onSubmit={saveFolder}
-      />
-      <GameDataSourceModal
-        open={sourceModal !== null}
-        title={sourceModal?.field === 'questObjective'
-          ? sourceModal.objectiveFieldKey?.endsWith(':description:add') ? 'Add objective description' : 'Associate quest objective Source'
-          : sourceModal?.mode === 'edit' ? sourceModal.field === 'content' ? 'Add book text' : `Edit ${sourceModal.field} Source association` : 'Add existing Game Data entry'}
-        description={sourceModal?.mode === 'edit'
-          ? sourceModal.field === 'questObjective'
-            ? sourceModal.objectiveFieldKey?.endsWith(':description:add')
-              ? `Choose a Source string to add as a description for “${flattenQuestObjectiveNodes(sourceModal.entry?.objectives ?? []).find((objective) => objective.key === sourceModal.objectiveFieldKey?.slice(0, -':description:add'.length))?.title ?? ''}”.`
-              : `Choose the correct localization string for “${sourceModal.objectiveSource ?? ''}”.`
-            : sourceModal.field === 'content'
-            ? `Choose a Source string to add as text for “${sourceModal.entry?.name ?? ''}”.`
-            : `Choose the correct localization string for “${sourceModal.entry?.name ?? ''}”. Its Wiki name and link will stay unchanged.`
-          : `Choose a Source string for ${sourceModal?.path ?? ''}. It will be added only when it matches an existing Wiki ${sourceModal?.category ?? 'NPC'}.`}
-        sourceEntries={session.entries}
-        initialUid={sourceModalInitialUid}
-        onClose={() => setSourceModal(null)}
-        onSubmit={saveSourceAssociation}
-      />
-      <ModalShell
-        open={pendingEntryDelete !== null}
-        title="Delete Game Data entry?"
-        sizeClassName="max-w-md"
-        icon={<CircleAlert size={17} />}
-        onClose={() => setPendingEntryDelete(null)}
-        footer={
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={deleteGameDataEntry}
-              className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-red-400/35 bg-red-500/12 px-4 text-[12.5px] font-medium text-red-300 transition-colors hover:border-red-400/55 hover:bg-red-500/20 hover:text-red-200"
-            >
-              <Trash2 size={13} aria-hidden="true" />
-              Delete
-            </button>
-          </div>
-        }
-      >
-        <p className="text-[13px] leading-relaxed text-[var(--poly-fg-soft)]">
-          Remove “{pendingEntryDelete?.entry.name ?? ''}” from {pendingEntryDelete?.entry.category === 'NPC'
-            ? `“${pendingEntryDelete?.path ?? ''}”`
-            : `${pendingEntryDelete?.entry.category === 'Quest' ? 'Quests' : pendingEntryDelete?.entry.category === 'Location' ? 'Locations' : pendingEntryDelete?.entry.category === 'Book' ? 'Books' : 'Items'}`}?
-        </p>
-      </ModalShell>
-      <div
-        className="flex h-full min-h-0 flex-col bg-[var(--poly-bg,#070709)] text-[var(--poly-fg,#e8e9ef)]"
-        onContextMenu={handleGameDataContextMenu}
-      >
+      <div className="flex h-full min-h-0 flex-col bg-[var(--poly-bg,#070709)] text-[var(--poly-fg,#e8e9ef)]">
         <header className="app-page-header shrink-0 border-b border-[var(--poly-border,#1b1b22)] bg-[var(--poly-surface-deep,#0a0a0d)] select-none">
           <div className="flex flex-wrap items-center gap-2.5 px-5 py-2.5">
             <GameDataSearch
@@ -3335,82 +2919,99 @@ export function ReferencePage(): React.JSX.Element {
               onMatchCaseChange={setMatchCase}
               wholeWord={wholeWord}
               onWholeWordChange={setWholeWord}
-              showTranslatedTitles={showTranslatedTitles}
-              onShowTranslatedTitlesChange={setShowTranslatedTitles}
-              className="w-[clamp(260px,32vw,440px)] min-w-[220px] max-w-full flex-none"
+              className="w-[clamp(360px,38vw,560px)] min-w-45 max-w-full shrink-0"
             />
-            <AppTooltip label={untranslatedOnly ? 'Show all entries' : 'Show only entries with untranslated text'} placement="bottom" focusable={false}>
-              <button
-                type="button"
-                onClick={() => setUntranslatedOnly((active) => !active)}
-                aria-pressed={untranslatedOnly}
-                className={cn(
-                  'inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[11.5px] font-medium transition-colors',
-                  untranslatedOnly
-                    ? 'border-[var(--poly-border-strong,#2f313b)] bg-[var(--poly-surface-elevated,#21222a)] text-[var(--poly-fg,#f3f4f8)]'
-                    : 'border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] text-[#8b8d98] hover:border-[var(--poly-border-strong,#2b2c35)] hover:text-white'
-                )}
+            <div className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-1">
+              <AppTooltip
+                label={showTranslatedTitles ? 'Hide translated titles' : 'Show translated titles'}
+                placement="bottom"
+                focusable={false}
               >
-                <span
+                <button
+                  type="button"
+                  onClick={() => setShowTranslatedTitles(!showTranslatedTitles)}
+                  aria-pressed={showTranslatedTitles}
+                  aria-label={showTranslatedTitles ? 'Hide translated titles' : 'Show translated titles'}
                   className={cn(
-                    'h-1.5 w-1.5 rounded-full transition-colors',
-                    untranslatedOnly ? 'bg-[var(--poly-accent)]' : untranslatedCategoryCount > 0 ? 'bg-amber-400/80' : 'bg-emerald-400/80'
+                    'translate-row-ghost-btn inline-flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full transition-colors',
+                    showTranslatedTitles
+                      ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
+                      : 'text-[#838592] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
                   )}
-                />
-                <span>Untranslated</span>
-                <span className="font-mono text-[10.5px] tabular-nums opacity-75">
-                  {untranslatedCategoryCount.toLocaleString()}
-                </span>
-              </button>
-            </AppTooltip>
-            <span className="hidden items-center gap-1.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-3 py-1 font-mono text-[11px] tabular-nums text-[#838592] xl:inline-flex">
-              {filtered.length.toLocaleString()} {filtered.length === 1 ? 'entry' : 'entries'}
-            </span>
+                >
+                  <Languages size={13.5} strokeWidth={1.85} />
+                </button>
+              </AppTooltip>
+              <AppTooltip label={showContentUid ? 'Hide content IDs' : 'Show content IDs'} placement="bottom" focusable={false}>
+                <button
+                  type="button"
+                  onClick={() => setShowContentUid((visible) => !visible)}
+                  aria-pressed={showContentUid}
+                  className={cn(
+                    'translate-row-ghost-btn inline-flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full transition-colors',
+                    showContentUid
+                      ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
+                      : 'text-[#838592] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
+                  )}
+                >
+                  <Hash size={13.5} strokeWidth={1.85} />
+                </button>
+              </AppTooltip>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Translation filter"
+              className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-bg,#0e0e11)] p-[2px]"
+            >
+              {(
+                [
+                  { mode: 'all', label: 'All', count: allEntries.length },
+                  { mode: 'untranslated', label: 'Untranslated', count: untranslatedCategoryCount },
+                  { mode: 'translated', label: 'Translated', count: translatedCategoryCount }
+                ] as const
+              ).map((tab) => {
+                const active = translationFilter === tab.mode
+                return (
+                  <button
+                    key={tab.mode}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setTranslationFilter(tab.mode)}
+                    className={cn(
+                      'translate-row-ghost-btn inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] transition-colors',
+                      active
+                        ? 'bg-[var(--poly-surface-elevated,#24242a)] font-medium text-[var(--poly-fg,#ffffff)]'
+                        : 'text-[#8b8d98] hover:text-[var(--poly-fg,#ffffff)]'
+                    )}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={cn(
+                        'font-mono text-[10.5px] tabular-nums',
+                        active ? 'text-[var(--poly-fg-soft,#bcbdc5)]' : 'text-[#656772]'
+                      )}
+                    >
+                      {tab.count.toLocaleString()}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            <ThemedSelect
+              value={reviewFilter}
+              onChange={(value) => setReviewFilter(value as 'all' | ReviewStatus)}
+              options={[
+                { value: 'all', label: 'All statuses' },
+                { value: 'untranslated', label: 'Untranslated' },
+                { value: 'not-verified', label: 'Not verified' },
+                { value: 'needs-review', label: 'Needs review' },
+                { value: 'verified', label: 'Verified' }
+              ]}
+              className="w-34 shrink-0"
+              triggerClassName="!h-8 !rounded-full border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-3 text-[12px] font-medium text-[var(--poly-fg-soft,#d4d5df)] shadow-none hover:border-[var(--poly-border-strong,#32323b)] hover:text-white"
+            />
             <div className="ml-auto flex shrink-0 items-center gap-2">
-              <div className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-1">
-                <AppTooltip label={showContentUid ? 'Hide content IDs' : 'Show content IDs'} placement="bottom" focusable={false}>
-                  <button
-                    type="button"
-                    onClick={() => setShowContentUid((visible) => !visible)}
-                    aria-pressed={showContentUid}
-                    className={cn(
-                      'translate-row-ghost-btn inline-flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full transition-colors',
-                      showContentUid
-                        ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
-                        : 'text-[#838592] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
-                    )}
-                  >
-                    <Hash size={13.5} strokeWidth={1.85} />
-                  </button>
-                </AppTooltip>
-                <AppTooltip label={wikiVisible ? 'Hide BG3 Wiki pane' : 'Show BG3 Wiki pane'} placement="bottom" focusable={false}>
-                  <button
-                    type="button"
-                    onClick={() => setShowWikiPane(!wikiVisible)}
-                    aria-pressed={wikiVisible}
-                    className={cn(
-                      'translate-row-ghost-btn inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium transition-colors',
-                      wikiVisible
-                        ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-fg,#f1f1f1)]'
-                        : 'text-[#838592] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
-                    )}
-                  >
-                    {wikiVisible ? <PanelBottomClose size={13} strokeWidth={1.85} /> : <PanelBottomOpen size={13} strokeWidth={1.85} />}
-                    <span className="hidden sm:inline">Wiki</span>
-                  </button>
-                </AppTooltip>
-                <AppTooltip label="Open on BG3 Wiki" placement="bottom" focusable={false}>
-                  <a
-                    href={wikiUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex h-6.5 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
-                  >
-                    <ExternalLink size={12} strokeWidth={1.85} />
-                    <span className="hidden md:inline">Open online</span>
-                  </a>
-                </AppTooltip>
-              </div>
               <AppTooltip
                 label={saving ? 'Saving…' : pendingSave ? 'Unsaved · Save' : 'Save now'}
                 placement="bottom"
@@ -3447,10 +3048,11 @@ export function ReferencePage(): React.JSX.Element {
               <SessionProgressPill />
             </div>
           </div>
-          <nav
-            aria-label="Game Data categories"
-            className="flex items-center gap-1 overflow-x-auto border-t border-[var(--poly-border,#17171e)] px-5 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
+          <div className="flex items-center gap-2 border-t border-[var(--poly-border,#17171e)] px-5 py-1.5">
+            <nav
+              aria-label="Game Data categories"
+              className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
             {CATEGORIES.map((item, index) => {
               const CatIcon = iconFor(item.value)
               const active = category === item.value
@@ -3492,7 +3094,37 @@ export function ReferencePage(): React.JSX.Element {
                 </div>
               )
             })}
-          </nav>
+            </nav>
+            <div className="inline-flex h-7 shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-0.5">
+              <AppTooltip label={wikiVisible ? 'Hide BG3 Wiki' : 'Show BG3 Wiki'} placement="bottom" focusable={false}>
+                <button
+                  type="button"
+                  onClick={() => setShowWikiPane(!wikiVisible)}
+                  aria-pressed={wikiVisible}
+                  aria-label={wikiVisible ? 'Hide BG3 Wiki' : 'Show BG3 Wiki'}
+                  className={cn(
+                    'translate-row-ghost-btn inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-colors',
+                    wikiVisible
+                      ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
+                      : 'text-[#838592] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
+                  )}
+                >
+                  {wikiVisible ? <PanelBottomClose size={13} strokeWidth={1.85} /> : <PanelBottomOpen size={13} strokeWidth={1.85} />}
+                </button>
+              </AppTooltip>
+              <AppTooltip label="Open on BG3 Wiki" placement="bottom" focusable={false}>
+                <a
+                  href={wikiUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Open on BG3 Wiki"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#838592] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-[var(--poly-fg,#ffffff)]"
+                >
+                  <ExternalLink size={12.5} strokeWidth={1.85} />
+                </a>
+              </AppTooltip>
+            </div>
+          </div>
         </header>
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(350px,0.76fr)_minmax(0,1.24fr)] lg:overflow-hidden">
           <aside className="flex min-h-[250px] max-h-[46vh] min-w-0 flex-col border-b border-[var(--poly-border,#1b1b22)] p-3 md:min-h-0 md:max-h-none md:border-b-0 md:border-r">
@@ -3516,15 +3148,13 @@ export function ReferencePage(): React.JSX.Element {
               }}
               rowsBySource={rowsBySource}
               sourceKeysByPrefix={sourceKeysByPrefix}
-              searching={query.trim().length > 0 || untranslatedOnly}
+              searching={query.trim().length > 0 || translationFilter !== 'all' || reviewFilter !== 'all'}
               showTranslatedTitles={showTranslatedTitles}
               customFolders={userOverrides.npcFolders}
-              onAddToFolder={openFolderAction}
               customCharacterCreationFolders={userOverrides.characterCreationFolders}
               customItemFolders={userOverrides.itemFolders}
               customItemGroupsByEntry={userOverrides.itemGroupsByEntry}
               alchemyCategorySources={userOverrides.sourceNameByEntry}
-              onAddToSection={openAddSectionEntry}
             />
           </aside>
           <main className={cn(
@@ -3534,16 +3164,17 @@ export function ReferencePage(): React.JSX.Element {
               : 'grid-rows-[minmax(0,1fr)]'
           )}>
             <section className={cn(
-              'polyhedron-scroll overflow-y-auto rounded-2xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface,#101014)] p-4.5'
+              'polyhedron-scroll overflow-y-auto px-0.5',
+              wikiVisible ? 'pb-2' : 'pb-24'
             )}>
               {current ? (
                 <>
-                  <div className="mb-2 flex flex-wrap items-center gap-2.5">
-                    <Icon size={17} className="shrink-0 text-[var(--poly-accent)]" />
-                    <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[var(--poly-fg,#f1f1f1)]">
+                  <div className="mb-3 flex min-h-6 flex-wrap items-center gap-2 px-0.5">
+                    <Icon size={16} className="shrink-0 text-[var(--poly-accent)]" />
+                    <h2 className="text-[15.5px] font-semibold leading-tight tracking-[-0.01em] text-[var(--poly-fg,#f1f1f1)]">
                       {activeQuestObjective?.title ?? (current.category === 'Tutorial' || current.category === 'Inspiration' ? referenceTitleSource(current) : current.name)}
                     </h2>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface-deep,#0c0c10)] px-2.5 py-0.5 text-[10.5px] font-medium text-[var(--poly-fg-soft,#d2d3dc)]">
+                    <span className="inline-flex h-[20px] items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface-deep,#0c0c10)] px-2 text-[10.5px] font-medium leading-none text-[var(--poly-fg-soft,#d2d3dc)]">
                       <span
                         className="h-1.5 w-1.5 shrink-0 rounded-full"
                         style={{ backgroundColor: 'var(--poly-accent, #60a5fa)' }}
@@ -3551,7 +3182,7 @@ export function ReferencePage(): React.JSX.Element {
                       {activeQuestObjective ? 'Objective' : current.category}
                     </span>
                     {!activeQuestObjective && current.section && (
-                      <span className="inline-flex items-center rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-bg,#09090c)] px-2.5 py-0.5 text-[10.5px] font-medium text-[#8b8d98]">
+                      <span className="inline-flex h-[20px] items-center rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-bg,#09090c)] px-2 text-[10.5px] font-medium leading-none text-[#8b8d98]">
                         {current.section.replaceAll(' / ', ' · ')}
                       </span>
                     )}
@@ -3576,7 +3207,6 @@ export function ReferencePage(): React.JSX.Element {
                     targetLang={session.targetLang.toUpperCase()}
                     update={update}
                     copy={copy(linkedTitle[0]?.source ?? referenceTitleSource(current))}
-                    paste={paste}
                     showContentUid={showContentUid}
                     onGemini={setAiEntry}
                     onSimilarity={setSimilarityEntry}
@@ -3592,15 +3222,14 @@ export function ReferencePage(): React.JSX.Element {
                     toggleNeedsReview={openNeedsReviewModal}
                     setReviewStatus={session.setReviewStatus}
                     termGlossary={termGlossary}
-                    sourceAssociationLabel={current.alchemyCategoryLabel || isGameDataItem ? (linkedTitle.length ? 'Edit' : 'Add') : undefined}
-                    onSourceAssociation={current.alchemyCategoryLabel || isGameDataItem ? () => openEditEntry(current) : undefined}
                     />)}
                   {!activeQuestObjective && (current.category === 'Character Creation'
                     ? Boolean(current.descriptionSourceName?.trim()) && (current.description.trim() || linkedDescription.length > 0)
                     : descriptionIsItem
-                      ? current.category === 'Item' || (current.itemGroups?.length ?? 0) > 0 || linkedDescription.length > 0
+                      ? (current.description.trim() || linkedDescription.length > 0)
                       : (current.description.trim() || linkedDescription.length > 0) &&
-                        (current.category !== 'NPC' || linkedDescription.length > 0)) && (
+                        (current.category !== 'NPC' || linkedDescription.length > 0) &&
+                        (current.category !== 'Location' || linkedDescription.length > 0)) && (
                     <TranslationField
                       label={current.category === 'NPC' ? 'Source' : 'Description EN'}
                       source={current.descriptionSourceName ?? current.description}
@@ -3608,7 +3237,6 @@ export function ReferencePage(): React.JSX.Element {
                       targetLang={session.targetLang.toUpperCase()}
                       update={update}
                       copy={copy(current.descriptionSourceName ?? current.description)}
-                      paste={paste}
                       showContentUid={showContentUid}
                       onGemini={setAiEntry}
                       onSimilarity={setSimilarityEntry}
@@ -3624,8 +3252,6 @@ export function ReferencePage(): React.JSX.Element {
                       toggleNeedsReview={openNeedsReviewModal}
                       setReviewStatus={session.setReviewStatus}
                       termGlossary={termGlossary}
-                      sourceAssociationLabel={isGameDataItem || isAlchemyEntry ? (linkedDescription.length ? 'Edit' : 'Add') : undefined}
-                      onSourceAssociation={isGameDataItem || isAlchemyEntry ? () => openEditEntry(current, 'description') : undefined}
                     />
                   )}
                   {activeQuestObjective && (
@@ -3643,7 +3269,6 @@ export function ReferencePage(): React.JSX.Element {
                       targetLang={session.targetLang.toUpperCase()}
                       update={update}
                       copy={copy(text)}
-                      paste={paste}
                       showContentUid={showContentUid}
                       onGemini={setAiEntry}
                       onSimilarity={setSimilarityEntry}
@@ -3670,7 +3295,6 @@ export function ReferencePage(): React.JSX.Element {
                       targetLang={session.targetLang.toUpperCase()}
                       update={update}
                       copy={copy(text)}
-                      paste={paste}
                       showContentUid={showContentUid}
                       onGemini={setAiEntry}
                       onSimilarity={setSimilarityEntry}
@@ -3686,38 +3310,8 @@ export function ReferencePage(): React.JSX.Element {
                       toggleNeedsReview={openNeedsReviewModal}
                       setReviewStatus={session.setReviewStatus}
                       termGlossary={termGlossary}
-                      sourceAssociationLabel="Edit"
-                      onSourceAssociation={() => openEditEntry(current, 'content', index)}
                     />
                   ))}
-                  {supportsReadableContent && linkedBookContent.length === 0 && (
-                    <TranslationField
-                      label={readableContentLabel(current)}
-                      source=""
-                      entries={[]}
-                      targetLang={session.targetLang.toUpperCase()}
-                      update={update}
-                      copy={copy('')}
-                      paste={paste}
-                      showContentUid={showContentUid}
-                      onGemini={setAiEntry}
-                      onSimilarity={setSimilarityEntry}
-                      onHistory={setHistoryEntry}
-                      onTag={applyNextSourceTag}
-                      inputRefFor={(rowId, element) => {
-                        if (element) translationInputRefs.current.set(rowId, element)
-                        else translationInputRefs.current.delete(rowId)
-                      }}
-                      onSelectionChange={(rowId, selection) =>
-                        tagSelections.current.set(rowId, selection)
-                      }
-                      toggleNeedsReview={openNeedsReviewModal}
-                      setReviewStatus={session.setReviewStatus}
-                      termGlossary={termGlossary}
-                      sourceAssociationLabel="Add"
-                      onSourceAssociation={() => openEditEntry(current, 'content')}
-                    />
-                  )}
                 </>
               ) : (
                 <p className="text-sm text-neutral-500">Select an entry from the list.</p>
@@ -3737,153 +3331,6 @@ export function ReferencePage(): React.JSX.Element {
             )}
           </main>
         </div>
-        {objectiveContextMenu && (
-          <div className="fixed inset-0 z-[4000]" onMouseDown={() => setObjectiveContextMenu(null)}>
-            <div
-              role="menu"
-              className="poly-dropdown-in fixed z-[4001] w-64 max-w-[calc(100vw-16px)] overflow-hidden rounded-[14px] border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface,#141418)] p-1.5 shadow-[0_4px_12px_rgba(0,0,0,0.22)]"
-              style={{
-                left: Math.max(8, Math.min(objectiveContextMenu.x, window.innerWidth - 272)),
-                top: Math.max(8, Math.min(
-                  objectiveContextMenu.y,
-                  window.innerHeight - Math.min(400, 16 + (objectiveContextMenu.objective.journalEntries.length + 2) * 32)
-                ))
-              }}
-              onMouseDown={(event) => event.stopPropagation()}
-            >
-              {(() => {
-                const { entry, objective } = objectiveContextMenu
-                const titleFieldKey = `${objective.key}:title`
-                const titleExists = rowsForQuestObjectiveText(entry, titleFieldKey, objective.title, rowsBySource, sourceKeysByPrefix).length > 0
-                return <>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setObjectiveContextMenu(null)
-                      openQuestObjectiveAssociation(entry, titleFieldKey, objective.title)
-                    }}
-                    className="game-data-entry-context-menu-option group flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232b)] hover:text-white"
-                  >
-                    {titleExists ? <Pencil size={13.5} className="text-[#8b8d98] group-hover:text-white" /> : <ScrollText size={13.5} className="text-[#8b8d98] group-hover:text-white" />}
-                    {titleExists ? 'Edit title' : 'Add title'}
-                  </button>
-                  {objective.journalEntries.map((source, index) => {
-                    const fieldKey = `${objective.key}:description:${index}`
-                    const descriptionExists = rowsForQuestObjectiveText(entry, fieldKey, source, rowsBySource, sourceKeysByPrefix).length > 0
-                    const label = objective.journalEntries.length > 1
-                      ? `${descriptionExists ? 'Edit' : 'Add'} description ${index + 1}`
-                      : `${descriptionExists ? 'Edit' : 'Add'} description`
-                    return <button
-                      key={fieldKey}
-                      type="button"
-                      role="menuitem"
-                      title={source}
-                      onClick={() => {
-                        setObjectiveContextMenu(null)
-                        openQuestObjectiveAssociation(entry, fieldKey, source)
-                      }}
-                      className="game-data-entry-context-menu-option group flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232b)] hover:text-white"
-                    >
-                      {descriptionExists ? <Pencil size={13.5} className="shrink-0 text-[#8b8d98] group-hover:text-white" /> : <ScrollText size={13.5} className="shrink-0 text-[#8b8d98] group-hover:text-white" />}
-                      <span className="truncate">{label}</span>
-                    </button>
-                  })}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setObjectiveContextMenu(null)
-                      openAddQuestObjectiveDescription(entry, objective)
-                    }}
-                    className="game-data-entry-context-menu-option group flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232b)] hover:text-white"
-                  >
-                    <ScrollText size={13.5} className="text-[#8b8d98] group-hover:text-white" />
-                    Add description
-                  </button>
-                </>
-              })()}
-            </div>
-          </div>
-        )}
-        {entryContextMenu && (
-          <div
-            className="fixed inset-0 z-[4000]"
-            onMouseDown={() => setEntryContextMenu(null)}
-          >
-            <div
-              role="menu"
-              className={cn('poly-dropdown-in fixed z-[4001] max-w-[calc(100vw-16px)] overflow-hidden rounded-[14px] border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface,#141418)] p-1.5 shadow-[0_4px_12px_rgba(0,0,0,0.22)]', entryContextMenu.entry.category !== 'NPC' ? 'w-48' : 'w-36')}
-              style={{
-                left: Math.max(8, Math.min(entryContextMenu.x, window.innerWidth - (entryContextMenu.entry.category !== 'NPC' ? 208 : 156))),
-                top: Math.max(8, Math.min(entryContextMenu.y, window.innerHeight - (contextSupportsContent ? 160 : entryContextMenu.entry.category !== 'NPC' ? 128 : 88)))
-              }}
-              onMouseDown={(event) => event.stopPropagation()}
-            >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => openEditEntry(entryContextMenu.entry)}
-                className="game-data-entry-context-menu-option group flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232b)] hover:text-white"
-              >
-                {contextHasTitle || entryContextMenu.entry.category === 'NPC'
-                  ? <Pencil size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
-                  : entryContextMenu.entry.category === 'Quest'
-                    ? <ScrollText size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
-                    : entryContextMenu.entry.category === 'Location'
-                      ? <MapPin size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
-                    : category === 'Item'
-                      ? <Package size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
-                      : entryContextMenu.entry.category === 'Alchemy'
-                        ? <FlaskConical size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
-                    : <BookText size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />}
-                {entryContextMenu.entry.category === 'NPC' ? 'Edit' : `${contextHasTitle ? 'Edit' : 'Add'} title`}
-              </button>
-              {entryContextMenu.entry.category !== 'NPC' && entryContextMenu.entry.category !== 'Character Creation' && <button
-                type="button"
-                role="menuitem"
-                onClick={() => openEditEntry(entryContextMenu.entry, 'description')}
-                className="game-data-entry-context-menu-option group flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232b)] hover:text-white"
-              >
-                {contextHasDescription
-                  ? <Pencil size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
-                  : entryContextMenu.entry.category === 'Quest'
-                    ? <ScrollText size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
-                    : entryContextMenu.entry.category === 'Location'
-                      ? <MapPin size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
-                    : category === 'Item'
-                      ? <Package size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
-                      : entryContextMenu.entry.category === 'Alchemy'
-                        ? <FlaskConical size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
-                    : <BookText size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />}
-                {contextHasDescription ? 'Edit description' : 'Add description'}
-              </button>}
-              {contextSupportsContent && <button
-                type="button"
-                role="menuitem"
-                onClick={() => openEditEntry(entryContextMenu.entry, 'content', contextHasBookText ? contextBookTextIndex : undefined)}
-                className="game-data-entry-context-menu-option group flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232b)] hover:text-white"
-              >
-                {contextHasBookText
-                  ? <Pencil size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />
-                  : <BookText size={13.5} className="text-[#8b8d98] transition-colors group-hover:text-white" />}
-                {contextHasBookText ? 'Edit text' : 'Add text'}
-              </button>}
-              <div className="my-1 h-px bg-[var(--poly-border,#22222a)]" />
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                    setPendingEntryDelete({ entry: entryContextMenu.entry, path: entryContextMenu.path })
-                  setEntryContextMenu(null)
-                }}
-                className="game-data-entry-context-menu-option group flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-red-400 transition-colors hover:bg-red-500/12 hover:text-red-300"
-              >
-                <Trash2 size={13.5} /> Delete
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     </>
   )

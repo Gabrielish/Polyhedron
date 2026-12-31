@@ -6,6 +6,7 @@ import type { FileTask } from '../services/file-task.service'
 import {
   compactSessionFileSync,
   readSessionEntriesSync,
+  readSessionFileSync,
   removeSessionDeltaSync
 } from '../utils/session-files'
 
@@ -15,7 +16,10 @@ if (task.kind === 'save-session') {
   fs.mkdirSync(path.dirname(task.filePath), { recursive: true })
   const temporaryPath = `${task.filePath}.pending`
   try {
-    fs.writeFileSync(temporaryPath, JSON.stringify({ version: 1, entries: task.entries }), 'utf8')
+    const payload = task.sourceStamp
+      ? { version: 1, sourceStamp: task.sourceStamp, entries: task.entries }
+      : { version: 1, entries: task.entries }
+    fs.writeFileSync(temporaryPath, JSON.stringify(payload), 'utf8')
     fs.renameSync(temporaryPath, task.filePath)
     removeSessionDeltaSync(task.filePath)
   } finally {
@@ -23,6 +27,29 @@ if (task.kind === 'save-session') {
   }
 } else if (task.kind === 'load-session') {
   result = readSessionEntriesSync(task.filePath)
+} else if (task.kind === 'load-session-fast') {
+  const snapshot = readSessionFileSync<{
+    uid?: string
+    version?: string
+    source?: string
+    target?: string
+  }>(task.filePath)
+  if (!snapshot) {
+    result = { fast: false, entries: null }
+  } else {
+    const stampMatches = Boolean(task.expectedStamp && snapshot.sourceStamp === task.expectedStamp)
+    const canUseFast =
+      stampMatches &&
+      snapshot.entries.length > 0 &&
+      snapshot.entries.every(
+        (entry) =>
+          typeof entry.uid === 'string' &&
+          typeof entry.version === 'string' &&
+          typeof entry.source === 'string' &&
+          typeof entry.target === 'string'
+      )
+    result = { fast: canUseFast, entries: snapshot.entries }
+  }
 } else if (task.kind === 'compact-session') {
   result = compactSessionFileSync(task.filePath)
 } else if (task.kind === 'session-progress') {

@@ -7,6 +7,7 @@ import { useAppTranslation } from '@/i18n/useAppTranslation'
 import type { AiProviderId, ConfigKey } from '@/types'
 import { AI_PROVIDERS, type AiProviderMeta, getProviderMeta } from './aiProviders'
 import { SettingsSectionCard } from './SettingsSectionCard'
+import { isUsefulChatModel } from '../../../../shared/ai-model-filter'
 import { STORED_SECRET_MARKER } from '../../../../shared/secret-config'
 
 const KEY_SAVE_DEBOUNCE_MS = 600
@@ -95,7 +96,7 @@ function AntigravityKeyRow({
               onClick={() => void removeKey()}
               title={`Remove ${name} API key`}
               aria-label={`Remove ${name} API key`}
-              className="inline-flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-full border border-transparent text-[#7c7d85] transition-colors hover:border-red-500/25 hover:bg-red-500/10 hover:text-red-300 disabled:opacity-45"
+              className="inline-flex h-8.5 w-8.5 cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-red-500/12 hover:text-red-400 disabled:opacity-45"
             >
               <Trash2 size={13} />
             </button>
@@ -309,7 +310,7 @@ export function AiProvidersCard({ embedded = false }: { embedded?: boolean } = {
   const modelOptionsFor = (id: AiProviderId): string[] => {
     const meta = getProviderMeta(id)
     const saved = modelFor(id)
-    const fetched = liveModels[id] ?? []
+    const fetched = (liveModels[id] ?? []).filter((m) => isUsefulChatModel(id, m))
     const merged = new Set<string>()
     if (saved) merged.add(saved)
     for (const m of meta.models) merged.add(m)
@@ -336,7 +337,8 @@ export function AiProvidersCard({ embedded = false }: { embedded?: boolean } = {
     }
     setRefreshingModels(true)
     try {
-      const models = await window.api.ai.listModels(provider)
+      const rawModels = await window.api.ai.listModels(provider)
+      const models = rawModels.filter((m) => isUsefulChatModel(provider, m))
       if (models.length === 0) {
         toast.info(`No additional chat models returned by ${activeMeta.name}.`)
         return

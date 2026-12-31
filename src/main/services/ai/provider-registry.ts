@@ -1,4 +1,5 @@
 import type { AiProviderId, ConfigKey } from '../../../preload/api-types'
+import { isUsefulChatModel } from '../../../shared/ai-model-filter'
 import type { AiProvider } from './ai-provider'
 import { AnthropicProvider } from './anthropic.provider'
 import { OpenAICompatibleProvider } from './openai-compatible.provider'
@@ -70,17 +71,20 @@ export function createAiProvider(id: AiProviderId, apiKey: string): AiProvider {
   return new AnthropicProvider(apiKey)
 }
 
-const NON_TEXT_MODEL_RE =
-  /(?:embed|embedding|tts|whisper|dall-e|imagen|veo|moderation|transcribe|audio|realtime|live|imagine-image|imagine-video|voice|sora|speech|aqa|babbage|davinci|computer-use|robotics)/i
+interface ListedModelEntry {
+  id?: string
+  name?: string
+  architecture?: {
+    output_modalities?: string[]
+  }
+}
 
-function isUsefulChatModel(providerId: AiProviderId, id: string): boolean {
-  if (!id || NON_TEXT_MODEL_RE.test(id)) return false
-  if (providerId === 'gemini') return /^(?:gemini|gemma)-/i.test(id) && !/-image(?:-|$)/i.test(id)
-  if (providerId === 'openai') return /^(?:gpt-|o[1-9]|chatgpt-)/i.test(id)
-  if (providerId === 'anthropic') return /^claude-/i.test(id)
-  if (providerId === 'grok') return /^grok-/i.test(id)
-  if (providerId === 'deepseek') return /^deepseek-/i.test(id)
-  return true
+function hasOnlyTextOutput(entry: ListedModelEntry): boolean {
+  const outputs = entry.architecture?.output_modalities
+  if (!Array.isArray(outputs) || outputs.length === 0) return true
+  const lower = outputs.map((m) => String(m).toLowerCase())
+  if (!lower.includes('text')) return false
+  return !lower.some((m) => m === 'image' || m === 'video' || m === 'audio')
 }
 
 export async function listProviderModels(id: AiProviderId, apiKey: string): Promise<string[]> {
@@ -112,16 +116,15 @@ export async function listProviderModels(id: AiProviderId, apiKey: string): Prom
     }
 
     const payload = (await response.json()) as {
-      data?: Array<{ id?: string }>
-      models?: Array<{ name?: string; id?: string }>
+      data?: ListedModelEntry[]
+      models?: ListedModelEntry[]
     }
-    const rawIds = [
-      ...(payload.data ?? []).map((item) => item.id ?? ''),
-      ...(payload.models ?? []).map((item) => item.id ?? item.name ?? '')
-    ]
+    const rawEntries = [...(payload.data ?? []), ...(payload.models ?? [])]
 
     const cleaned = new Set<string>()
-    for (const raw of rawIds) {
+    for (const entry of rawEntries) {
+      if (!hasOnlyTextOutput(entry)) continue
+      const raw = entry.id ?? entry.name ?? ''
       const normalized = raw.replace(/^models\//i, '').trim()
       if (isUsefulChatModel(id, normalized)) cleaned.add(normalized)
     }

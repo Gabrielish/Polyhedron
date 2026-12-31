@@ -1,6 +1,7 @@
 export interface UserNote {
   id: string
   text: string
+  done?: boolean
 }
 
 const NOTES_STORAGE_PREFIX = 'polyhedron.notes:v1:'
@@ -42,9 +43,11 @@ export function readNotes(key: string): UserNote[] {
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(key) ?? '[]')
     if (!Array.isArray(parsed)) return []
-    return parsed.filter((note): note is UserNote => Boolean(
-      note && typeof note.id === 'string' && typeof note.text === 'string' && note.text.trim()
-    ))
+    return parsed
+      .filter((note): note is UserNote =>
+        Boolean(note && typeof note.id === 'string' && typeof note.text === 'string' && note.text.trim())
+      )
+      .map((note) => (note.done ? { id: note.id, text: note.text, done: true } : { id: note.id, text: note.text }))
   } catch {
     return []
   }

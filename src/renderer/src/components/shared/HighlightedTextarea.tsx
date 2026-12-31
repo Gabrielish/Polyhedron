@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { renderSource } from '@/utils/renderSource'
 
@@ -60,7 +60,13 @@ export const HighlightedTextarea = forwardRef<HTMLTextAreaElement, HighlightedTe
     const resizeAutoGrow = useCallback(() => {
       if (!autoGrow) return
       const textarea = textareaRef.current
-      if (!textarea || textarea.clientWidth === 0) return
+      if (!textarea) return
+      // Fast path for empty textareas: avoid forcing synchronous clientWidth/scrollHeight layout reflows.
+      if (!textarea.value) {
+        if (textarea.style.height) textarea.style.height = ''
+        return
+      }
+      if (textarea.clientWidth === 0) return
       textarea.style.height = 'auto'
       if (textarea.scrollHeight > 0) {
         textarea.style.height = `${textarea.scrollHeight}px`
@@ -87,6 +93,18 @@ export const HighlightedTextarea = forwardRef<HTMLTextAreaElement, HighlightedTe
       return () => observer.disconnect()
     }, [autoGrow, resizeAutoGrow])
 
+    const renderedOverlay = useMemo(() => {
+      if (disableOverlay || !draft) return null
+      return renderSource(draft, {
+        variant: 'editor',
+        highlightQuery,
+        highlightAllWords,
+        highlightWholeWords,
+        searchHighlight,
+        whitespaceHighlight: true
+      })
+    }, [disableOverlay, draft, highlightQuery, highlightAllWords, highlightWholeWords, searchHighlight])
+
     return (
       <div
         data-overlay={disableOverlay ? 'off' : 'on'}
@@ -100,22 +118,15 @@ export const HighlightedTextarea = forwardRef<HTMLTextAreaElement, HighlightedTe
         <div
           ref={overlayRef}
           aria-hidden="true"
-          style={{ color: '#e5e5e5' }}
+          style={{ color: 'var(--poly-fg, #e5e5e5)' }}
           className={cn(
-            'pointer-events-none absolute inset-0 z-0 overflow-hidden px-2.5 py-2 font-sans text-[13px] leading-[1.55] text-neutral-200 whitespace-pre-wrap break-words',
+            'pointer-events-none absolute inset-0 z-0 overflow-hidden px-2.5 py-2 font-sans text-[13px] leading-[1.55] whitespace-pre-wrap break-words',
             disableOverlay && 'invisible',
             overlayClassName
           )}
         >
           {draft ? (
-            renderSource(draft, {
-              variant: 'editor',
-              highlightQuery,
-              highlightAllWords,
-              highlightWholeWords,
-              searchHighlight,
-              whitespaceHighlight: true
-            })
+            renderedOverlay
           ) : (
             <span className="italic text-neutral-600">{placeholder}</span>
           )}
@@ -154,9 +165,9 @@ export const HighlightedTextarea = forwardRef<HTMLTextAreaElement, HighlightedTe
             caretColor: 'var(--poly-fg, #e5e5e5)'
           }}
           className={cn(
-            'relative z-10 box-border w-full resize-none !bg-transparent px-2.5 py-2 font-sans text-[13px] leading-[1.55] caret-neutral-200 focus:outline-none',
+            'relative z-10 box-border w-full resize-none !bg-transparent px-2.5 py-2 font-sans text-[13px] leading-[1.55] focus:outline-none',
             disableOverlay
-              ? '!text-neutral-200 placeholder:!text-neutral-600'
+              ? 'placeholder:!text-neutral-600'
               : '!text-transparent placeholder:!text-transparent',
             className
           )}

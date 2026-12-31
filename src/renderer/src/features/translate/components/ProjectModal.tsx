@@ -109,17 +109,12 @@ function ProjectModalContent({
   }
 
   const title = mode === 'new' ? 'New Project' : 'Projects'
-  const description =
-    mode === 'new'
-      ? 'Choose your game profile, language pair, and localization file.'
-      : 'Open or re-import localization files for your saved projects.'
 
   return (
     <>
       <ModalShell
         open={!importFlow.preparedImport}
         title={title}
-        description={description}
         icon={mode === 'new' ? <FolderPlus size={17} /> : <FolderOpen size={17} />}
         sizeClassName="max-w-2xl"
         panelClassName="flex max-h-[min(86vh,720px)] flex-col"

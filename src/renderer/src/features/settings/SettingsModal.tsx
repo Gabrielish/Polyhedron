@@ -1,7 +1,9 @@
 import {
   ArrowDownUp,
   ArrowDownWideNarrow,
+  ArrowLeftRight,
   ArrowRightToLine,
+  ArrowUpRight,
   BarChart2,
   BookOpen,
   Boxes,
@@ -17,13 +19,13 @@ import {
   Copy,
   Download,
   Equal,
-  Eye,
+  ExternalLink,
   Flag,
   Folder,
   FolderOpen,
-  FolderSync,
+  Gamepad2,
+  Gift,
   GitBranch,
-  HardDriveDownload,
   Hash,
   Highlighter,
   History,
@@ -35,32 +37,34 @@ import {
   Moon,
   NotebookPen,
   Palette,
+  PanelTop,
   Pencil,
   Plus,
   RefreshCw,
   Replace,
-  Save,
+  ScrollText,
   Search,
   Settings,
-  SlidersHorizontal,
   Sparkles,
   SquareDashed,
   Sun,
   Swords,
+  Tag,
   Trash2,
   Upload,
   User,
   WandSparkles,
   X
 } from 'lucide-react'
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import logoSvg from '@/assets/polyhedron-logo.svg?raw'
 import { DeleteModConfirm } from '@/components/mods/DeleteModConfirm'
-import { AppMessage } from '@/components/shared/AppMessage'
 import { AppTooltip } from '@/components/shared/AppTooltip'
 import { AppIconBadge } from '@/components/shared/PolyhedronMark'
+import { MAX_ACCENT_FAVORITES } from '@/utils/accentFavorites'
+import { ThemedColorPickerPopover } from '@/components/shared/ThemedColorPicker'
 import { RELEASE_NOTES, type ReleaseChangeTag } from '@/data/releases'
 import {
   type AppIconStyle,
@@ -110,10 +114,59 @@ import { InjectLocalizationPage } from '@/pages/InjectLocalizationPage'
 import { MetricsPage } from '@/pages/MetricsPage'
 import { ModsPage } from '@/pages/ModsPage'
 import { WorkspacePage } from '@/pages/WorkspacePage'
-import type { ConfigKey, DeleteModResult, ModInfo } from '@/types'
+import type { ConfigKey, DeleteModResult, Language, ModInfo } from '@/types'
 import { formatSyncDate } from '@/utils/formatSyncDate'
 import { normalizeSearchText } from '@/utils/search'
 import type { CloudAccountInfo, CloudProviderId, UpdateState } from '../../../../preload/api-types'
+
+const CLOUD_ACCOUNT_CACHE_KEY = 'polyhedron.cloud-account-cache'
+const LAST_SETTINGS_SECTION_KEY = 'polyhedron.settings-last-section'
+
+function readLastSettingsSection(): ActiveSection {
+  try {
+    const raw = localStorage.getItem(LAST_SETTINGS_SECTION_KEY)
+    if (raw && SECTIONS.some((section) => section.id === raw)) {
+      return raw as ActiveSection
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'general'
+}
+
+function readCachedCloudAccount(): CloudAccount | null {
+  try {
+    const raw = localStorage.getItem(CLOUD_ACCOUNT_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<CloudAccount>
+    if (typeof parsed.connected !== 'boolean') return null
+    return parsed as CloudAccount
+  } catch {
+    return null
+  }
+}
+
+function writeCachedCloudAccount(account: CloudAccount | null): void {
+  try {
+    if (!account || !account.connected) {
+      localStorage.removeItem(CLOUD_ACCOUNT_CACHE_KEY)
+      return
+    }
+    localStorage.setItem(
+      CLOUD_ACCOUNT_CACHE_KEY,
+      JSON.stringify({
+        connected: account.connected,
+        provider: account.provider,
+        providerLabel: account.providerLabel,
+        displayName: account.displayName,
+        emailAddress: account.emailAddress,
+        photoLink: account.photoLink
+      })
+    )
+  } catch {
+    // ignore storage errors
+  }
+}
 
 const LOGO_PATH = logoSvg.match(/<path\b[^>]*\bd="([^"]+)"/)?.[1] ?? ''
 
@@ -155,7 +208,8 @@ const SECTIONS: SectionMeta[] = [
     title: 'General',
     subtitle: 'Configure language, editor behavior, and default translation metadata.',
     icon: Settings,
-    keywords: 'general language page size strings counters developer notes author source target default'
+    keywords:
+      'general language page size strings counters developer notes auto open startup last project default game compact rows ai variants author source target'
   },
   {
     id: 'appearance',
@@ -172,7 +226,7 @@ const SECTIONS: SectionMeta[] = [
     label: 'Toolbar',
     title: 'Toolbar',
     subtitle: 'Customize the navigation bar, search tools, and translation row actions.',
-    icon: SlidersHorizontal,
+    icon: PanelTop,
     keywords: 'toolbar navigation dock pagination outer border ring customization search row controls drag reorder hide show'
   },
   {
@@ -190,7 +244,7 @@ const SECTIONS: SectionMeta[] = [
     label: 'Prompts & Similarity',
     title: 'Prompts & Similarity',
     subtitle: 'Manage translation prompt templates and reference similarity matching.',
-    icon: BookOpen,
+    icon: ScrollText,
     keywords: 'prompts slots templates similarity examples matching threshold'
   },
   {
@@ -217,7 +271,7 @@ const SECTIONS: SectionMeta[] = [
     label: 'Import & Export',
     title: 'Import & Export',
     subtitle: 'Import or export portable .pws backups and translation packages.',
-    icon: FolderSync,
+    icon: ArrowLeftRight,
     keywords: 'workspace import export pws backup pak zip xml translation'
   },
   {
@@ -225,8 +279,8 @@ const SECTIONS: SectionMeta[] = [
     group: 'WORKSPACE',
     label: 'Game Injection',
     title: 'Game Injection',
-    subtitle: "Install translations directly into Baldur's Gate 3 or Divinity: Original Sin.",
-    icon: HardDriveDownload,
+    subtitle: "Install translations directly into your game's localization or Mods folder.",
+    icon: Gamepad2,
     keywords: 'inject localization game english pak mod mods modsettings divinity dos1 dos2 windows macos bg3 install'
   },
   {
@@ -268,6 +322,8 @@ function ColorHexPill({
   ariaLabel: string
 }): React.JSX.Element {
   const [draft, setDraft] = useState(value.replace(/^#/, ''))
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const pillRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setDraft(value.replace(/^#/, ''))
@@ -280,17 +336,22 @@ function ColorHexPill({
   }
 
   return (
-    <div className="inline-flex h-8.5 items-center gap-2 rounded-full border border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#121216)] pl-2 pr-3.5 transition-colors focus-within:border-[var(--poly-border-strong,#3c3c48)]">
-      <label className="relative flex h-4.5 w-4.5 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[5px] border border-white/15">
+    <div
+      ref={pillRef}
+      className={`inline-flex h-8.5 items-center gap-2 rounded-full border bg-[var(--poly-surface,#121216)] pl-2 pr-3.5 transition-colors focus-within:border-[var(--poly-border-strong,#3c3c48)] ${
+        pickerOpen ? 'border-[var(--poly-border-strong,#3c3c48)]' : 'border-[var(--poly-border,#23232a)]'
+      }`}
+    >
+      <button
+        type="button"
+        aria-label={`Pick ${ariaLabel}`}
+        aria-expanded={pickerOpen}
+        aria-haspopup="dialog"
+        onClick={() => setPickerOpen((open) => !open)}
+        className="relative flex h-4.5 w-4.5 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[5px] border border-black/15"
+      >
         <span className="h-full w-full" style={{ backgroundColor: value }} />
-        <input
-          type="color"
-          aria-label={`Pick ${ariaLabel}`}
-          value={value}
-          onChange={(event) => handleInput(event.target.value)}
-          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-        />
-      </label>
+      </button>
       <span className="font-mono text-[13px] text-[#6d6e78] select-none">#</span>
       <input
         type="text"
@@ -299,6 +360,14 @@ function ColorHexPill({
         maxLength={6}
         onChange={(event) => handleInput(event.target.value)}
         className="w-[60px] bg-transparent font-mono text-[13px] uppercase text-[var(--poly-fg,#f1f1f1)] focus:outline-none"
+      />
+      <ThemedColorPickerPopover
+        open={pickerOpen}
+        value={value}
+        anchorRef={pillRef}
+        ariaLabel={ariaLabel}
+        onChange={handleInput}
+        onClose={() => setPickerOpen(false)}
       />
     </div>
   )
@@ -499,7 +568,7 @@ function OverlayScrollArea({
     height: 0,
     visible: false
   })
-  const [hovered, setHovered] = useState(false)
+  const [thumbHovered, setThumbHovered] = useState(false)
   const [scrolling, setScrolling] = useState(false)
   const [dragging, setDragging] = useState(false)
   const hideTimerRef = useRef<number | null>(null)
@@ -588,17 +657,10 @@ function OverlayScrollArea({
   }
 
   const Tag = as
-  const showThumb = thumb.visible && (hovered || scrolling || dragging)
+  const showThumb = thumb.visible && (scrolling || dragging || thumbHovered)
 
   return (
-    <div
-      className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
-      onMouseEnter={() => {
-        setHovered(true)
-        syncThumb()
-      }}
-      onMouseLeave={() => setHovered(false)}
-    >
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
       <Tag
         ref={setNode as never}
         onScroll={handleScroll}
@@ -610,6 +672,10 @@ function OverlayScrollArea({
         <div
           aria-hidden="true"
           onMouseDown={handleThumbMouseDown}
+          onMouseEnter={() => {
+            if (showThumb) setThumbHovered(true)
+          }}
+          onMouseLeave={() => setThumbHovered(false)}
           style={{
             top: thumb.top,
             height: thumb.height
@@ -663,10 +729,7 @@ function InlineTextSetting({
   configKey,
   value,
   onSave,
-  placeholder,
-  saveLabel,
-  savedLabel,
-  successMessage
+  placeholder
 }: {
   label: string
   description?: string
@@ -674,52 +737,78 @@ function InlineTextSetting({
   value: string
   onSave: (key: ConfigKey, value: string) => Promise<void>
   placeholder?: string
-  saveLabel: string
-  savedLabel: string
-  successMessage: string
 }): React.JSX.Element {
   const [draft, setDraft] = useState(value)
   const [saved, setSaved] = useState(false)
+  const lastCommittedRef = useRef(value)
+  const debounceRef = useRef<number | null>(null)
+  const savedTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     setDraft(value)
+    lastCommittedRef.current = value
   }, [value])
 
-  const handleSave = async () => {
-    await onSave(configKey, draft)
-    setSaved(true)
-    toast.success(successMessage)
-    setTimeout(() => setSaved(false), 1500)
-  }
+  useEffect(
+    () => () => {
+      if (debounceRef.current !== null) window.clearTimeout(debounceRef.current)
+      if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current)
+    },
+    []
+  )
+
+  const commit = useCallback(
+    (nextValue: string) => {
+      if (debounceRef.current !== null) {
+        window.clearTimeout(debounceRef.current)
+        debounceRef.current = null
+      }
+      if (nextValue === lastCommittedRef.current) return
+      lastCommittedRef.current = nextValue
+      void onSave(configKey, nextValue).then(() => {
+        setSaved(true)
+        if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current)
+        savedTimerRef.current = window.setTimeout(() => setSaved(false), 1400)
+      })
+    },
+    [configKey, onSave]
+  )
 
   return (
     <ModalSettingRow
       label={label}
       description={description}
       control={
-        <div className="relative w-56 max-w-full">
+        <div className="relative w-48 max-w-full">
           <input
             id={`modal-setting-${configKey}`}
             type="text"
             value={draft}
             onChange={(event) => {
-              setDraft(event.target.value)
+              const next = event.target.value
+              setDraft(next)
               setSaved(false)
+              if (debounceRef.current !== null) window.clearTimeout(debounceRef.current)
+              debounceRef.current = window.setTimeout(() => commit(next), 450)
             }}
+            onBlur={() => commit(draft)}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') void handleSave()
+              if (event.key === 'Enter') {
+                commit(draft)
+                event.currentTarget.blur()
+              }
             }}
             placeholder={placeholder}
-            className="h-8.5 w-full rounded-full border border-[var(--poly-border,#24242b)] bg-[var(--poly-surface,#141418)] pl-3.5 pr-20 text-[13px] text-neutral-100 placeholder:text-[#62636d] transition-colors focus:border-[var(--poly-accent)] focus:outline-none"
+            className="h-8.5 w-full rounded-full border border-[var(--poly-border,#24242b)] bg-[var(--poly-surface,#141418)] pl-3.5 pr-8 text-[13px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#62636d] transition-colors focus:border-[var(--poly-border-strong,#3c3c48)] focus:outline-none"
           />
-          <button
-            type="button"
-            onClick={() => void handleSave()}
-            className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-6.5 cursor-pointer items-center gap-1 rounded-full border border-[var(--poly-border-strong,#30303a)] bg-[var(--poly-surface-elevated,#212128)] px-2.5 text-[11px] font-medium text-neutral-200 transition-colors hover:bg-[var(--poly-surface-elevated,#2a2a33)] hover:text-white"
-          >
-            {saved ? <Check size={11} /> : <Save size={11} />}
-            <span>{saved ? savedLabel : saveLabel}</span>
-          </button>
+          {saved && (
+            <Check
+              size={13}
+              strokeWidth={2.3}
+              aria-hidden="true"
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-emerald-400"
+            />
+          )}
         </div>
       }
     />
@@ -754,6 +843,7 @@ function ToolbarPreferenceList<Id extends string>({
     length: <ArrowDownWideNarrow size={13.5} />,
     'edge-spaces': <SquareDashed size={13.5} />,
     'content-id': <Hash size={13.5} />,
+    'context-tags': <Tag size={13.5} />,
     highlight: <Highlighter size={14} />,
     suggestions: <Sparkles size={14} />,
     replace: <Replace size={14} />,
@@ -762,7 +852,7 @@ function ToolbarPreferenceList<Id extends string>({
     history: <History size={13.5} strokeWidth={1.75} />,
     'apply-tag': <Code2 size={13.5} strokeWidth={1.75} />,
     'review-note': <Flag size={13} strokeWidth={1.75} />,
-    'reveal-in-translate': <Eye size={13.5} strokeWidth={1.75} />,
+    'reveal-in-translate': <ArrowUpRight size={13.5} strokeWidth={1.75} />,
     notes: <NotebookPen size={13.5} strokeWidth={1.75} />,
     'status-untranslated': <CircleDashed size={13} strokeWidth={1.75} />,
     'status-not-verified': <CircleX size={13} strokeWidth={1.75} />,
@@ -953,11 +1043,17 @@ function ToolbarPreferenceList<Id extends string>({
   )
 }
 
+const DEFAULT_SETTINGS_LANGUAGES: Language[] = [
+  { id: 1, code: 'en', name: 'English', createdAt: '', updatedAt: '' },
+  { id: 2, code: 'ro', name: 'Romanian', createdAt: '', updatedAt: '' }
+]
+let cachedSettingsLanguages: Language[] | null = null
+
 export function SettingsModal({
   open,
   onClose,
   onOpenWhatsNew,
-  initialSection = 'general'
+  initialSection
 }: {
   open: boolean
   onClose: () => void
@@ -1006,22 +1102,36 @@ export function SettingsModal({
     uiFontSize,
     setUiFontSize,
     translateLayout,
-    setTranslateLayout
+    setTranslateLayout,
+    titleBarLogoAccent,
+    setTitleBarLogoAccent
   } = useTheme()
   const session = useTranslationSession()
   const { t } = useAppTranslation(['settings', 'common', 'toasts'])
 
-  const [activeSection, setActiveSection] = useState<ActiveSection>(initialSection)
+  const [activeSection, setActiveSection] = useState<ActiveSection>(
+    () => initialSection ?? readLastSettingsSection()
+  )
   const contentScrollRef = useRef<HTMLDivElement>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [projects, setProjects] = useState<ModInfo[]>([])
+  const [availableLanguages, setAvailableLanguages] = useState<Language[]>(
+    () => cachedSettingsLanguages ?? DEFAULT_SETTINGS_LANGUAGES
+  )
+  const [aiDefaultVariants, setAiDefaultVariants] = useState<1 | 2 | 3>(() => {
+    try {
+      const raw = Number(localStorage.getItem('polyhedron.ai-variant-count'))
+      return raw === 1 || raw === 2 || raw === 3 ? raw : 1
+    } catch {
+      return 1
+    }
+  })
   const [projectsLoading, setProjectsLoading] = useState(false)
   const [projectSearch, setProjectSearch] = useState('')
   const [projectGameFilter, setProjectGameFilter] = useState<'all' | 'bg3' | 'dos2' | 'dos1'>('all')
   const [renameTarget, setRenameTarget] = useState<ModInfo | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
 
-  const [selectedFavoriteSlot, setSelectedFavoriteSlot] = useState<number | null>(null)
   const [previewExpanded, setPreviewExpanded] = useState(false)
   const [advancedExpanded, setAdvancedExpanded] = useState(false)
   const [relaunchingIcon, setRelaunchingIcon] = useState(false)
@@ -1035,7 +1145,7 @@ export function SettingsModal({
   const [forceUpdateConfirmOpen, setForceUpdateConfirmOpen] = useState(false)
   const [expandedRelease, setExpandedRelease] = useState<string | null>(RELEASE_NOTES[0].version)
   const manualUpdateCheck = useRef(false)
-  const [cloudAccount, setCloudAccount] = useState<CloudAccount | null>(null)
+  const [cloudAccount, setCloudAccount] = useState<CloudAccount | null>(readCachedCloudAccount)
   const [cloudAccountBusy, setCloudAccountBusy] = useState(false)
   const [accountRefreshing, setAccountRefreshing] = useState(false)
   const [hideIdentity, setHideIdentity] = useState(() => {
@@ -1078,6 +1188,14 @@ export function SettingsModal({
     cloudAccount.emailAddress?.trim().toLowerCase() === 'gabrielbundea1@gmail.com'
 
   useEffect(() => {
+    writeCachedCloudAccount(cloudAccount)
+  }, [cloudAccount])
+
+  useEffect(() => {
+    void window.api.cloud.account().then(setCloudAccount).catch(() => undefined)
+  }, [])
+
+  useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
     const onChange = (): void => setPrefersDark(media.matches)
     media.addEventListener('change', onChange)
@@ -1101,8 +1219,16 @@ export function SettingsModal({
   }, [session.sourceLang, session.targetLang, config])
 
   useEffect(() => {
+    try {
+      localStorage.setItem(LAST_SETTINGS_SECTION_KEY, activeSection)
+    } catch {
+      // ignore storage errors
+    }
+  }, [activeSection])
+
+  useEffect(() => {
     if (!open) return
-    setActiveSection(initialSection)
+    if (initialSection) setActiveSection(initialSection)
     setSearchQuery('')
     setProjectSearch('')
     setProjectGameFilter('all')
@@ -1111,11 +1237,26 @@ export function SettingsModal({
   useEffect(() => {
     if (!open) return
     void loadProjects()
+    void window.api.language
+      .getAll()
+      .then((list) => {
+        if (list.length > 0) {
+          cachedSettingsLanguages = list
+          setAvailableLanguages(list)
+        }
+      })
+      .catch(() => undefined)
     void window.api.log.getPath().then(setLogPath).catch(() => undefined)
     void window.api.app.getVersion().then(setAppVersion).catch(() => undefined)
     setLastCloudUpload(localStorage.getItem('polyhedron.cloud-sync.last-uploaded'))
     setLastCloudDownload(localStorage.getItem('polyhedron.cloud-sync.last-downloaded'))
     void window.api.cloud.account().then(setCloudAccount).catch(() => undefined)
+    try {
+      const raw = Number(localStorage.getItem('polyhedron.ai-variant-count'))
+      setAiDefaultVariants(raw === 1 || raw === 2 || raw === 3 ? raw : 1)
+    } catch {
+      // ignore storage errors
+    }
   }, [open, loadProjects])
 
   useEffect(() => {
@@ -1221,12 +1362,9 @@ export function SettingsModal({
 
   if (!open) return null
 
-  const applyAccentValue = (fullHex: string) => {
-    setAccent(fullHex)
-    if (selectedFavoriteSlot !== null && selectedFavoriteSlot >= 3) {
-      setAccentFavorites(accentFavorites.map((color, index) => (index === selectedFavoriteSlot ? fullHex : color)))
-    }
-  }
+  const savedAccents = accentFavorites.filter((c): c is string => typeof c === 'string')
+  const accentAlreadySaved = savedAccents.some((c) => c.toUpperCase() === accent.toUpperCase())
+  const canSaveAccent = savedAccents.length < MAX_ACCENT_FAVORITES && !accentAlreadySaved
 
   const matchedPreset = DARK_THEME_PRESETS.find(
     (preset) =>
@@ -1788,6 +1926,17 @@ export function SettingsModal({
                             }
                           />
                           <ModalSettingRow
+                            label="Compact translation rows"
+                            description="Tighten vertical spacing to display more strings on screen at once."
+                            control={
+                              <ToggleSwitch
+                                ariaLabel="Compact translation rows"
+                                checked={compactRows}
+                                onToggle={() => setCompactRows(!compactRows)}
+                              />
+                            }
+                          />
+                          <ModalSettingRow
                             label={t('fields.showCounters')}
                             description={t('descriptions.showCounters')}
                             control={
@@ -1819,45 +1968,147 @@ export function SettingsModal({
                               />
                             }
                           />
+                          <ModalSettingRow
+                            label="Auto-open last project"
+                            description="Automatically open your last active project on startup."
+                            control={
+                              <ToggleSwitch
+                                ariaLabel="Auto-open last project"
+                                checked={config['auto_open_last_project'] !== 'false'}
+                                onToggle={() =>
+                                  void set(
+                                    'auto_open_last_project',
+                                    String(config['auto_open_last_project'] === 'false')
+                                  )
+                                }
+                              />
+                            }
+                          />
+                          <ModalSettingRow
+                            label="Ask AI default variants"
+                            description="Number of suggestions generated by default in Ask AI."
+                            control={
+                              <div
+                                role="group"
+                                aria-label="Ask AI default variants"
+                                className="inline-flex items-center gap-0.5 rounded-full border border-white/[0.09] bg-[var(--poly-surface-deep,#0e0f13)] p-[3px]"
+                              >
+                                {([1, 2, 3] as const).map((count) => {
+                                  const active = aiDefaultVariants === count
+                                  return (
+                                    <button
+                                      key={count}
+                                      type="button"
+                                      aria-pressed={active}
+                                      onClick={() => {
+                                        setAiDefaultVariants(count)
+                                        try {
+                                          localStorage.setItem('polyhedron.ai-variant-count', String(count))
+                                        } catch {
+                                          // ignore storage errors
+                                        }
+                                      }}
+                                      className={`inline-flex h-7 min-w-8 cursor-pointer items-center justify-center rounded-full px-2.5 text-[12.5px] tabular-nums transition-colors ${
+                                        active
+                                          ? 'border border-white/[0.15] bg-[var(--poly-surface-elevated,#252730)] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.09),0_1px_2px_rgba(0,0,0,0.45)]'
+                                          : 'border border-transparent text-[#9fa3b2] hover:text-white'
+                                      }`}
+                                    >
+                                      {count}
+                                    </button>
+                                  )
+                                })}
+                              </div>
+                            }
+                          />
                         </div>
                       </div>
 
                       <div>
                         <h3 className="mb-3 text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">Translation Defaults</h3>
                         <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+                          <ModalSettingRow
+                            label="Default game"
+                            description="Default game profile pre-selected for new projects."
+                            control={
+                              <PillSelect
+                                ariaLabel="Default game"
+                                value={
+                                  config['last_game_profile'] === 'dos1' ||
+                                  config['last_game_profile'] === 'dos2'
+                                    ? config['last_game_profile']
+                                    : 'bg3'
+                                }
+                                onChange={(value) => {
+                                  void set('last_game_profile', value)
+                                }}
+                                options={[
+                                  { value: 'bg3', label: "Baldur's Gate 3" },
+                                  { value: 'dos2', label: 'Divinity: Original Sin 2' },
+                                  { value: 'dos1', label: 'Divinity: Original Sin' }
+                                ]}
+                              />
+                            }
+                          />
                           <InlineTextSetting
                             label={t('fields.defaultAuthor')}
-                            description="Author used for new translations."
+                            description="Author written into exported .pak mod metadata."
                             configKey="author"
                             value={config['author'] ?? ''}
                             onSave={set}
                             placeholder={t('placeholders.author')}
-                            saveLabel={t('buttons.save')}
-                            savedLabel={t('buttons.saved')}
-                            successMessage={t('settings.saved', { ns: 'toasts', label: t('fields.defaultAuthor') })}
                           />
-                          <InlineTextSetting
-                            label={t('fields.defaultSourceLanguage')}
-                            description="Default language to translate from."
-                            configKey="last_source_lang"
-                            value={config['last_source_lang'] ?? ''}
-                            onSave={set}
-                            placeholder={t('placeholders.sourceLanguage')}
-                            saveLabel={t('buttons.save')}
-                            savedLabel={t('buttons.saved')}
-                            successMessage={t('settings.saved', { ns: 'toasts', label: t('fields.defaultSourceLanguage') })}
-                          />
-                          <InlineTextSetting
-                            label={t('fields.defaultTargetLanguage')}
-                            description="Default language to translate into."
-                            configKey="last_target_lang"
-                            value={config['last_target_lang'] ?? ''}
-                            onSave={set}
-                            placeholder={t('placeholders.targetLanguage')}
-                            saveLabel={t('buttons.save')}
-                            savedLabel={t('buttons.saved')}
-                            successMessage={t('settings.saved', { ns: 'toasts', label: t('fields.defaultTargetLanguage') })}
-                          />
+                          {(() => {
+                            const sourceCode = (config['last_source_lang'] || 'en').trim()
+                            const targetCode = (config['last_target_lang'] || 'ro').trim()
+                            const buildLangOptions = (currentCode: string) => {
+                              const opts = availableLanguages.map((lang) => ({
+                                value: lang.code,
+                                label: `${lang.name} (${lang.code})`
+                              }))
+                              if (currentCode && !opts.some((o) => o.value === currentCode)) {
+                                opts.unshift({ value: currentCode, label: currentCode })
+                              }
+                              return opts.length > 0
+                                ? opts
+                                : [
+                                    { value: 'en', label: 'English (en)' },
+                                    { value: 'ro', label: 'Romanian (ro)' }
+                                  ]
+                            }
+                            return (
+                              <>
+                                <ModalSettingRow
+                                  label={t('fields.defaultSourceLanguage')}
+                                  description="Default language to translate from."
+                                  control={
+                                    <PillSelect
+                                      ariaLabel={t('fields.defaultSourceLanguage')}
+                                      value={sourceCode}
+                                      onChange={(value) => {
+                                        void set('last_source_lang', value)
+                                      }}
+                                      options={buildLangOptions(sourceCode)}
+                                    />
+                                  }
+                                />
+                                <ModalSettingRow
+                                  label={t('fields.defaultTargetLanguage')}
+                                  description="Default language to translate into."
+                                  control={
+                                    <PillSelect
+                                      ariaLabel={t('fields.defaultTargetLanguage')}
+                                      value={targetCode}
+                                      onChange={(value) => {
+                                        void set('last_target_lang', value)
+                                      }}
+                                      options={buildLangOptions(targetCode)}
+                                    />
+                                  }
+                                />
+                              </>
+                            )
+                          })()}
                         </div>
                       </div>
                     </div>
@@ -2020,7 +2271,6 @@ export function SettingsModal({
                                   onChange={(value) => {
                                     const chosen = LIGHT_THEME_PRESETS.find((item) => item.id === value)
                                     if (!chosen) return
-                                    setSelectedFavoriteSlot(null)
                                     applyLightPreset(chosen)
                                   }}
                                   options={[
@@ -2042,7 +2292,6 @@ export function SettingsModal({
                                   onChange={(value) => {
                                     const chosen = DARK_THEME_PRESETS.find((item) => item.id === value)
                                     if (!chosen) return
-                                    setSelectedFavoriteSlot(null)
                                     applyDarkPreset(chosen)
                                   }}
                                   options={[
@@ -2086,7 +2335,7 @@ export function SettingsModal({
                               <ColorHexPill
                                 ariaLabel="accent color"
                                 value={accent}
-                                onChange={applyAccentValue}
+                                onChange={setAccent}
                               />
                             }
                           />
@@ -2104,45 +2353,58 @@ export function SettingsModal({
                           />
 
                           <ModalSettingRow
-                            label="Favorite accents"
+                            label="Saved accents"
+                            description={
+                              savedAccents.length > 0
+                                ? 'Click to apply, or right-click a swatch to remove.'
+                                : 'Save the current accent for quick one-click switching.'
+                            }
                             control={
-                              <div className="flex items-center gap-2" role="group" aria-label="Favorite accent colors">
-                                {accentFavorites.map((color, index) => {
-                                  const isHighlighted =
-                                    color?.toUpperCase() === accent.toUpperCase() &&
-                                    (selectedFavoriteSlot === null || selectedFavoriteSlot === index)
+                              <div className="flex items-center gap-2" role="group" aria-label="Saved accent colors">
+                                {savedAccents.map((color) => {
+                                  const isHighlighted = color.toUpperCase() === accent.toUpperCase()
                                   return (
-                                    <Fragment key={index}>
-                                      {index === 3 && <span aria-hidden="true" className="mx-0.5 h-5 border-l border-[var(--poly-border,#26262e)]" />}
-                                      <button
-                                        type="button"
-                                        aria-label={color ? `Favorite color ${index + 1}: ${color}` : `Save current color to slot ${index + 1}`}
-                                        aria-pressed={isHighlighted}
-                                        onContextMenu={(event) => {
-                                          event.preventDefault()
-                                          if (index < 3) return
-                                          setAccentFavorites(accentFavorites.map((item, slot) => (slot === index ? null : item)))
-                                          if (selectedFavoriteSlot === index) setSelectedFavoriteSlot(null)
-                                        }}
-                                        onClick={() => {
-                                          setSelectedFavoriteSlot(index)
-                                          if (color) setAccent(color)
-                                          else setAccentFavorites(accentFavorites.map((item, slot) => (slot === index ? accent : item)))
-                                        }}
-                                        style={color ? { backgroundColor: color } : undefined}
-                                        className={`flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-transform hover:scale-110 ${
-                                          isHighlighted
-                                            ? 'border-[var(--poly-fg,#ffffff)] ring-2 ring-[var(--poly-fg,#ffffff)]/35 ring-offset-2 ring-offset-[var(--poly-surface-deep,#09090b)]'
-                                            : color
-                                              ? 'border-white/20'
-                                              : 'border-dashed border-[#444550] text-[#7c7d85] hover:border-neutral-300 hover:text-white'
-                                        }`}
-                                      >
-                                        {!color && <Plus size={12} />}
-                                      </button>
-                                    </Fragment>
+                                    <button
+                                      key={color}
+                                      type="button"
+                                      title={`${color} · Click to apply, right-click to remove`}
+                                      aria-label={`Saved accent ${color}`}
+                                      aria-pressed={isHighlighted}
+                                      onContextMenu={(event) => {
+                                        event.preventDefault()
+                                        setAccentFavorites(
+                                          savedAccents.filter((item) => item.toUpperCase() !== color.toUpperCase())
+                                        )
+                                      }}
+                                      onClick={() => setAccent(color)}
+                                      style={{ backgroundColor: color }}
+                                      className={`flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-transform hover:scale-110 ${
+                                        isHighlighted
+                                          ? 'border-[var(--poly-fg,#ffffff)] ring-2 ring-[var(--poly-fg,#ffffff)]/35 ring-offset-2 ring-offset-[var(--poly-surface-deep,#09090b)]'
+                                          : 'border-[var(--poly-border-strong,rgba(255,255,255,0.2))]'
+                                      }`}
+                                    />
                                   )
                                 })}
+                                {savedAccents.length < MAX_ACCENT_FAVORITES && (
+                                  <button
+                                    type="button"
+                                    disabled={!canSaveAccent}
+                                    title={
+                                      accentAlreadySaved
+                                        ? 'Current accent is already saved'
+                                        : 'Save current accent'
+                                    }
+                                    aria-label="Save current accent"
+                                    onClick={() => {
+                                      if (!canSaveAccent) return
+                                      setAccentFavorites([...savedAccents, accent.toUpperCase()])
+                                    }}
+                                    className="flex h-6.5 w-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-dashed border-[var(--poly-border-strong,#444550)] text-[#7c7d85] transition-colors hover:border-[var(--poly-fg-soft,#d4d5dc)] hover:text-[var(--poly-fg,#ffffff)] disabled:cursor-not-allowed disabled:opacity-35"
+                                  >
+                                    <Plus size={12} />
+                                  </button>
+                                )}
                               </div>
                             }
                           />
@@ -2181,16 +2443,14 @@ export function SettingsModal({
                                     </span>
                                     : [1]/[2]
                                   </div>
-                                  <div className="mt-2.5 flex items-center justify-between border-t border-[var(--poly-border,#222229)] pt-2.5 text-[13px]">
+                                  <div className="mt-2.5 border-t border-[var(--poly-border,#222229)] pt-2.5 text-[13px]">
                                     <span>Viteză de Mișcare: [1]/[2]</span>
-                                    <button
-                                      type="button"
-                                      style={{ backgroundColor: accent, color: logoForeground }}
-                                      className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold transition-opacity hover:opacity-90"
-                                    >
-                                      <Sparkles size={12} />
-                                      Save
-                                    </button>
+                                  </div>
+                                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--poly-surface-elevated,#23232a)]">
+                                    <div
+                                      className="h-full w-3/4 rounded-full"
+                                      style={{ backgroundColor: accent }}
+                                    />
                                   </div>
                                 </div>
                               </div>
@@ -2274,38 +2534,52 @@ export function SettingsModal({
                             }
                           />
 
+                          {appIconStyle === 'accent-background' && (
+                            <ModalSettingRow
+                              label="Symbol color"
+                              description="Color of the P symbol on the Filled app icon."
+                              control={
+                                <div
+                                  role="group"
+                                  aria-label="Filled app icon symbol color"
+                                  className="inline-flex items-center gap-0.5 rounded-full border border-white/[0.09] bg-[var(--poly-surface-deep,#0e0f13)] p-[3px]"
+                                >
+                                  {(['white', 'black'] as const).map((color) => {
+                                    const active = accentForeground === color
+                                    return (
+                                      <button
+                                        key={color}
+                                        type="button"
+                                        aria-pressed={active}
+                                        onClick={() => setAccentForeground(color)}
+                                        className={`inline-flex h-7 cursor-pointer items-center gap-2 rounded-full px-3 text-[12.5px] transition-colors ${
+                                          active
+                                            ? 'border border-white/[0.15] bg-[var(--poly-surface-elevated,#252730)] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.09),0_1px_2px_rgba(0,0,0,0.45)]'
+                                            : 'border border-transparent text-[#9fa3b2] hover:text-white'
+                                        }`}
+                                      >
+                                        <span
+                                          className="h-3.5 w-3.5 rounded-[4px] border border-white/25"
+                                          style={{ backgroundColor: color === 'white' ? '#FFFFFF' : '#000000' }}
+                                        />
+                                        <span>{color === 'white' ? 'White' : 'Black'}</span>
+                                      </button>
+                                    )
+                                  })}
+                                </div>
+                              }
+                            />
+                          )}
+
                           <ModalSettingRow
-                            label="Symbol & button text"
-                            description="Contrast color for accent buttons and the Filled app icon."
+                            label="Tint title bar logo"
+                            description="Color the P logo in the top bar with your active theme accent."
                             control={
-                              <div
-                                role="group"
-                                aria-label="Button and icon symbol color"
-                                className="inline-flex items-center gap-0.5 rounded-full border border-white/[0.09] bg-[var(--poly-surface-deep,#0e0f13)] p-[3px]"
-                              >
-                                {(['white', 'black'] as const).map((color) => {
-                                  const active = accentForeground === color
-                                  return (
-                                    <button
-                                      key={color}
-                                      type="button"
-                                      aria-pressed={active}
-                                      onClick={() => setAccentForeground(color)}
-                                      className={`inline-flex h-7 cursor-pointer items-center gap-2 rounded-full px-3 text-[12.5px] transition-colors ${
-                                        active
-                                          ? 'border border-white/[0.15] bg-[var(--poly-surface-elevated,#252730)] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.09),0_1px_2px_rgba(0,0,0,0.45)]'
-                                          : 'border border-transparent text-[#9fa3b2] hover:text-white'
-                                      }`}
-                                    >
-                                      <span
-                                        className="h-3.5 w-3.5 rounded-[4px] border border-white/25"
-                                        style={{ backgroundColor: color === 'white' ? '#FFFFFF' : '#000000' }}
-                                      />
-                                      <span>{color === 'white' ? 'White' : 'Black'}</span>
-                                    </button>
-                                  )
-                                })}
-                              </div>
+                              <ToggleSwitch
+                                ariaLabel="Tint title bar logo"
+                                checked={titleBarLogoAccent}
+                                onToggle={() => setTitleBarLogoAccent(!titleBarLogoAccent)}
+                              />
                             }
                           />
 
@@ -2358,16 +2632,17 @@ export function SettingsModal({
                                       className="inline-flex items-center gap-0.5 rounded-full border border-white/[0.09] bg-[var(--poly-surface-deep,#0e0f13)] p-[3px]"
                                     >
                                       {([
-                                        { id: 'narrow', label: 'Narrow' },
-                                        { id: 'default', label: 'Default' },
-                                        { id: 'wide', label: 'Wide' },
-                                        { id: 'fill', label: 'Fill' }
-                                      ] as Array<{ id: EditorWidthMode; label: string }>).map((opt) => {
+                                        { id: 'narrow', label: 'Narrow', title: '1080px max width' },
+                                        { id: 'medium', label: 'Medium', title: '1360px max width' },
+                                        { id: 'wide', label: 'Wide', title: '1680px max width' },
+                                        { id: 'fill', label: 'Fill', title: 'Full window width' }
+                                      ] as Array<{ id: EditorWidthMode; label: string; title: string }>).map((opt) => {
                                         const active = editorWidth === opt.id
                                         return (
                                           <button
                                             key={opt.id}
                                             type="button"
+                                            title={opt.title}
                                             aria-pressed={active}
                                             onClick={() => setEditorWidth(opt.id)}
                                             className={`inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-[12.5px] transition-colors ${
@@ -2383,17 +2658,6 @@ export function SettingsModal({
                                     </div>
                                   }
                                 />
-                                <ModalSettingRow
-                                  label="Compact translation rows"
-                                  description="Tighten vertical spacing to display more strings on screen at once."
-                                  control={
-                                    <ToggleSwitch
-                                      ariaLabel="Compact translation rows"
-                                      checked={compactRows}
-                                      onToggle={() => setCompactRows(!compactRows)}
-                                    />
-                                  }
-                                />
                               </div>
                             </div>
 
@@ -2404,7 +2668,7 @@ export function SettingsModal({
                               <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
                                 <ModalSettingRow
                                   label="Reduced motion"
-                                  description="Minimize UI animations, dock transitions, and seasonal effects."
+                                  description="Minimize UI animations and dock transitions."
                                   control={
                                     <ToggleSwitch
                                       ariaLabel="Reduced motion"
@@ -2690,7 +2954,7 @@ export function SettingsModal({
                                     <button
                                       type="button"
                                       onClick={() => setDeleteTarget(project.name)}
-                                      className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/8 px-3.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/18"
+                                      className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[#9b9da7] transition-colors hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
                                     >
                                       <Trash2 size={12.5} />
                                       Delete
@@ -2778,8 +3042,8 @@ export function SettingsModal({
 
                   {activeSection === 'updates' && (
                     <>
-                    <div className="rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)] p-5">
-                      <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="divide-y divide-[var(--poly-border,#15151a)] overflow-hidden rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
+                      <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-4">
                         <div className="flex min-w-0 flex-1 items-center gap-3.5">
                           {isAdministrator ? (
                             <button
@@ -2795,10 +3059,10 @@ export function SettingsModal({
                             <AppIconBadge className="h-10 w-10 rounded-[12px]" markClassName="h-[22px] w-[22px]" />
                           )}
                           <div className="min-w-0">
-                            <p className="text-[14px] font-medium text-neutral-100">Polyhedron</p>
+                            <p className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">Polyhedron</p>
                             <p className="mt-0.5 text-xs text-[#83858f]">
                               Installed version:{' '}
-                              <span className="font-medium text-neutral-200">
+                              <span className="font-medium text-[var(--poly-fg,#e5e5e8)]">
                                 v{appVersion || '—'}
                               </span>
                             </p>
@@ -2811,7 +3075,7 @@ export function SettingsModal({
                             onClick={onOpenWhatsNew}
                             className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
                           >
-                            <Sparkles size={13} />
+                            <Gift size={13} />
                             What&apos;s New
                           </button>
                           <button
@@ -2838,11 +3102,11 @@ export function SettingsModal({
                               return (
                                 <>
                                   <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between px-3.5" style={{ clipPath: `inset(0 0 0 ${percent}%)` }}>
-                                    <span className="flex items-center gap-2"><Download size={13} /> Downloading…</span>
+                                    <span className="flex items-center gap-2"><LoaderCircle size={13} className="animate-spin" /> Downloading…</span>
                                     <span className="tabular-nums">{percent}%</span>
                                   </span>
-                                  <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between px-3.5" style={{ clipPath: `inset(0 ${100 - percent}% 0 0)`, color: logoForeground }}>
-                                    <span className="flex items-center gap-2"><Download size={13} /> Downloading…</span>
+                                  <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between px-3.5" style={{ clipPath: `inset(0 ${100 - percent}% 0 0)`, color: 'var(--poly-accent-contrast, #ffffff)' }}>
+                                    <span className="flex items-center gap-2"><LoaderCircle size={13} className="animate-spin" /> Downloading…</span>
                                     <span className="tabular-nums">{percent}%</span>
                                   </span>
                                 </>
@@ -2850,28 +3114,71 @@ export function SettingsModal({
                             })()}
                             {updateState?.status === 'downloaded' && <><RefreshCw size={13} /> Restart to update</>}
                             {updateState?.status === 'force-downloaded' && <><Download size={13} /> Install latest build</>}
-                            {isMacOS && updateState?.status === 'available' && <><Download size={13} /> Open latest release</>}
+                            {isMacOS && updateState?.status === 'available' && <><ExternalLink size={13} /> Open latest release</>}
                             {(!updateState || updateState.status === 'not-available' || updateState.status === 'error') && <><RefreshCw size={13} /> Check for updates</>}
                           </button>
                         </div>
                       </div>
 
                       {updateState && (
-                        <div role="status" className="mt-4 border-t border-[#15151a] pt-3 text-xs">
-                          {updateState.status === 'checking' && <AppMessage className="app-message-plain border-0 bg-transparent p-0 text-xs">Checking for updates…</AppMessage>}
-                          {updateState.status === 'not-available' && <AppMessage tone="success" className="app-message-plain border-0 bg-transparent p-0 text-xs">You are up to date.</AppMessage>}
-                          {updateState.status === 'available' && <AppMessage className="app-message-plain border-0 bg-transparent p-0 text-xs">Version {updateState.version} is available.</AppMessage>}
-                          {updateState.status === 'downloading' && <AppMessage className="app-message-plain border-0 bg-transparent p-0 text-xs">Downloading… {Math.round(updateState.percent)}%</AppMessage>}
-                          {updateState.status === 'downloaded' && <AppMessage tone="success" className="app-message-plain border-0 bg-transparent p-0 text-xs">Version {updateState.version} is ready to install.</AppMessage>}
-                          {updateState.status === 'force-downloaded' && isAdministrator && <AppMessage tone="success" className="app-message-plain border-0 bg-transparent p-0 text-xs">The latest installer is ready. Run it to replace the current build.</AppMessage>}
-                          {updateState.status === 'error' && <AppMessage tone="error" className="app-message-plain border-0 bg-transparent p-0 text-xs">{updateState.message}</AppMessage>}
+                        <div role="status" className="flex items-center gap-2 px-4 py-3 text-[12.5px]">
+                          {updateState.status === 'checking' && (
+                            <>
+                              <LoaderCircle size={14} className="shrink-0 animate-spin text-[#83858f]" />
+                              <span className="text-[#83858f]">Checking for updates…</span>
+                            </>
+                          )}
+                          {updateState.status === 'not-available' && (
+                            <>
+                              <CircleCheck size={14} className="shrink-0 text-emerald-500" />
+                              <span className="text-[var(--poly-fg,#e5e5e8)]">You are up to date.</span>
+                            </>
+                          )}
+                          {updateState.status === 'available' && (
+                            <>
+                              {isMacOS ? (
+                                <ExternalLink size={14} className="shrink-0" style={{ color: 'var(--poly-accent, #2F71E3)' }} />
+                              ) : (
+                                <Download size={14} className="shrink-0" style={{ color: 'var(--poly-accent, #2F71E3)' }} />
+                              )}
+                              <span className="text-[var(--poly-fg,#e5e5e8)]">
+                                {isMacOS
+                                  ? `Version v${updateState.version} is available on GitHub.`
+                                  : `Version v${updateState.version} is available.`}
+                              </span>
+                            </>
+                          )}
+                          {updateState.status === 'downloading' && (
+                            <>
+                              <LoaderCircle size={14} className="shrink-0 animate-spin" style={{ color: 'var(--poly-accent, #2F71E3)' }} />
+                              <span className="text-[var(--poly-fg,#e5e5e8)] tabular-nums">Downloading update… {Math.round(updateState.percent)}%</span>
+                            </>
+                          )}
+                          {updateState.status === 'downloaded' && (
+                            <>
+                              <CircleCheck size={14} className="shrink-0 text-emerald-500" />
+                              <span className="text-[var(--poly-fg,#e5e5e8)]">Version v{updateState.version} is ready to install.</span>
+                            </>
+                          )}
+                          {updateState.status === 'force-downloaded' && isAdministrator && (
+                            <>
+                              <CircleCheck size={14} className="shrink-0 text-emerald-500" />
+                              <span className="text-[var(--poly-fg,#e5e5e8)]">The latest installer is ready. Run it to replace the current build.</span>
+                            </>
+                          )}
+                          {updateState.status === 'error' && (
+                            <>
+                              <CircleAlert size={14} className="shrink-0 text-red-500" />
+                              <span className="text-red-500">{updateState.message}</span>
+                            </>
+                          )}
                         </div>
                       )}
                     </div>
 
                     <div className="mt-6">
                       <div className="mb-3 px-0.5">
-                        <h3 className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                        <h3 className="text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
                           Release history
                         </h3>
                         <p className="mt-0.5 text-[12px] text-[#83858f]">
@@ -2884,9 +3191,17 @@ export function SettingsModal({
                           const isExpanded = expandedRelease === release.version
                           const isCurrent = release.version === (appVersion || RELEASE_NOTES[0].version)
                           const tagStyle = (tag: ReleaseChangeTag): string => {
-                            if (tag === 'New') return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
-                            if (tag === 'Improved') return 'border-sky-500/25 bg-sky-500/10 text-sky-300'
-                            return 'border-white/[0.1] bg-white/[0.05] text-[#b4b7c3]'
+                            if (tag === 'New') {
+                              return resolvedColorMode === 'light'
+                                ? 'border-emerald-600/25 bg-emerald-500/12 text-emerald-700'
+                                : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
+                            }
+                            if (tag === 'Improved') {
+                              return resolvedColorMode === 'light'
+                                ? 'border-sky-600/25 bg-sky-500/12 text-sky-700'
+                                : 'border-sky-500/25 bg-sky-500/10 text-sky-300'
+                            }
+                            return 'border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface,#17171c)] text-[#7c7e8a]'
                           }
                           return (
                             <div key={release.version}>
@@ -2898,7 +3213,7 @@ export function SettingsModal({
                                     prev === release.version ? null : release.version
                                   )
                                 }
-                                className="flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-3.5 text-left transition-colors hover:bg-white/[0.02]"
+                                className="flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-3.5 text-left transition-colors hover:bg-[var(--poly-surface,#141418)]"
                               >
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-2">
@@ -3031,7 +3346,7 @@ export function SettingsModal({
                                       <button
                                         type="button"
                                         onClick={handleRemoveAvatar}
-                                        className="inline-flex h-8.5 cursor-pointer items-center rounded-full border border-[var(--poly-border,#24242b)] bg-transparent px-3.5 text-xs font-medium text-[#a3a5b0] transition-colors hover:bg-[var(--poly-surface,#17171c)] hover:text-[var(--poly-fg,#f1f1f1)]"
+                                        className="inline-flex h-8.5 cursor-pointer items-center rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[#9b9da7] transition-colors hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
                                       >
                                         Remove
                                       </button>
@@ -3057,23 +3372,28 @@ export function SettingsModal({
                                     <input
                                       type="text"
                                       value={profileNameDraft}
-                                      onChange={(event) => setProfileNameDraft(event.target.value)}
+                                      onChange={(event) => {
+                                        const next = event.target.value
+                                        setProfileNameDraft(next)
+                                      }}
+                                      onBlur={() => {
+                                        if (profileNameDraft.trim() !== profileDisplayName) {
+                                          saveProfileDisplayName()
+                                        }
+                                      }}
                                       onKeyDown={(event) => {
-                                        if (event.key === 'Enter') saveProfileDisplayName()
+                                        if (event.key === 'Enter') {
+                                          if (profileNameDraft.trim() !== profileDisplayName) {
+                                            saveProfileDisplayName()
+                                          }
+                                          event.currentTarget.blur()
+                                        }
                                       }}
                                       placeholder="Your name or handle"
                                       maxLength={60}
                                       aria-label="Display name"
-                                      className="h-8.5 w-44 rounded-full border border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#121216)] px-3.5 text-[12.5px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#6d6e78] focus:border-[var(--poly-border-strong,#3c3c48)] focus:outline-none"
+                                      className="h-8.5 w-48 rounded-full border border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#121216)] px-3.5 text-[13px] text-[var(--poly-fg,#f1f1f1)] placeholder:text-[#6d6e78] focus:border-[var(--poly-border-strong,#3c3c48)] focus:outline-none"
                                     />
-                                    <button
-                                      type="button"
-                                      disabled={profileNameDraft.trim() === profileDisplayName}
-                                      onClick={saveProfileDisplayName}
-                                      className="inline-flex h-8.5 cursor-pointer items-center rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-45"
-                                    >
-                                      Save
-                                    </button>
                                   </div>
                                 </div>
                               </>
@@ -3186,7 +3506,7 @@ export function SettingsModal({
                                         .then(() => toast.success(t('settings.logCleared', { ns: 'toasts' })))
                                         .catch((err) => toast.error(getLocalizedErrorMessage(err, t)))
                                     }
-                                    className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/10 px-3.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/20"
+                                    className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-3.5 text-xs font-medium text-[#9b9da7] transition-colors hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
                                   >
                                     <Trash2 size={13} />
                                     {t('actions.clear', { ns: 'common' })}
@@ -3233,7 +3553,7 @@ export function SettingsModal({
 
       {forceUpdateConfirmOpen && (
         <div
-          className="app-modal-overlay fixed inset-0 z-[5000] flex items-center justify-center bg-black/55"
+          className="app-modal-overlay fixed inset-0 z-[5000] flex items-center justify-center bg-black/68 px-4 backdrop-blur-[2px]"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setForceUpdateConfirmOpen(false)
           }}
@@ -3242,38 +3562,43 @@ export function SettingsModal({
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="modal-force-update-title"
-            className="app-modal-panel w-[360px] overflow-hidden rounded-xl border border-neutral-800/80 bg-[#141416]"
+            className="app-modal-panel w-[400px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[20px] border border-[var(--poly-border-strong,#262830)] bg-[var(--poly-bg,#0b0c10)] text-[var(--poly-fg,#f1f1f1)] shadow-[0_24px_72px_rgba(0,0,0,0.75)]"
           >
-            <div className="flex items-start justify-between border-b border-[#2b2e36] px-4 py-3.5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-neutral-100">
-                <Download size={17} style={{ color: 'var(--poly-accent)' }} />
+            <div className="flex items-center justify-between border-b border-[var(--poly-border,#1e2028)] bg-[var(--poly-surface-sidebar,#111217)] px-5 py-3.5">
+              <div className="flex items-center gap-2 text-[14.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
+                {isMacOS ? (
+                  <ExternalLink size={15.5} strokeWidth={1.85} className="shrink-0 text-[#8b8d98]" />
+                ) : (
+                  <Download size={15.5} strokeWidth={1.85} className="shrink-0 text-[#8b8d98]" />
+                )}
                 <span id="modal-force-update-title">{isMacOS ? 'Latest release' : 'Force update'}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setForceUpdateConfirmOpen(false)}
                 aria-label="Close"
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#8b8d98] transition-colors hover:bg-[#232326] hover:text-white"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#8b8d98] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] hover:text-[var(--poly-fg,#f1f1f1)]"
               >
                 <X size={16} />
               </button>
             </div>
-            <div className="p-4">
-              <p className="m-0 text-[13px] text-neutral-400">
-                {isMacOS ? 'Open the latest release on GitHub.' : 'Download the latest build from GitHub.'}
+            <div className="p-5">
+              <p className="m-0 text-[13px] leading-relaxed text-[#8b8d98]">
+                {isMacOS
+                  ? "Automatic updates aren't available on macOS. Download the latest release from GitHub."
+                  : 'Download and run the latest Windows installer from GitHub.'}
               </p>
-              <div className="mt-4 flex justify-end">
+              <div className="mt-5 flex justify-end">
                 <button
                   type="button"
                   onClick={() => {
                     setForceUpdateConfirmOpen(false)
                     void handleForceUpdate()
                   }}
-                  style={{ backgroundColor: 'var(--poly-accent)', color: logoForeground }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
+                  className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]"
                 >
-                  <Download size={13} />
-                  {isMacOS ? 'Open release' : 'Update now'}
+                  {isMacOS ? <ExternalLink size={13} /> : <Download size={13} />}
+                  {isMacOS ? 'Open GitHub' : 'Download & install'}
                 </button>
               </div>
             </div>

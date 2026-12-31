@@ -1,5 +1,5 @@
-import type { AiSimilarityExample } from '../../../preload/api-types'
-import { REQUIRED_PROMPT_VARS } from '../../../preload/api-types'
+import type { AiGlossaryTerm, AiSimilarityExample } from '../../../preload/api-types'
+import { OPTIONAL_PROMPT_VARS, REQUIRED_PROMPT_VARS } from '../../../preload/api-types'
 import type { SimilarEntry } from '../similarity.service'
 import { buildLinesBlock, buildSingleResponseFormat, GROUP_RESPONSE_FORMAT } from './group-format'
 
@@ -8,23 +8,29 @@ import { buildLinesBlock, buildSingleResponseFormat, GROUP_RESPONSE_FORMAT } fro
 // The reply-format instruction intentionally lives OUTSIDE the template: renderPrompt /
 // renderGroupPrompt append a fixed "## Response format" section last, so batch grouping
 // can swap it for the marker format without depending on user-editable text.
-export const DEFAULT_PROMPT = `You are a translator specialized in **Baldur's Gate 3** mods, with deep knowledge of the **Dungeons & Dragons** (5e) universe.
+export const DEFAULT_PROMPT = `You are an expert literary and game localization translator for **Baldur's Gate 3** (Dungeons & Dragons 5e).
 
 ## Goal
-Translate from {SOURCE_LANGUAGE} to {TARGET_LANGUAGE}, preserving the tone, lore and official terminology.
+Translate from {SOURCE_LANGUAGE} to {TARGET_LANGUAGE}, preserving meaning, character voice, dark fantasy tone, and lore consistency.
 
-## Rules
-- Use the **official** D&D translations of the target language — e.g. in Brazilian Portuguese: "Saving Throw" → "Teste de Resistência", "Spell Slot" → "Espaço de Magia", "Ability Check" → "Teste de Habilidade".
-- Keep **all** XML tags and placeholders (\`<LSTag ...>\`, \`{0}\`, \`{1}\`) exactly as they are, in the same position.
-- Keep the game's heroic/dark tone. Do not add comments or explanations.
+## Instructions
+- Write fluent, natural, immersive {TARGET_LANGUAGE} faithful to the {SOURCE_LANGUAGE} source — do not add, omit, or invent details.
+- If **Glossary terms** are provided below, use those exact established translations (inflecting naturally for grammar and case in {TARGET_LANGUAGE}).
+- Preserve all formatting, asterisks (\`*...*\`), markdown, line breaks, placeholders (\`{0}\`, \`[1]\`), and HTML/XML tags (\`<i>...</i>\`, \`<LSTag ...>\`, \`<br>\`) exactly as they appear.
+- Output ONLY the translated text — no explanations, quotes, or commentary.
 
 ## Input
 - Source language: {SOURCE_LANGUAGE}
+- Target language: {TARGET_LANGUAGE}
 - Current translation (if any): {TARGET_TEXT}
+- Glossary terms:
+{GLOSSARY}
 - Source text:
 {SOURCE_TEXT}`
 
-// Fixed, non-customisable block appended when similarity examples are included.
+// Fixed, non-customisable blocks appended when matching glossary terms or similarity
+// examples are included.
+const GLOSSARY_HEADING = '## Glossary'
 const SIMILARITY_HEADING = '## Reference examples'
 
 export interface RenderPromptParams {
@@ -34,22 +40,72 @@ export interface RenderPromptParams {
   sourceLangName: string
   targetLangName: string
   examples?: AiSimilarityExample[]
+  glossaryTerms?: AiGlossaryTerm[]
 }
 
-// Substitutes the four required variables, appends the reference-examples block and the
-// fixed single-line response-format section (always last, so it wins over template text).
+function applyTemplateVariables(
+  template: string,
+  values: {
+    sourceText: string
+    targetText: string
+    sourceLangName: string
+    targetLangName: string
+    glossaryTerms: AiGlossaryTerm[]
+  }
+): { rendered: string; glossaryInlined: boolean } {
+  const glossaryInlined = template.includes('{GLOSSARY}')
+  let rendered = template
+    .replaceAll('{SOURCE_TEXT}', values.sourceText)
+    .replaceAll('{TARGET_TEXT}', values.targetText)
+    .replaceAll('{SOURCE_LANGUAGE}', values.sourceLangName)
+    .replaceAll('{TARGET_LANGUAGE}', values.targetLangName)
+
+  if (glossaryInlined) {
+    if (values.glossaryTerms.length > 0) {
+      rendered = rendered.replaceAll('{GLOSSARY}', buildGlossaryBullets(values.glossaryTerms))
+    } else {
+      // Drop the empty glossary placeholder (and its preceding label line, if any)
+      // so strings without matching glossary terms spend zero extra tokens.
+      rendered = rendered
+        .replace(/^[ \t]*(?:[-*][ \t]*)?[^\n]*glossary[^\n]*:[ \t]*\n[ \t]*\{GLOSSARY\}[ \t]*\n?/gim, '')
+        .replace(/^[ \t]*(?:[-*][ \t]*)?[^\n]*\{GLOSSARY\}[ \t]*\n?/gim, '')
+        .replaceAll('{GLOSSARY}', '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trimEnd()
+    }
+  }
+
+  return { rendered, glossaryInlined }
+}
+
+// Substitutes the four required variables (plus optional {GLOSSARY}), appends any
+// matched glossary terms + reference examples and the fixed single-line response-format
+// section (always last, so it wins over template text).
 export function renderPrompt(params: RenderPromptParams): string {
-  const { template, sourceText, targetText, sourceLangName, targetLangName, examples } = params
+  const {
+    template,
+    sourceText,
+    targetText,
+    sourceLangName,
+    targetLangName,
+    examples,
+    glossaryTerms = []
+  } = params
 
-  const rendered = template
-    .replaceAll('{SOURCE_TEXT}', sourceText)
-    .replaceAll('{TARGET_TEXT}', targetText)
-    .replaceAll('{SOURCE_LANGUAGE}', sourceLangName)
-    .replaceAll('{TARGET_LANGUAGE}', targetLangName)
+  const { rendered, glossaryInlined } = applyTemplateVariables(template, {
+    sourceText,
+    targetText,
+    sourceLangName,
+    targetLangName,
+    glossaryTerms
+  })
 
-  return joinSections(rendered, buildSimilarityBlock(examples ?? []), [
-    buildSingleResponseFormat(targetLangName)
-  ])
+  return joinSections(
+    rendered,
+    glossaryInlined ? '' : buildGlossaryBlock(glossaryTerms, targetLangName),
+    buildSimilarityBlock(examples ?? []),
+    [buildSingleResponseFormat(targetLangName)]
+  )
 }
 
 /**
@@ -60,30 +116,45 @@ export function renderVariantsPrompt(
   params: RenderPromptParams,
   variantCount: 1 | 2 | 3 = 3
 ): string {
-  const { template, sourceText, targetText, sourceLangName, targetLangName, examples } = params
+  const {
+    template,
+    sourceText,
+    targetText,
+    sourceLangName,
+    targetLangName,
+    examples,
+    glossaryTerms = []
+  } = params
 
-  const rendered = template
-    .replaceAll('{SOURCE_TEXT}', sourceText)
-    .replaceAll('{TARGET_TEXT}', targetText)
-    .replaceAll('{SOURCE_LANGUAGE}', sourceLangName)
-    .replaceAll('{TARGET_LANGUAGE}', targetLangName)
+  const { rendered, glossaryInlined } = applyTemplateVariables(template, {
+    sourceText,
+    targetText,
+    sourceLangName,
+    targetLangName,
+    glossaryTerms
+  })
 
   const variantDescriptions = [
     'The first variant must be the closest, strictest translation of the source.',
-    'The second variant must be natural Romanian without adding any information.',
+    `The second variant must be natural ${targetLangName} without adding any information.`,
     'The third variant must be an equally faithful alternative phrasing.'
   ].slice(0, variantCount)
 
-  return joinSections(rendered, buildSimilarityBlock(examples ?? []), [
-    `## Ask Gemini response format
-Return exactly ${variantCount} faithful Romanian translation ${variantCount === 1 ? 'variant' : 'variants'} as valid JSON and nothing else.
+  return joinSections(
+    rendered,
+    glossaryInlined ? '' : buildGlossaryBlock(glossaryTerms, targetLangName),
+    buildSimilarityBlock(examples ?? []),
+    [
+      `## Ask Gemini response format
+Return exactly ${variantCount} faithful ${targetLangName} translation ${variantCount === 1 ? 'variant' : 'variants'} as valid JSON and nothing else.
 Use this exact shape:
 {"variants":["translation${variantCount > 1 ? ' 1' : ''}"${variantCount > 1 ? ',"translation 2"' : ''}${variantCount > 2 ? ',"translation 3"' : ''}]}
 
-All variants must preserve the source meaning. Do not add details, omit information, or invent context.
+All variants must preserve the source meaning and follow any provided glossary terms faithfully (inflecting naturally for grammar and case in ${targetLangName}). Do not add details, omit information, or invent context.
 ${variantDescriptions.join(' ')} Preserve all tags, placeholders,
 asterisks, names, numbers, and formatting exactly.`
-  ])
+    ]
+  )
 }
 
 export interface RenderGroupPromptParams {
@@ -92,27 +163,59 @@ export interface RenderGroupPromptParams {
   sourceLangName: string
   targetLangName: string
   examples?: AiSimilarityExample[]
+  glossaryTerms?: AiGlossaryTerm[]
 }
 
 // Grouped variant: {SOURCE_TEXT} receives the numbered lines block and the appended
 // response-format section switches to the sentinel-marker format the parser expects.
 export function renderGroupPrompt(params: RenderGroupPromptParams): string {
-  const { template, sources, sourceLangName, targetLangName, examples } = params
+  const {
+    template,
+    sources,
+    sourceLangName,
+    targetLangName,
+    examples,
+    glossaryTerms = []
+  } = params
 
-  const rendered = template
-    .replaceAll('{SOURCE_TEXT}', buildLinesBlock(sources))
-    .replaceAll('{TARGET_TEXT}', '')
-    .replaceAll('{SOURCE_LANGUAGE}', sourceLangName)
-    .replaceAll('{TARGET_LANGUAGE}', targetLangName)
+  const { rendered, glossaryInlined } = applyTemplateVariables(template, {
+    sourceText: buildLinesBlock(sources),
+    targetText: '',
+    sourceLangName,
+    targetLangName,
+    glossaryTerms
+  })
 
-  return joinSections(rendered, buildSimilarityBlock(examples ?? []), [GROUP_RESPONSE_FORMAT])
+  return joinSections(
+    rendered,
+    glossaryInlined ? '' : buildGlossaryBlock(glossaryTerms, targetLangName),
+    buildSimilarityBlock(examples ?? []),
+    [GROUP_RESPONSE_FORMAT]
+  )
 }
 
-function joinSections(rendered: string, similarityBlock: string, tail: string[]): string {
+function joinSections(
+  rendered: string,
+  glossaryBlock: string,
+  similarityBlock: string,
+  tail: string[]
+): string {
   const sections = [rendered]
+  if (glossaryBlock) sections.push(glossaryBlock)
   if (similarityBlock) sections.push(similarityBlock)
   sections.push(...tail)
   return sections.join('\n\n')
+}
+
+export function buildGlossaryBullets(terms: AiGlossaryTerm[]): string {
+  if (terms.length === 0) return ''
+  return terms.map((t) => `- "${t.src}" → "${t.tgt}"`).join('\n')
+}
+
+export function buildGlossaryBlock(terms: AiGlossaryTerm[], targetLangName: string): string {
+  if (terms.length === 0) return ''
+  const bullets = buildGlossaryBullets(terms)
+  return `${GLOSSARY_HEADING}\nUse these established glossary translations for the matching terms in the source text (inflect naturally for grammar and case in ${targetLangName} while keeping the chosen term):\n${bullets}`
 }
 
 export function buildSimilarityBlock(examples: AiSimilarityExample[]): string {
@@ -139,4 +242,4 @@ export function filterExamples(
     .map((entry) => ({ src: entry.original, tgt: entry.translated }))
 }
 
-export { REQUIRED_PROMPT_VARS }
+export { OPTIONAL_PROMPT_VARS, REQUIRED_PROMPT_VARS }

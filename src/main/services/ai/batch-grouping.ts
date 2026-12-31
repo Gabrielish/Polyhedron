@@ -1,4 +1,4 @@
-import type { AiSimilarityExample } from '../../../preload/api-types'
+import type { AiGlossaryTerm, AiSimilarityExample } from '../../../preload/api-types'
 
 // Token-budgeted packing of batch entries into grouped requests. Grouping amortizes the
 // prompt template (sent once per group instead of once per line) and divides the request
@@ -44,6 +44,8 @@ export interface BatchGroup {
   entries: BatchGroupEntry[]
   // Merged across the group's lines, deduped by source text, insertion-ordered.
   examples: AiSimilarityExample[]
+  // Merged across the group's lines, deduped by (src, tgt), insertion-ordered.
+  glossaryTerms: AiGlossaryTerm[]
 }
 
 function exampleTokens(example: AiSimilarityExample): number {
@@ -51,19 +53,30 @@ function exampleTokens(example: AiSimilarityExample): number {
   return estimateTokens(example.src) + estimateTokens(example.tgt) + 6
 }
 
+function glossaryTermTokens(term: AiGlossaryTerm): number {
+  // Rendered as `- "src" → "tgt"` in the glossary block.
+  return estimateTokens(term.src) + estimateTokens(term.tgt) + 6
+}
+
+function glossaryDedupeKey(term: AiGlossaryTerm): string {
+  return `${term.src.toLowerCase()}\u0000${term.tgt.toLowerCase()}`
+}
+
 // Greedy sequential packing: entries keep their order; a group is closed when adding the
-// next entry would exceed any limit. Examples are merged per group and deduped by source,
-// so shared dictionary hits across neighbouring lines are only counted (and sent) once.
+// next entry would exceed any limit. Examples and matched glossary terms are merged per
+// group and deduped, so shared hits across neighbouring lines are only counted (and sent) once.
 export function packEntriesIntoGroups(
   entries: BatchGroupEntry[],
   examplesByUid: ReadonlyMap<string, AiSimilarityExample[]>,
   baseOverheadTokens: number,
-  limits: GroupLimits = GROUP_LIMITS
+  limits: GroupLimits = GROUP_LIMITS,
+  glossaryByUid?: ReadonlyMap<string, AiGlossaryTerm[]>
 ): BatchGroup[] {
   const groups: BatchGroup[] = []
 
   let current: BatchGroup | null = null
   let exampleKeys = new Set<string>()
+  let glossaryKeys = new Set<string>()
   let inputTokens = 0
   let outputTokens = 0
 
@@ -71,6 +84,7 @@ export function packEntriesIntoGroups(
     if (current && current.entries.length > 0) groups.push(current)
     current = null
     exampleKeys = new Set()
+    glossaryKeys = new Set()
     inputTokens = 0
     outputTokens = 0
   }
@@ -85,16 +99,24 @@ export function packEntriesIntoGroups(
     )
     const newExampleTokens = newExamples.reduce((sum, example) => sum + exampleTokens(example), 0)
 
+    const newGlossaryTerms = (glossaryByUid?.get(entry.uid) ?? []).filter(
+      (term) => !glossaryKeys.has(glossaryDedupeKey(term))
+    )
+    const newGlossaryTokens = newGlossaryTerms.reduce(
+      (sum, term) => sum + glossaryTermTokens(term),
+      0
+    )
+
     const wouldExceed =
       current !== null &&
       (current.entries.length >= limits.maxLines ||
-        inputTokens + lineInput + newExampleTokens > limits.maxInputTokens ||
+        inputTokens + lineInput + newExampleTokens + newGlossaryTokens > limits.maxInputTokens ||
         outputTokens + lineOutput > limits.maxOutputTokens)
 
     if (wouldExceed) close()
 
     if (current === null) {
-      current = { entries: [], examples: [] }
+      current = { entries: [], examples: [], glossaryTerms: [] }
       inputTokens = baseOverheadTokens
       outputTokens = 0
     }
@@ -107,6 +129,13 @@ export function packEntriesIntoGroups(
       exampleKeys.add(example.src)
       current.examples.push(example)
       inputTokens += exampleTokens(example)
+    }
+    for (const term of glossaryByUid?.get(entry.uid) ?? []) {
+      const key = glossaryDedupeKey(term)
+      if (glossaryKeys.has(key)) continue
+      glossaryKeys.add(key)
+      current.glossaryTerms.push(term)
+      inputTokens += glossaryTermTokens(term)
     }
   }
 

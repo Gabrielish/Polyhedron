@@ -38,6 +38,17 @@ export function SimilaritySettingsCard({ embedded = false }: { embedded?: boolea
     void set('ai_similarity_count', String(Math.min(10, Math.max(1, value))))
   }
 
+  const similarityPercent = Math.round(similarity.minScore * 100)
+  const similarityLabel =
+    similarityPercent <= 25
+      ? 'Broad'
+      : similarityPercent <= 50
+        ? 'Balanced'
+        : similarityPercent <= 75
+          ? 'Strict'
+          : 'Very strict'
+  const sliderFillPct = Math.min(100, Math.max(0, (similarityPercent / 90) * 100))
+
   if (embedded) {
     return (
       <div>
@@ -113,20 +124,27 @@ export function SimilaritySettingsCard({ embedded = false }: { embedded?: boolea
               <p className="mt-0.5 text-[12px] text-[#83858f]">{t('similarity.minScoreDesc')}</p>
             </div>
             <div className="flex shrink-0 items-center gap-3">
-              <input
-                type="range"
-                min={0}
-                max={90}
-                step={5}
-                value={Math.round(similarity.minScore * 100)}
-                onChange={(e) =>
-                  void set('ai_similarity_min_score', String(Number(e.target.value) / 100))
-                }
-                style={{ accentColor: 'var(--poly-accent, #2F71E3)' }}
-                className="w-40 cursor-pointer"
-              />
-              <span className="inline-flex h-7 min-w-12 items-center justify-center rounded-full border border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#121216)] px-2.5 font-mono text-[12px] font-medium text-[var(--poly-fg,#f1f1f1)] tabular-nums">
-                {similarity.minScore.toFixed(2)}
+              <div className="relative flex w-40 items-center">
+                <input
+                  type="range"
+                  min={0}
+                  max={90}
+                  step={5}
+                  value={similarityPercent}
+                  aria-label={t('similarity.minScore')}
+                  onChange={(e) =>
+                    void set('ai_similarity_min_score', String(Number(e.target.value) / 100))
+                  }
+                  style={{
+                    background: `linear-gradient(to right, var(--poly-accent, #2F71E3) 0%, var(--poly-accent, #2F71E3) ${sliderFillPct}%, var(--poly-surface-elevated, #25262d) ${sliderFillPct}%, var(--poly-surface-elevated, #25262d) 100%)`
+                  }}
+                  className="h-1.5 w-full cursor-pointer appearance-none rounded-full [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-black/20 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-sm"
+                />
+              </div>
+              <span className="inline-flex h-7 min-w-[104px] items-center justify-center gap-1 rounded-full border border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#121216)] px-2.5 text-[11.5px] font-medium text-[var(--poly-fg,#f1f1f1)] tabular-nums">
+                <span className="font-mono">{similarityPercent}%</span>
+                <span className="text-[#7c7d85]">·</span>
+                <span className="text-[#9b9da7]">{similarityLabel}</span>
               </span>
             </div>
           </div>

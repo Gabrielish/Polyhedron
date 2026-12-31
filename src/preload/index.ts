@@ -466,33 +466,16 @@ const api: AppApi = {
   session: {
     save: (params: {
       key: string
-      entries: Array<{
-        uid: string
-        source?: string
-        target: string
-        genderTargets?: Partial<Record<'default' | 'female' | 'neutral', string>>
-        matchType: import('./api-types').XmlMatchType
-        needsReview: boolean
-        needsReviewReason?: string
-        reviewStatus?: import('./api-types').ReviewStatus
-        history?: import('./api-types').TranslationHistoryEntry[]
-      }>
+      sourcePath?: string
+      entries: import('./api-types').SessionEntryPayload[]
     }) => ipcRenderer.invoke('session:save', params),
     patch: (params: {
       key: string
-      entries: Array<{
-        uid: string
-        source?: string
-        target: string
-        genderTargets?: Partial<Record<'default' | 'female' | 'neutral', string>>
-        matchType: import('./api-types').XmlMatchType
-        needsReview: boolean
-        needsReviewReason?: string
-        reviewStatus?: import('./api-types').ReviewStatus
-        history?: import('./api-types').TranslationHistoryEntry[]
-      }>
+      entries: import('./api-types').SessionEntryPayload[]
     }) => ipcRenderer.invoke('session:patch', params),
-    load: (params: { key: string }) => ipcRenderer.invoke('session:load', params)
+    load: (params: { key: string }) => ipcRenderer.invoke('session:load', params),
+    loadFast: (params: { key: string; sourcePath?: string }) =>
+      ipcRenderer.invoke('session:loadFast', params)
   },
 
   cloud: {
@@ -596,20 +579,21 @@ const api: AppApi = {
     }) => ipcRenderer.invoke('metrics:setConsumed', payload),
     listRuns: (payload?: {
       limit?: number
-      service?: import('./api-types').MetricsRunService
+      service?: import('./api-types').MetricsServiceFilter
       from?: string
       to?: string
     }) => ipcRenderer.invoke('metrics:listRuns', payload),
     aggregateByDay: (payload: {
       from: string
       to: string
-      service?: import('./api-types').MetricsRunService
+      service?: import('./api-types').MetricsServiceFilter
     }) => ipcRenderer.invoke('metrics:aggregateByDay', payload),
     aggregateByMod: (payload: {
       from: string
       to: string
-      service?: import('./api-types').MetricsRunService
-    }) => ipcRenderer.invoke('metrics:aggregateByMod', payload)
+      service?: import('./api-types').MetricsServiceFilter
+    }) => ipcRenderer.invoke('metrics:aggregateByMod', payload),
+    clearRuns: () => ipcRenderer.invoke('metrics:clearRuns')
   }
 }
 

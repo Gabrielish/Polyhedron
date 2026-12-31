@@ -64,7 +64,7 @@ export function GlossaryMark({
   return (
     <span
       ref={anchor}
-      className="term-glossary-mark group/term relative inline text-neutral-100"
+      className="term-glossary-mark group/term relative inline text-inherit"
       onMouseEnter={() => {
         cancelClose()
         if (!open) {
@@ -79,7 +79,7 @@ export function GlossaryMark({
         createPortal(
           <span
             ref={popup}
-            className="floating-glossary-tooltip select-none"
+            className={`floating-glossary-tooltip select-none ${position ? 'poly-tooltip-in-top' : ''}`}
             role="tooltip"
             onMouseEnter={cancelClose}
             onMouseLeave={close}

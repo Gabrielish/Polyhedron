@@ -79,6 +79,7 @@ export function TitleBar({
   const openSubmenuRef = useRef<HTMLDivElement>(null)
   const fileCloseTimerRef = useRef<number | null>(null)
   const openCloseTimerRef = useRef<number | null>(null)
+  const projectsLoadingRef = useRef(false)
   const manualUpdateCheckRef = useRef(false)
   const isMacOS = navigator.platform.toLowerCase().includes('mac')
   const { t } = useAppTranslation('common')
@@ -105,11 +106,20 @@ export function TitleBar({
   }, [clearSubmenuTimers])
 
   const loadLocalProjects = useCallback(() => {
+    if (projectsLoadingRef.current) return
+    projectsLoadingRef.current = true
     void window.api.mod
       .getAll({ lang1: session.sourceLang, lang2: session.targetLang })
       .then(setLocalProjects)
       .catch(() => undefined)
+      .finally(() => {
+        projectsLoadingRef.current = false
+      })
   }, [session.sourceLang, session.targetLang])
+
+  useEffect(() => {
+    loadLocalProjects()
+  }, [loadLocalProjects])
 
   useEffect(() => {
     window.api.app.getVersion().then(setAppVersion).catch(() => undefined)
@@ -174,12 +184,12 @@ export function TitleBar({
       window.removeEventListener('resize', updatePosition)
       window.removeEventListener('blur', handleClose)
     }
-  }, [brandMenuOpen, closeAllMenus, loadLocalProjects])
+  }, [brandMenuOpen, closeAllMenus])
 
   useEffect(() => {
-    if (!openSubmenuOpen) return
+    if (!brandMenuOpen) return
     loadLocalProjects()
-  }, [openSubmenuOpen, loadLocalProjects])
+  }, [brandMenuOpen, loadLocalProjects])
 
   useEffect(() => clearSubmenuTimers, [clearSubmenuTimers])
 
@@ -188,6 +198,7 @@ export function TitleBar({
       window.clearTimeout(fileCloseTimerRef.current)
       fileCloseTimerRef.current = null
     }
+    if (fileSubmenuOpen) return
     const menuRect = brandMenuRef.current?.getBoundingClientRect()
     const triggerRect = fileTriggerRef.current?.getBoundingClientRect()
     if (menuRect && triggerRect) {
@@ -207,7 +218,15 @@ export function TitleBar({
       fileCloseTimerRef.current = null
       setFileSubmenuOpen(false)
       setOpenSubmenuOpen(false)
-    }, 140)
+    }, 160)
+  }
+
+  const closeOpenSubmenuImmediately = () => {
+    if (openCloseTimerRef.current !== null) {
+      window.clearTimeout(openCloseTimerRef.current)
+      openCloseTimerRef.current = null
+    }
+    setOpenSubmenuOpen(false)
   }
 
   const openProjectsSubmenu = () => {
@@ -219,6 +238,7 @@ export function TitleBar({
       window.clearTimeout(fileCloseTimerRef.current)
       fileCloseTimerRef.current = null
     }
+    if (openSubmenuOpen) return
     const fileRect = fileSubmenuRef.current?.getBoundingClientRect()
     const triggerRect = openTriggerRef.current?.getBoundingClientRect()
     if (fileRect && triggerRect) {
@@ -241,7 +261,7 @@ export function TitleBar({
     openCloseTimerRef.current = window.setTimeout(() => {
       openCloseTimerRef.current = null
       setOpenSubmenuOpen(false)
-    }, 140)
+    }, 160)
   }
 
   const toggleBrandMenu = () => {
@@ -323,7 +343,14 @@ export function TitleBar({
       style={NO_DRAG}
       onDoubleClick={(event) => {
         const target = event.target
-        if (target instanceof Element && target.closest('button, [role="button"], [role="menu"], [role="menuitem"]')) return
+        // Ignore synthetic double-clicks bubbled up through React portals (e.g. Project History, Glossary, To-Do List).
+        if (!(target instanceof Node) || !event.currentTarget.contains(target)) return
+        if (
+          target instanceof Element &&
+          target.closest('button, input, textarea, select, [role="button"], [role="menu"], [role="menuitem"], [role="dialog"]')
+        ) {
+          return
+        }
         window.api.window.maximize()
       }}
       className="poly-titlebar relative z-[200] flex h-11 w-full shrink-0 items-center border-b border-[var(--poly-border,#1f2329)] bg-[var(--poly-surface-sidebar,#0f1114)] select-none"
@@ -447,13 +474,20 @@ export function TitleBar({
                       }
                     }}
                     onMouseLeave={scheduleCloseFileSubmenu}
-                    className={`${fileSubmenuPos.side === 'right' ? 'poly-submenu-in-right' : 'poly-submenu-in-left'} ${MENU_PANEL_BASE_CLASS} min-w-[232px]`}
+                    className={`${fileSubmenuPos.side === 'right' ? 'poly-submenu-in-right' : 'poly-submenu-in-left'} ${MENU_PANEL_BASE_CLASS} !overflow-visible min-w-[232px]`}
                   >
+                    {/* Invisible hover bridge spanning the 6px gap to the parent menu */}
+                    <span
+                      aria-hidden="true"
+                      className={`absolute top-0 bottom-0 w-2.5 ${
+                        fileSubmenuPos.side === 'right' ? '-left-2.5' : '-right-2.5'
+                      }`}
+                    />
                     <div className="p-1.5 space-y-0.5">
                       <button
                         type="button"
                         role="menuitem"
-                        onMouseEnter={() => setOpenSubmenuOpen(false)}
+                        onMouseEnter={closeOpenSubmenuImmediately}
                         onClick={() => triggerProjectModal('new')}
                         className={MENU_ITEM_CLASS}
                       >
@@ -489,7 +523,7 @@ export function TitleBar({
 
                     <div
                       className="p-1.5 space-y-0.5"
-                      onMouseEnter={() => setOpenSubmenuOpen(false)}
+                      onMouseEnter={closeOpenSubmenuImmediately}
                     >
                       <button
                         type="button"
@@ -533,9 +567,16 @@ export function TitleBar({
                       clearSubmenuTimers()
                     }}
                     onMouseLeave={scheduleCloseFileSubmenu}
-                    className={`${openSubmenuPos.side === 'right' ? 'poly-submenu-in-right' : 'poly-submenu-in-left'} ${MENU_PANEL_BASE_CLASS} w-[264px] max-h-[340px] overflow-y-auto polyhedron-scroll`}
+                    className={`${openSubmenuPos.side === 'right' ? 'poly-submenu-in-right' : 'poly-submenu-in-left'} ${MENU_PANEL_BASE_CLASS} !overflow-visible w-[264px]`}
                   >
-                    <div className="p-1.5 space-y-0.5">
+                    {/* Invisible hover bridge spanning the 6px gap to the File submenu */}
+                    <span
+                      aria-hidden="true"
+                      className={`absolute top-0 bottom-0 w-2.5 ${
+                        openSubmenuPos.side === 'right' ? '-left-2.5' : '-right-2.5'
+                      }`}
+                    />
+                    <div className="max-h-[340px] overflow-y-auto polyhedron-scroll p-1.5 space-y-0.5">
                       {localProjects.length === 0 ? (
                         <div className="px-2.5 py-2 text-[12.5px] text-[#7c7d85]">
                           No saved projects yet

@@ -7,6 +7,11 @@ import type { MergeFileSlot, SlotKey } from '../types'
 
 const ACCEPTED_EXT = ['xml', 'pak', 'zip']
 const FILE_FILTERS = [{ name: 'Mod Files', extensions: ACCEPTED_EXT }]
+const INITIAL_FALLBACK_LANGUAGES: Language[] = [
+  { id: 1, code: 'en', name: 'English', createdAt: '', updatedAt: '' },
+  { id: 2, code: 'ro', name: 'Romanian', createdAt: '', updatedAt: '' }
+]
+let cachedMergeLanguages: Language[] | null = null
 
 function emptySlot(lang: string): MergeFileSlot {
   return {
@@ -57,10 +62,20 @@ interface UseMergeSetupResult {
 
 export function useMergeSetup(): UseMergeSetupResult {
   const { t } = useAppTranslation(['merge', 'toasts', 'common'])
-  const [source, setSource] = useState<MergeFileSlot>(() => emptySlot(''))
-  const [target, setTarget] = useState<MergeFileSlot>(() => emptySlot(''))
+  const initialLanguages = cachedMergeLanguages ?? INITIAL_FALLBACK_LANGUAGES
+  const [source, setSource] = useState<MergeFileSlot>(() =>
+    emptySlot(initialLanguages.find((item) => item.code === 'en')?.code ?? initialLanguages[0]?.code ?? 'en')
+  )
+  const [target, setTarget] = useState<MergeFileSlot>(() =>
+    emptySlot(
+      initialLanguages.find((item) => item.code === 'ro')?.code ??
+        initialLanguages[1]?.code ??
+        initialLanguages[0]?.code ??
+        'ro'
+    )
+  )
   const [modName, setModName] = useState('')
-  const [languages, setLanguages] = useState<Language[]>([])
+  const [languages, setLanguages] = useState<Language[]>(initialLanguages)
   const [isRunning, setIsRunning] = useState(false)
   const [progress, setProgress] = useState<MergeProgress | null>(null)
   const [pendingSelection, setPendingSelection] = useState<SlotKey | null>(null)
@@ -72,6 +87,8 @@ export function useMergeSetup(): UseMergeSetupResult {
 
   useEffect(() => {
     window.api.language.getAll().then((items) => {
+      if (items.length === 0) return
+      cachedMergeLanguages = items
       const sourceDefault = items.find((item) => item.code === 'en')?.code ?? items[0]?.code ?? ''
       const targetDefault =
         items.find((item) => item.code === 'ro')?.code ?? items[1]?.code ?? items[0]?.code ?? ''

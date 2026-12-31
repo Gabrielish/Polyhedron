@@ -89,12 +89,16 @@ export function AppTooltip({
       {anchor && !disabled && createPortal(
         <span
           ref={tooltipRef}
-          id={id}
-          role="tooltip"
-          className={`pointer-events-none fixed z-[10000] -translate-x-1/2 ${placement === 'top' ? '-translate-y-full' : ''} ${multiline ? `max-w-80 whitespace-pre-line break-words text-left ${TOOLTIP_MULTILINE_SURFACE_CLASS}` : `whitespace-nowrap ${TOOLTIP_SURFACE_CLASS}`}`}
+          className={`pointer-events-none fixed z-[10000] -translate-x-1/2 ${placement === 'top' ? '-translate-y-full' : ''}`}
           style={{ top: anchor.top, left: clampedLeft ?? anchor.left }}
         >
-          {content ?? label}
+          <span
+            id={id}
+            role="tooltip"
+            className={`inline-block ${placement === 'top' ? 'poly-tooltip-in-top' : 'poly-tooltip-in-bottom'} ${multiline ? `max-w-80 whitespace-pre-line break-words text-left ${TOOLTIP_MULTILINE_SURFACE_CLASS}` : `whitespace-nowrap ${TOOLTIP_SURFACE_CLASS}`}`}
+          >
+            {content ?? label}
+          </span>
         </span>,
         document.body
       )}

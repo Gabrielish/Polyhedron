@@ -1,20 +1,16 @@
 import {
   Check,
   ChevronDown,
+  ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
   Circle,
-  CircleAlert,
-  CircleCheck,
-  CircleDashed,
-  CircleX,
   ExternalLink,
   Eye,
   Flag,
   Hash,
+  Languages,
   Layers,
-  LayoutGrid,
-  Lightbulb,
   Loader2,
   PanelBottomClose,
   PanelBottomOpen,
@@ -26,7 +22,9 @@ import {
 } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useLocation } from 'react-router-dom'
 import { AppTooltip } from '@/components/shared/AppTooltip'
+import { EmptySessionState } from '@/components/shared/EmptySessionState'
 import { FloatingItemPager } from '@/components/shared/FloatingItemPager'
 import { StyledWebview } from '@/components/shared/StyledWebview'
 import { TextSearchInput } from '@/components/shared/TextSearchInput'
@@ -54,7 +52,7 @@ import {
 import { buildSpellMetaSummary } from '@/features/spells/spellMetadata'
 import { SessionProgressPill } from '@/features/translate/components/TranslationStats'
 import { useAISettings } from '@/hooks/useAISettings'
-import { useRetainedMemo } from '@/hooks/useRetainedMemo'
+import { seedRetainedMemo, useRetainedMemo } from '@/hooks/useRetainedMemo'
 import {
   getSpellsViewMemory,
   useSpellsRememberedScroll,
@@ -118,7 +116,7 @@ const bg3SpellsCatalog = bg3SpellsCatalogRaw as Bg3CatalogSpellEntry[]
 
 type SpellsViewMemory = {
   query?: string
-  kind?: 'all' | EntryKind
+  kind?: EntryKind
   sort?: 'alpha' | 'complete' | 'incomplete'
   status?: 'all' | ReviewStatus
 }
@@ -134,7 +132,7 @@ const kindLabel: Record<EntryKind, string> = {
 }
 
 const kindTabs: Array<{
-  value: 'all' | EntryKind
+  value: EntryKind
   label: string
   icon: typeof WandSparkles
 }> = [
@@ -143,51 +141,73 @@ const kindTabs: Array<{
   { value: 'bonus', label: 'Bonus Actions', icon: Zap },
   { value: 'ritual', label: 'Rituals', icon: Sparkles },
   { value: 'condition', label: 'Conditions', icon: Circle },
-  { value: 'monster', label: 'Monster abilities', icon: Flag },
-  { value: 'all', label: 'All', icon: LayoutGrid }
+  { value: 'monster', label: 'Monster abilities', icon: Flag }
 ]
 
-const reviewStatusOptions: Array<{
-  value: ReviewStatus
-  title: string
-  icon: typeof CircleX
-  active: string
-  idle: string
-  dot: string
+type SpellStatusCounts = {
+  untranslated: number
+  'not-verified': number
+  'needs-review': number
+  verified: number
+  total: number
+}
+
+const SPELL_STATUS_ITEMS: Array<{
+  key: keyof Omit<SpellStatusCounts, 'total'>
+  label: string
+  color: string
+  track: string
 }> = [
-  {
-    value: 'untranslated',
-    title: 'Untranslated',
-    icon: CircleDashed,
-    active: 'bg-white/[0.11] text-[var(--poly-fg,#f1f1f1)]',
-    idle: 'text-[#62646f] hover:bg-[var(--poly-surface-hover,#23232c)] hover:text-[var(--poly-fg,#f1f1f1)]',
-    dot: 'bg-[#5d606c]'
-  },
-  {
-    value: 'not-verified',
-    title: 'Not verified',
-    icon: CircleX,
-    active: 'bg-red-500/18 text-red-400',
-    idle: 'text-[#62646f] hover:bg-red-500/10 hover:text-red-400',
-    dot: 'bg-red-400'
-  },
-  {
-    value: 'needs-review',
-    title: 'Needs review',
-    icon: CircleAlert,
-    active: 'bg-yellow-500/18 text-yellow-400',
-    idle: 'text-[#62646f] hover:bg-yellow-500/10 hover:text-yellow-400',
-    dot: 'bg-yellow-400'
-  },
-  {
-    value: 'verified',
-    title: 'Verified',
-    icon: CircleCheck,
-    active: 'bg-emerald-500/18 text-emerald-400',
-    idle: 'text-[#62646f] hover:bg-emerald-500/10 hover:text-emerald-400',
-    dot: 'bg-emerald-400'
-  }
+  { key: 'untranslated', label: 'Untranslated', color: '#9ca3af', track: 'rgba(156,163,175,.2)' },
+  { key: 'not-verified', label: 'Not verified', color: '#ef4444', track: 'rgba(239,68,68,.2)' },
+  { key: 'needs-review', label: 'Needs Review', color: '#eab308', track: 'rgba(234,179,8,.2)' },
+  { key: 'verified', label: 'Verified', color: '#10b981', track: 'rgba(16,185,129,.2)' }
 ]
+
+function emptySpellStatusCounts(): SpellStatusCounts {
+  return { untranslated: 0, 'not-verified': 0, 'needs-review': 0, verified: 0, total: 0 }
+}
+
+function addSpellStatusCounts(target: SpellStatusCounts, source: SpellStatusCounts): void {
+  target.untranslated += source.untranslated
+  target['not-verified'] += source['not-verified']
+  target['needs-review'] += source['needs-review']
+  target.verified += source.verified
+  target.total += source.total
+}
+
+function SpellStatusRings({ stats }: { stats: SpellStatusCounts }): React.JSX.Element {
+  return (
+    <span className="ml-1.5 inline-flex shrink-0 items-center gap-1.5">
+      {SPELL_STATUS_ITEMS.map((status) => {
+        const translated = status.key === 'untranslated'
+        const count = translated ? stats.total - stats.untranslated : stats[status.key]
+        const percent = stats.total ? Math.round((count / stats.total) * 100) : 0
+        const label = translated ? 'Translated' : status.label
+        return (
+          <AppTooltip
+            key={status.key}
+            label={`${label} · ${percent}% · ${count} of ${stats.total}`}
+            focusable={false}
+          >
+            <span
+              aria-label={`${label}: ${count} of ${stats.total}`}
+              role="img"
+              className="relative h-3.5 w-3.5 rounded-full"
+              style={{
+                background: translated
+                  ? `conic-gradient(var(--poly-accent) ${percent}%, color-mix(in srgb, var(--poly-accent) 20%, transparent) ${percent}%)`
+                  : `conic-gradient(${status.color} ${percent}%, ${status.track} ${percent}%)`
+              }}
+            >
+              <span className="absolute inset-[2px] rounded-full bg-[var(--poly-bg,#0a0a0d)]" />
+            </span>
+          </AppTooltip>
+        )
+      })}
+    </span>
+  )
+}
 
 const spellLevelLabel = (entry: Bg3CatalogSpellEntry): string => {
   if (entry.level === '0') return 'Cantrips'
@@ -363,22 +383,58 @@ function WikiIcon({
   )
 }
 
+function buildSpellsSessionIndex(entries: TranslationSessionEntry[]) {
+  const byUid = new Map<string, TranslationSessionEntry>()
+  const bySource = new Map<string, TranslationSessionEntry[]>()
+  const fallbackSources = new Map<string, TranslationSessionEntry[]>()
+  const normalizedCache = new Map<string, string>()
+
+  for (const entry of entries) {
+    if (entry.uid) byUid.set(entry.uid, entry)
+    let key = normalizedCache.get(entry.source)
+    if (key === undefined) {
+      key = normalize(entry.source)
+      normalizedCache.set(entry.source, key)
+    }
+    if (!fallbackSources.has(key)) fallbackSources.set(key, [entry])
+    if (!key) continue
+    const current = bySource.get(key)
+    if (current) current.push(entry)
+    else bySource.set(key, [entry])
+  }
+  return { byUid, bySource, fallbackSources }
+}
+
+function buildSpellsIconMap(): Map<string, string> {
+  const map = new Map<string, string>()
+  for (const spell of spellsData) map.set(normalize(spell.name), spell.icon)
+  return map
+}
+
+function buildSpellsCatalogMeta() {
+  return bg3SpellsCatalog.map((entry) => ({
+    entry,
+    normName: normalize(entry.name),
+    normDesc: normalize(entry.description),
+    searchText: `${normalize(entry.name)} ${normalize(entry.description)}`
+  }))
+}
+
+export function prewarmSpellsIndexes(entries: TranslationSessionEntry[]): void {
+  seedRetainedMemo('spells:icons', [], buildSpellsIconMap)
+  seedRetainedMemo('spells:catalog-meta', [], buildSpellsCatalogMeta)
+  const sessionIndex = seedRetainedMemo('spells:session-index', [entries], () =>
+    buildSpellsSessionIndex(entries)
+  )
+  seedRetainedMemo('spells:resolver', [sessionIndex], () =>
+    createSourceResolver(sessionIndex.bySource, normalize, sessionIndex.fallbackSources)
+  )
+}
+
 export function SpellsPage(): React.JSX.Element {
   const session = useTranslationSession()
   if (session.phase !== 'loaded') {
-    return (
-      <div className="flex h-full items-center justify-center p-8 text-center">
-        <div className="rounded-2xl border border-[var(--poly-border,#1e1e26)] bg-[var(--poly-surface,#111115)] px-8 py-7">
-          <WandSparkles className="mx-auto mb-3 text-[var(--poly-muted,#83858f)]" size={24} />
-          <h1 className="mb-1.5 text-[15px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
-            Spells
-          </h1>
-          <p className="text-[13px] text-[var(--poly-muted,#83858f)]">
-            Load a localization XML in Translate first.
-          </p>
-        </div>
-      </div>
-    )
+    return <EmptySessionState title="Spells" />
   }
   const memoryKey = `${session.storedPath ?? session.inputPath ?? session.modName}|${session.sourceLang}|${session.targetLang}`
   return <LoadedSpellsPage key={memoryKey} session={session} memoryKey={memoryKey} />
@@ -406,15 +462,10 @@ function LoadedSpellsPage({
   const [query, setQuery] = useSpellsRememberedState(memory, 'query', viewMemory.query ?? '')
   const [matchCase, setMatchCase] = useState(false)
   const [wholeWord, setWholeWord] = useState(false)
-  const [kind, setKind] = useSpellsRememberedState<'all' | EntryKind>(
+  const [kind, setKind] = useSpellsRememberedState<EntryKind>(
     memory,
     'kind',
-    viewMemory.kind ?? 'spell'
-  )
-  const [sort, setSort] = useSpellsRememberedState<'alpha' | 'complete' | 'incomplete'>(
-    memory,
-    'sort',
-    viewMemory.sort === 'complete' || viewMemory.sort === 'incomplete' ? viewMemory.sort : 'alpha'
+    viewMemory.kind && viewMemory.kind in kindLabel ? viewMemory.kind : 'spell'
   )
   const [statusFilter, setStatusFilter] = useSpellsRememberedState<'all' | ReviewStatus>(
     memory,
@@ -426,29 +477,26 @@ function LoadedSpellsPage({
     'selected',
     null
   )
+  const location = useLocation()
+  const pendingDetailTabRef = useRef<DetailTab | null>(null)
+  const lastHandledSpellNavRef = useRef<unknown>(null)
   const [detailTab, setDetailTab] = useState<DetailTab>('translation')
   const [previewOpen, setPreviewOpen] = useState(false)
   const [showSpellWiki, setShowSpellWiki] = useSpellsRememberedState(memory, 'wiki-open', false)
-  const [collapsedGroups, setCollapsedGroups] = useSpellsRememberedState<Set<EntryKind>>(
-    memory,
-    'groups',
-    () => new Set()
-  )
   const [collapsedLevels, setCollapsedLevels] = useSpellsRememberedState<Set<string>>(
     memory,
     'levels',
     () => new Set()
   )
   const [showSpellUid, setShowSpellUid] = useSpellsRememberedState(memory, 'uid', false)
-  const [showSpellSuggestions, setShowSpellSuggestions] = useSpellsRememberedState(
+  const [showTranslatedTitles, setShowTranslatedTitles] = useSpellsRememberedState(
     memory,
-    'suggestions-open',
-    false
+    'translated-titles',
+    true
   )
-  const [spellSuggestions, setSpellSuggestions] = useState<
-    Record<string, { one: string; two: string }>
-  >({})
-  const [spellSuggestionsLoading, setSpellSuggestionsLoading] = useState(false)
+  const [translationFilter, setTranslationFilter] = useSpellsRememberedState<
+    'all' | 'untranslated' | 'translated'
+  >(memory, 'translation-filter', 'all')
 
   // Live preview overrides while typing before blur
   const [livePreviewTitle, setLivePreviewTitle] = useState<string | null>(null)
@@ -498,50 +546,17 @@ function LoadedSpellsPage({
     return () => window.removeEventListener('keydown', handleFindShortcut)
   }, [])
 
-  const loadSpellSuggestions = useCallback(() => {
-    if (Object.keys(spellSuggestions).length > 0 || spellSuggestionsLoading) return
-    setSpellSuggestionsLoading(true)
-    void window.api.translationSuggestions
-      .load()
-      .then(setSpellSuggestions)
-      .finally(() => setSpellSuggestionsLoading(false))
-  }, [spellSuggestions, spellSuggestionsLoading])
-
-  useEffect(() => {
-    if (showSpellSuggestions) loadSpellSuggestions()
-  }, [showSpellSuggestions, loadSpellSuggestions])
-
   useEffect(() => {
     localStorage.setItem(
       SPELLS_VIEW_MEMORY_KEY,
-      JSON.stringify({ query, kind, sort, status: statusFilter } satisfies SpellsViewMemory)
+      JSON.stringify({ query, kind, status: statusFilter } satisfies SpellsViewMemory)
     )
-  }, [kind, query, sort, statusFilter])
+  }, [kind, query, statusFilter])
 
   // Index session entries BOTH by exact UID (primary, 100% accurate!) and by normalized English source (fallback)
   const sessionIndex = useRetainedMemo(
     'spells:session-index',
-    () => {
-      const byUid = new Map<string, TranslationSessionEntry>()
-      const bySource = new Map<string, TranslationSessionEntry[]>()
-      const fallbackSources = new Map<string, TranslationSessionEntry[]>()
-      const normalizedCache = new Map<string, string>()
-
-      for (const entry of session.entries) {
-        if (entry.uid) byUid.set(entry.uid, entry)
-        let key = normalizedCache.get(entry.source)
-        if (key === undefined) {
-          key = normalize(entry.source)
-          normalizedCache.set(entry.source, key)
-        }
-        if (!fallbackSources.has(key)) fallbackSources.set(key, [entry])
-        if (!key) continue
-        const current = bySource.get(key)
-        if (current) current.push(entry)
-        else bySource.set(key, [entry])
-      }
-      return { byUid, bySource, fallbackSources }
-    },
+    () => buildSpellsSessionIndex(session.entries),
     [session.entries]
   )
 
@@ -562,15 +577,7 @@ function LoadedSpellsPage({
     [resolveSourceFallback, sessionIndex.byUid]
   )
 
-  const iconByName = useRetainedMemo(
-    'spells:icons',
-    () => {
-      const map = new Map<string, string>()
-      for (const spell of spellsData) map.set(normalize(spell.name), spell.icon)
-      return map
-    },
-    []
-  )
+  const iconByName = useRetainedMemo('spells:icons', buildSpellsIconMap, [])
 
   const resolveLocalIcon = useCallback(
     (name: string): string | undefined => {
@@ -587,17 +594,7 @@ function LoadedSpellsPage({
   )
 
   // Pre-compute searchable index & status for all real BG3 catalog entries
-  const catalogMeta = useRetainedMemo(
-    'spells:catalog-meta',
-    () =>
-      bg3SpellsCatalog.map((entry) => ({
-        entry,
-        normName: normalize(entry.name),
-        normDesc: normalize(entry.description),
-        searchText: `${normalize(entry.name)} ${normalize(entry.description)}`
-      })),
-    []
-  )
+  const catalogMeta = useRetainedMemo('spells:catalog-meta', buildSpellsCatalogMeta, [])
 
   const getEntryState = useCallback(
     (entry: Bg3CatalogSpellEntry) => {
@@ -616,19 +613,31 @@ function LoadedSpellsPage({
   )
 
   const categoryCounts = useMemo(() => {
-    const counts = new Map<'all' | EntryKind, number>()
+    const counts = new Map<EntryKind, number>()
     for (const entry of bg3SpellsCatalog) {
       counts.set(entry.kind, (counts.get(entry.kind) ?? 0) + 1)
     }
-    counts.set('all', bg3SpellsCatalog.length)
     return counts
   }, [])
+
+  const spellFilterCounts = useMemo(() => {
+    let all = 0
+    let translated = 0
+    for (const item of catalogMeta) {
+      if (item.entry.kind !== kind) continue
+      all += 1
+      if (getEntryState(item.entry).isComplete) translated += 1
+    }
+    return { all, translated, untranslated: Math.max(0, all - translated) }
+  }, [catalogMeta, getEntryState, kind])
 
   const filtered = useMemo(() => {
     const trimmed = query.trim()
     return catalogMeta.flatMap((item) => {
-      if (kind !== 'all' && item.entry.kind !== kind) return []
+      if (item.entry.kind !== kind) return []
       const state = getEntryState(item.entry)
+      if (translationFilter === 'untranslated' && state.isComplete) return []
+      if (translationFilter === 'translated' && !state.isComplete) return []
       if (trimmed) {
         const matches =
           spellSearchMatches(item.entry.name, trimmed, matchCase, wholeWord) ||
@@ -641,7 +650,7 @@ function LoadedSpellsPage({
       if (statusFilter !== 'all' && state.status !== statusFilter) return []
       return [item.entry]
     })
-  }, [catalogMeta, getEntryState, kind, matchCase, query, statusFilter, wholeWord])
+  }, [catalogMeta, getEntryState, kind, matchCase, query, statusFilter, translationFilter, wholeWord])
 
   const grouped = useMemo(() => {
     const groups = new Map<EntryKind, Bg3CatalogSpellEntry[]>()
@@ -656,33 +665,56 @@ function LoadedSpellsPage({
           const levelDiff = spellLevelRank(a) - spellLevelRank(b)
           if (levelDiff !== 0) return levelDiff
         }
-        if (sort === 'complete' || sort === 'incomplete') {
-          const aComplete = getEntryState(a).isComplete
-          const bComplete = getEntryState(b).isComplete
-          if (aComplete !== bComplete) {
-            return sort === 'complete' ? (aComplete ? -1 : 1) : aComplete ? 1 : -1
-          }
-        }
         return a.name.localeCompare(b.name)
       })
     }
     return [...groups.entries()]
-  }, [filtered, getEntryState, sort])
+  }, [filtered])
 
   const orderedSpells = useMemo(() => grouped.flatMap(([, list]) => list), [grouped])
 
-  const levelStats = useMemo(() => {
-    const stats = new Map<string, { total: number; completed: number }>()
-    for (const entry of orderedSpells) {
-      if (entry.kind !== 'spell' && entry.kind !== 'ritual') continue
-      const key = `${entry.kind}:${entry.level || 'other'}`
-      const current = stats.get(key) ?? { total: 0, completed: 0 }
-      current.total += 1
-      if (getEntryState(entry).isComplete) current.completed += 1
-      stats.set(key, current)
+  const { spellStatusById, levelStatusMap } = useMemo(() => {
+    const byId = new Map<string, SpellStatusCounts>()
+    const byLevel = new Map<string, SpellStatusCounts>()
+
+    const recordRow = (counts: SpellStatusCounts, row: TranslationSessionEntry | undefined) => {
+      if (!row) return
+      const status: ReviewStatus = !row.target?.trim()
+        ? 'untranslated'
+        : (row.reviewStatus ?? 'needs-review')
+      counts[status] += 1
+      counts.total += 1
     }
-    return stats
-  }, [getEntryState, orderedSpells])
+
+    for (const entry of orderedSpells) {
+      const counts = emptySpellStatusCounts()
+      const seen = new Set<string>()
+      const add = (row: TranslationSessionEntry | undefined) => {
+        if (!row || seen.has(row.rowId)) return
+        seen.add(row.rowId)
+        recordRow(counts, row)
+      }
+      add(resolveByUidOrSource(entry.nameUid, entry.name))
+      add(resolveByUidOrSource(entry.descUid, entry.description))
+      if (entry.extraDescription || entry.extraDescUid) {
+        add(resolveByUidOrSource(entry.extraDescUid, entry.extraDescription ?? ''))
+      }
+      for (const variant of entry.variants ?? []) {
+        add(resolveByUidOrSource(variant.nameUid, variant.name))
+        add(resolveByUidOrSource(variant.descUid, variant.description))
+      }
+      byId.set(entry.id, counts)
+
+      if (entry.kind === 'spell' || entry.kind === 'ritual') {
+        const levelKey = `${entry.kind}:${entry.level || 'other'}`
+        const lvl = byLevel.get(levelKey) ?? emptySpellStatusCounts()
+        addSpellStatusCounts(lvl, counts)
+        byLevel.set(levelKey, lvl)
+      }
+    }
+
+    return { spellStatusById: byId, levelStatusMap: byLevel }
+  }, [orderedSpells, resolveByUidOrSource])
 
   const activeSpell = useMemo(() => {
     if (orderedSpells.length === 0) return null
@@ -699,10 +731,57 @@ function LoadedSpellsPage({
     : -1
 
   useEffect(() => {
+    const navState = (
+      location.state as {
+        openSpell?: { kind: EntryKind; spellId: string; detailTab?: DetailTab }
+      } | null
+    )?.openSpell
+    if (!navState || lastHandledSpellNavRef.current === navState) return
+    lastHandledSpellNavRef.current = navState
+    setKind(navState.kind)
+    setQuery('')
+    setTranslationFilter('all')
+    setStatusFilter('all')
+    pendingDetailTabRef.current = navState.detailTab ?? 'translation'
+    setSelectedSpellKey(navState.spellId)
+    const targetSpell = bg3SpellsCatalog.find((entry) => entry.id === navState.spellId)
+    if (targetSpell && (targetSpell.kind === 'spell' || targetSpell.kind === 'ritual')) {
+      const levelKey = `${targetSpell.kind}:${targetSpell.level || 'other'}`
+      setCollapsedLevels((current) => {
+        if (!current.has(levelKey)) return current
+        const next = new Set(current)
+        next.delete(levelKey)
+        return next
+      })
+    }
+    if (navState.detailTab) setDetailTab(navState.detailTab)
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        catalogScrollRef.current
+          ?.querySelector<HTMLElement>('[data-spell-selected="true"]')
+          ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      })
+    })
+  }, [
+    location.state,
+    setCollapsedLevels,
+    setKind,
+    setQuery,
+    setSelectedSpellKey,
+    setStatusFilter,
+    setTranslationFilter
+  ])
+
+  useEffect(() => {
     setLivePreviewTitle(null)
     setLivePreviewDescription(null)
     setLivePreviewExtra(null)
-    setDetailTab('translation')
+    if (pendingDetailTabRef.current) {
+      setDetailTab(pendingDetailTabRef.current)
+      pendingDetailTabRef.current = null
+    } else {
+      setDetailTab('translation')
+    }
     setPreviewOpen(false)
   }, [activeSpellKey])
 
@@ -720,12 +799,6 @@ function LoadedSpellsPage({
 
   const selectSpell = (spell: Bg3CatalogSpellEntry) => {
     setSelectedSpellKey(spell.id)
-    setCollapsedGroups((current) => {
-      if (!current.has(spell.kind)) return current
-      const next = new Set(current)
-      next.delete(spell.kind)
-      return next
-    })
     if (spell.kind === 'spell' || spell.kind === 'ritual') {
       const levelKey = `${spell.kind}:${spell.level || 'other'}`
       setCollapsedLevels((current) => {
@@ -873,19 +946,10 @@ function LoadedSpellsPage({
     }
   }, [activeSpell, getEntryState, resolveByUidOrSource, resolveLocalIcon])
 
-  const getSuggestionsFor = (uid?: string): string[] => {
-    if (!showSpellSuggestions || !uid || !spellSuggestions[uid]) return []
-    return [spellSuggestions[uid].one, spellSuggestions[uid].two].filter(Boolean)
-  }
-
   const saving = session.autoSaveStatus === 'saving'
   const pendingSave = !saving && session.autoSaveStatus === 'pending'
   const sourceLangUpper = session.sourceLang.toUpperCase()
   const targetLangUpper = session.targetLang.toUpperCase()
-  const completedVisibleCount = useMemo(
-    () => orderedSpells.filter((s) => getEntryState(s).isComplete).length,
-    [getEntryState, orderedSpells]
-  )
 
   return (
     <>
@@ -937,124 +1001,108 @@ function LoadedSpellsPage({
               onMatchCaseChange={setMatchCase}
               matchWholeWord={wholeWord}
               onMatchWholeWordChange={setWholeWord}
-              className="w-[clamp(260px,32vw,440px)] min-w-[220px] max-w-full flex-none"
+              className="w-[clamp(360px,38vw,560px)] min-w-45 max-w-full shrink-0"
             />
 
-            <ThemedSelect
-              value={sort}
-              onChange={(value) => setSort(value as 'alpha' | 'complete' | 'incomplete')}
-              options={[
-                { value: 'alpha', label: 'Default (A–Z)' },
-                { value: 'complete', label: 'Completed first' },
-                { value: 'incomplete', label: 'Incomplete first' }
-              ]}
-              className="w-38 shrink-0"
-              triggerClassName="!h-8 !rounded-full border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-3 text-[12px] font-medium text-[var(--poly-fg-soft,#d4d5df)] shadow-none hover:border-[var(--poly-border-strong,#32323b)] hover:text-[var(--poly-fg,#ffffff)]"
-            />
+            <div className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-1">
+              <AppTooltip
+                label={showTranslatedTitles ? 'Hide translated titles' : 'Show translated titles'}
+                placement="bottom"
+                focusable={false}
+              >
+                <button
+                  type="button"
+                  onClick={() => setShowTranslatedTitles((current) => !current)}
+                  aria-pressed={showTranslatedTitles}
+                  aria-label={showTranslatedTitles ? 'Hide translated titles' : 'Show translated titles'}
+                  className={cn(
+                    'translate-row-ghost-btn inline-flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full transition-colors',
+                    showTranslatedTitles
+                      ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
+                      : 'text-[#838592] hover:bg-[var(--poly-surface-hover,#202026)] hover:text-[var(--poly-fg,#ffffff)]'
+                  )}
+                >
+                  <Languages size={13.5} strokeWidth={1.85} />
+                </button>
+              </AppTooltip>
+              <AppTooltip
+                label={showSpellUid ? 'Hide content IDs' : 'Show content IDs'}
+                placement="bottom"
+                focusable={false}
+              >
+                <button
+                  type="button"
+                  onClick={() => setShowSpellUid((current) => !current)}
+                  aria-pressed={showSpellUid}
+                  aria-label="Toggle content IDs"
+                  className={cn(
+                    'translate-row-ghost-btn inline-flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full transition-colors',
+                    showSpellUid
+                      ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
+                      : 'text-[#838592] hover:bg-[var(--poly-surface-hover,#202026)] hover:text-[var(--poly-fg,#ffffff)]'
+                  )}
+                >
+                  <Hash size={13.5} strokeWidth={1.85} />
+                </button>
+              </AppTooltip>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Translation filter"
+              className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-bg,#0e0e11)] p-[2px]"
+            >
+              {(
+                [
+                  { mode: 'all', label: 'All', count: spellFilterCounts.all },
+                  { mode: 'untranslated', label: 'Untranslated', count: spellFilterCounts.untranslated },
+                  { mode: 'translated', label: 'Translated', count: spellFilterCounts.translated }
+                ] as const
+              ).map((tab) => {
+                const active = translationFilter === tab.mode
+                return (
+                  <button
+                    key={tab.mode}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setTranslationFilter(tab.mode)}
+                    className={cn(
+                      'translate-row-ghost-btn inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] transition-colors',
+                      active
+                        ? 'bg-[var(--poly-surface-elevated,#24242a)] font-medium text-[var(--poly-fg,#ffffff)]'
+                        : 'text-[#8b8d98] hover:text-[var(--poly-fg,#ffffff)]'
+                    )}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={cn(
+                        'font-mono text-[10.5px] tabular-nums',
+                        active ? 'text-[var(--poly-fg-soft,#bcbdc5)]' : 'text-[#656772]'
+                      )}
+                    >
+                      {tab.count.toLocaleString()}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
 
             <ThemedSelect
               value={statusFilter}
               onChange={(value) => setStatusFilter(value as 'all' | ReviewStatus)}
               options={[
                 { value: 'all', label: 'All statuses' },
-                { value: 'verified', label: 'Verified' },
-                { value: 'needs-review', label: 'Needs review' },
+                { value: 'untranslated', label: 'Untranslated' },
                 { value: 'not-verified', label: 'Not verified' },
-                { value: 'untranslated', label: 'Untranslated' }
+                { value: 'needs-review', label: 'Needs review' },
+                { value: 'verified', label: 'Verified' }
               ]}
               className="w-34 shrink-0"
               triggerClassName="!h-8 !rounded-full border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-3 text-[12px] font-medium text-[var(--poly-fg-soft,#d4d5df)] shadow-none hover:border-[var(--poly-border-strong,#32323b)] hover:text-[var(--poly-fg,#ffffff)]"
             />
 
             <div className="ml-auto flex shrink-0 items-center gap-2">
-              <div className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-1">
-                <AppTooltip
-                  label={showSpellUid ? 'Hide content IDs' : 'Show content IDs'}
-                  placement="bottom"
-                  focusable={false}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setShowSpellUid((current) => !current)}
-                    aria-pressed={showSpellUid}
-                    aria-label="Toggle content IDs"
-                    className={cn(
-                      'translate-row-ghost-btn inline-flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full transition-colors',
-                      showSpellUid
-                        ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
-                        : 'text-[#838592] hover:bg-[var(--poly-surface-hover,#202026)] hover:text-[var(--poly-fg,#ffffff)]'
-                    )}
-                  >
-                    <Hash size={13.5} strokeWidth={1.85} />
-                  </button>
-                </AppTooltip>
-
-                <AppTooltip
-                  label={
-                    spellSuggestionsLoading
-                      ? 'Loading suggestions…'
-                      : showSpellSuggestions
-                        ? 'Hide suggestions'
-                        : 'Show suggestions'
-                  }
-                  placement="bottom"
-                  focusable={false}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setShowSpellSuggestions((current) => !current)}
-                    aria-pressed={showSpellSuggestions}
-                    aria-label="Toggle suggestions"
-                    className={cn(
-                      'translate-row-ghost-btn inline-flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full transition-colors',
-                      showSpellSuggestions
-                        ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
-                        : 'text-[#838592] hover:bg-[var(--poly-surface-hover,#202026)] hover:text-[var(--poly-fg,#ffffff)]'
-                    )}
-                  >
-                    <Lightbulb size={13.5} strokeWidth={1.85} />
-                  </button>
-                </AppTooltip>
-
-                <AppTooltip
-                  label={showSpellWiki ? 'Hide BG3 Wiki pane' : 'Show BG3 Wiki pane'}
-                  placement="bottom"
-                  focusable={false}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setShowSpellWiki((current) => !current)}
-                    aria-pressed={showSpellWiki}
-                    className={cn(
-                      'translate-row-ghost-btn inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium transition-colors',
-                      showSpellWiki
-                        ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-fg,#f1f1f1)]'
-                        : 'text-[#838592] hover:bg-[var(--poly-surface-hover,#202026)] hover:text-[var(--poly-fg,#ffffff)]'
-                    )}
-                  >
-                    {showSpellWiki ? (
-                      <PanelBottomClose size={13} strokeWidth={1.85} />
-                    ) : (
-                      <PanelBottomOpen size={13} strokeWidth={1.85} />
-                    )}
-                    <span className="hidden sm:inline">Wiki</span>
-                  </button>
-                </AppTooltip>
-
-                {activeDetail && (
-                  <AppTooltip label="Open on BG3 Wiki" placement="bottom" focusable={false}>
-                    <a
-                      href={activeDetail.wikiUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex h-6.5 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-hover,#202026)] hover:text-[var(--poly-fg,#ffffff)]"
-                    >
-                      <ExternalLink size={12} strokeWidth={1.85} />
-                      <span className="hidden xl:inline">Open online</span>
-                    </a>
-                  </AppTooltip>
-                )}
-              </div>
 
               <AppTooltip
                 label={saving ? 'Saving…' : pendingSave ? 'Unsaved · Save' : 'Save now'}
@@ -1095,10 +1143,11 @@ function LoadedSpellsPage({
           </div>
 
           {/* Category pill strip */}
-          <nav
-            aria-label="Spell categories"
-            className="flex items-center gap-1 overflow-x-auto border-t border-[var(--poly-border,#17171e)] px-5 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
+          <div className="flex items-center gap-2 border-t border-[var(--poly-border,#17171e)] px-5 py-1.5">
+            <nav
+              aria-label="Spell categories"
+              className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
             {kindTabs.map((tab) => {
               const TabIcon = tab.icon
               const active = kind === tab.value
@@ -1135,193 +1184,263 @@ function LoadedSpellsPage({
                 </button>
               )
             })}
-          </nav>
-        </header>
-
-        {/* Master-Detail Split Layout — exact Game Data proportions for seamless tab switching */}
-        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(350px,0.76fr)_minmax(0,1.24fr)] lg:overflow-hidden">
-          {/* Left sidebar: compact grouped spell catalog */}
-          <aside className="flex min-h-[250px] max-h-[46vh] min-w-0 flex-col border-b border-[var(--poly-border,#1b1b22)] md:min-h-0 md:max-h-none md:border-b-0 md:border-r">
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--poly-border,#17171e)] px-3.5 py-2 text-[11px] text-[#7c7e8a]">
-              <span className="font-mono tabular-nums">
-                {completedVisibleCount.toLocaleString()} / {orderedSpells.length.toLocaleString()} complete
-              </span>
+            </nav>
+            <div className="inline-flex h-7 shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-0.5">
               <AppTooltip
-                label={collapsedGroups.size || collapsedLevels.size ? 'Expand all' : 'Collapse all'}
+                label={showSpellWiki ? 'Hide BG3 Wiki' : 'Show BG3 Wiki'}
                 placement="bottom"
                 focusable={false}
               >
                 <button
                   type="button"
-                  aria-label={
-                    collapsedGroups.size || collapsedLevels.size ? 'Expand all' : 'Collapse all'
-                  }
-                  onClick={() => {
-                    const collapse = collapsedGroups.size === 0 && collapsedLevels.size === 0
-                    setCollapsedGroups(collapse ? new Set(grouped.map(([g]) => g)) : new Set())
-                    setCollapsedLevels(
-                      collapse
-                        ? new Set(
-                            grouped
-                              .filter(([g]) => g === 'spell' || g === 'ritual')
-                              .flatMap(([g, entries]) =>
-                                entries.map((entry) => `${g}:${entry.level || 'other'}`)
-                              )
-                          )
-                        : new Set()
-                    )
-                  }}
-                  className="translate-row-ghost-btn flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-hover,#23232c)] hover:text-[var(--poly-fg,#ffffff)]"
+                  onClick={() => setShowSpellWiki((current) => !current)}
+                  aria-pressed={showSpellWiki}
+                  aria-label={showSpellWiki ? 'Hide BG3 Wiki' : 'Show BG3 Wiki'}
+                  className={cn(
+                    'translate-row-ghost-btn inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-colors',
+                    showSpellWiki
+                      ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
+                      : 'text-[#838592] hover:bg-[var(--poly-surface-hover,#202026)] hover:text-[var(--poly-fg,#ffffff)]'
+                  )}
                 >
-                  {collapsedGroups.size || collapsedLevels.size ? (
-                    <ChevronsUpDown size={13.5} strokeWidth={1.8} />
+                  {showSpellWiki ? (
+                    <PanelBottomClose size={13} strokeWidth={1.85} />
                   ) : (
-                    <ChevronsDownUp size={13.5} strokeWidth={1.8} />
+                    <PanelBottomOpen size={13} strokeWidth={1.85} />
                   )}
                 </button>
               </AppTooltip>
-            </div>
-
-            <div
-              ref={catalogScrollRef}
-              className="app-dock-scroll polyhedron-scroll min-h-0 flex-1 space-y-2.5 overflow-y-auto p-2.5 pb-20"
-            >
-              {grouped.map(([group, spells]) => {
-                const groupCompleted = spells.filter((s) => getEntryState(s).isComplete).length
-                const showGroupHeader = kind === 'all' || (group !== 'spell' && group !== 'ritual')
-                return (
-                  <section key={group} className="space-y-1">
-                    {showGroupHeader && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCollapsedGroups((current) => {
-                            const next = new Set(current)
-                            if (next.has(group)) next.delete(group)
-                            else next.add(group)
-                            return next
-                          })
-                        }
-                        className="flex w-full cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-left text-[11.5px] font-semibold text-[#9a9ca8] transition-colors hover:bg-[var(--poly-surface-hover,#1a1a22)] hover:text-[var(--poly-fg,#f1f1f1)]"
-                        aria-expanded={!collapsedGroups.has(group)}
-                      >
-                        <ChevronDown
-                          size={13}
-                          className={`shrink-0 transition-transform ${collapsedGroups.has(group) ? '-rotate-90' : ''}`}
-                        />
-                        <span>{kindLabel[group]}</span>
-                        <span className="ml-auto font-mono text-[10px] font-normal tabular-nums text-[#6d6f7c]">
-                          {groupCompleted}/{spells.length}
-                        </span>
-                      </button>
-                    )}
-
-                    {!collapsedGroups.has(group) && (
-                      <div className="space-y-0.5">
-                        {spells.map((spell, index) => {
-                          const previous = spells[index - 1]
-                          const levelKey = `${group}:${spell.level || 'other'}`
-                          const showLevelHeader =
-                            (group === 'spell' || group === 'ritual') &&
-                            (index === 0 || previous?.level !== spell.level)
-                          const isSelected = spell.id === activeSpellKey
-                          const state = getEntryState(spell)
-                          const statusMeta =
-                            reviewStatusOptions.find((o) => o.value === state.status) ??
-                            reviewStatusOptions[0]
-                          const variantCount = spell.variants?.length ?? 0
-                          const icon = resolveLocalIcon(spell.name)
-
-                          return (
-                            <Fragment key={spell.id}>
-                              {showLevelHeader && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setCollapsedLevels((current) => {
-                                      const next = new Set(current)
-                                      if (next.has(levelKey)) next.delete(levelKey)
-                                      else next.add(levelKey)
-                                      return next
-                                    })
-                                  }
-                                  className="mt-1.5 flex w-full cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-left text-[11px] font-semibold uppercase tracking-[0.05em] text-[#838592] transition-colors first:mt-0 hover:bg-[var(--poly-surface-hover,#1a1a22)] hover:text-[var(--poly-fg,#f1f1f1)]"
-                                  aria-expanded={!collapsedLevels.has(levelKey)}
-                                >
-                                  <ChevronDown
-                                    size={12.5}
-                                    className={`shrink-0 transition-transform ${collapsedLevels.has(levelKey) ? '-rotate-90' : ''}`}
-                                  />
-                                  <span>{spellLevelLabel(spell)}</span>
-                                  <span className="ml-auto font-mono text-[10px] font-normal tabular-nums text-[#6d6f7c]">
-                                    {levelStats.get(levelKey)?.completed ?? 0}/
-                                    {levelStats.get(levelKey)?.total ?? 0}
-                                  </span>
-                                </button>
-                              )}
-
-                              {!collapsedLevels.has(levelKey) && (
-                                <button
-                                  type="button"
-                                  data-spell-selected={isSelected ? 'true' : undefined}
-                                  onClick={() => selectSpell(spell)}
-                                  className={cn(
-                                    'group flex w-full cursor-pointer items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-colors',
-                                    isSelected
-                                      ? 'border-[var(--poly-border-strong,#2e303b)] bg-[var(--poly-surface-elevated,#1d1e26)] text-[var(--poly-fg,#ffffff)]'
-                                      : 'border-transparent bg-transparent text-[var(--poly-fg-soft,#d4d5df)] hover:bg-[var(--poly-surface,#131318)]'
-                                  )}
-                                >
-                                  <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-[var(--poly-border,#24242c)] bg-[var(--poly-surface-deep,#0a0a0d)] p-0.5">
-                                    <WikiIcon
-                                      name={spell.name}
-                                      localIcon={icon}
-                                      className="h-full w-full object-contain"
-                                      fallbackSize={14}
-                                    />
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <div className="truncate text-[12.5px] font-medium leading-tight text-[var(--poly-fg,#f1f1f1)]">
-                                      {spell.name}
-                                    </div>
-                                    {state.translatedName ? (
-                                      <div className="mt-0.5 truncate text-[11px] leading-tight text-[#838592]">
-                                        {state.translatedName}
-                                      </div>
-                                    ) : (
-                                      <div className="mt-0.5 truncate text-[10.5px] italic leading-tight text-[#5b5d69]">
-                                        Untranslated
-                                      </div>
-                                    )}
-                                  </div>
-                                  <div className="flex shrink-0 items-center gap-1.5">
-                                    {variantCount > 0 && (
-                                      <span className="rounded-full border border-[var(--poly-border,#262630)] bg-[var(--poly-surface-deep,#0d0d12)] px-1.5 py-0.5 font-mono text-[9.5px] tabular-nums text-[#838592]">
-                                        {variantCount}v
-                                      </span>
-                                    )}
-                                    <span
-                                      className={cn('h-2 w-2 rounded-full', statusMeta.dot)}
-                                      title={statusMeta.title}
-                                    />
-                                  </div>
-                                </button>
-                              )}
-                            </Fragment>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </section>
-                )
-              })}
-
-              {orderedSpells.length === 0 && (
-                <div className="py-16 text-center text-[13px] text-[#7c7e8a]">
-                  No spells match this filter.
-                </div>
+              {activeDetail && (
+                <AppTooltip label="Open on BG3 Wiki" placement="bottom" focusable={false}>
+                  <a
+                    href={activeDetail.wikiUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Open on BG3 Wiki"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#838592] transition-colors hover:bg-[var(--poly-surface-hover,#202026)] hover:text-[var(--poly-fg,#ffffff)]"
+                  >
+                    <ExternalLink size={12.5} strokeWidth={1.85} />
+                  </a>
+                </AppTooltip>
               )}
             </div>
+          </div>
+        </header>
+
+        {/* Master-Detail Split Layout — exact Game Data proportions for seamless tab switching */}
+        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(350px,0.76fr)_minmax(0,1.24fr)] lg:overflow-hidden">
+          {/* Left sidebar: compact grouped spell catalog matching Game Data & Dialogue Nodes */}
+          <aside className="flex min-h-[250px] max-h-[46vh] min-w-0 flex-col border-b border-[var(--poly-border,#1b1b22)] md:min-h-0 md:max-h-none md:border-b-0 md:border-r">
+            {(() => {
+              const visibleLevelKeys = Array.from(
+                new Set(
+                  grouped
+                    .filter(([group]) => group === 'spell' || group === 'ritual')
+                    .flatMap(([group, entries]) =>
+                      entries.map((entry) => `${group}:${entry.level || 'other'}`)
+                    )
+                )
+              )
+              const hasCollapsible = visibleLevelKeys.length > 0
+              const anyCollapsed = visibleLevelKeys.some((l) => collapsedLevels.has(l))
+
+              const handleToggleCollapseAll = () => {
+                if (anyCollapsed) {
+                  setCollapsedLevels(new Set())
+                } else {
+                  setCollapsedLevels(new Set(visibleLevelKeys))
+                }
+              }
+
+              return (
+                <div
+                  ref={catalogScrollRef}
+                  className="app-dock-scroll polyhedron-scroll min-h-0 flex-1 overflow-y-auto p-2 pb-20"
+                >
+                  <div className="mb-1.5 flex items-center justify-between gap-2 px-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6d6f7b]">
+                    <span>{kindLabel[kind]}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono text-[10px] tabular-nums text-[#5c5e69]">
+                        {orderedSpells.length.toLocaleString()}
+                      </span>
+                      {hasCollapsible && (
+                        <AppTooltip
+                          label={anyCollapsed ? 'Expand all' : 'Collapse all'}
+                          placement="bottom"
+                          focusable={false}
+                        >
+                          <button
+                            type="button"
+                            aria-label={anyCollapsed ? 'Expand all' : 'Collapse all'}
+                            onClick={handleToggleCollapseAll}
+                            className="translate-row-ghost-btn inline-flex h-5.5 w-5.5 cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-hover,#23232c)] hover:text-[var(--poly-fg,#ffffff)]"
+                          >
+                            {anyCollapsed ? (
+                              <ChevronsUpDown size={12.5} strokeWidth={1.85} />
+                            ) : (
+                              <ChevronsDownUp size={12.5} strokeWidth={1.85} />
+                            )}
+                          </button>
+                        </AppTooltip>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-0.5">
+                    {grouped.map(([group, spells]) => (
+                      <section key={group} className="space-y-0.5">
+                        <div className="space-y-0.5">
+                          {spells.map((spell, index) => {
+                            const previous = spells[index - 1]
+                            const levelKey = `${group}:${spell.level || 'other'}`
+                            const hasLevelGrouping = group === 'spell' || group === 'ritual'
+                            const showLevelHeader =
+                              hasLevelGrouping &&
+                              (index === 0 || previous?.level !== spell.level)
+                            const levelOpen = !hasLevelGrouping || !collapsedLevels.has(levelKey)
+                            const isSelected = spell.id === activeSpellKey
+                            const state = getEntryState(spell)
+                            const variantCount = spell.variants?.length ?? 0
+                            const conditionCount = spell.conditions?.length ?? 0
+                                const icon = resolveLocalIcon(spell.name)
+                                const spellStats =
+                                  spellStatusById.get(spell.id) ?? emptySpellStatusCounts()
+                                const levelStats =
+                                  levelStatusMap.get(levelKey) ?? emptySpellStatusCounts()
+                                const levelCount = spells.filter(
+                                  (item) => (item.level || 'other') === (spell.level || 'other')
+                                ).length
+
+                                return (
+                                  <Fragment key={spell.id}>
+                                    {showLevelHeader && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setCollapsedLevels((current) => {
+                                            const next = new Set(current)
+                                            if (next.has(levelKey)) next.delete(levelKey)
+                                            else next.add(levelKey)
+                                            return next
+                                          })
+                                        }
+                                        aria-expanded={levelOpen}
+                                        className={cn(
+                                          'spell-group-header mt-1 flex w-full cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2 py-1 text-left text-[11.5px] transition-colors first:mt-0',
+                                          levelOpen
+                                            ? 'font-medium text-[var(--poly-fg,#f1f1f1)]'
+                                            : 'text-[var(--poly-muted,#9a9ca8)]'
+                                        )}
+                                      >
+                                        {levelOpen ? (
+                                          <ChevronDown
+                                            size={12}
+                                            className="shrink-0 text-[var(--poly-muted,#8b8d98)]"
+                                          />
+                                        ) : (
+                                          <ChevronRight size={12} className="shrink-0 text-[#62646f]" />
+                                        )}
+                                        <span className="truncate font-medium">
+                                          {spellLevelLabel(spell)}
+                                        </span>
+                                        <span className="ml-auto shrink-0 font-mono text-[10px] font-normal tabular-nums text-[#676974]">
+                                          {levelCount}
+                                        </span>
+                                        <SpellStatusRings stats={levelStats} />
+                                      </button>
+                                    )}
+
+                                    {levelOpen && (
+                                      <div
+                                        className={cn(
+                                          hasLevelGrouping &&
+                                            'ml-2.5 border-l border-[var(--poly-border,#1e1e26)] pl-1.5'
+                                        )}
+                                      >
+                                        <button
+                                          type="button"
+                                          data-spell-selected={isSelected ? 'true' : undefined}
+                                          onClick={() => selectSpell(spell)}
+                                          className={cn(
+                                            'spell-list-entry group flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2 py-1 text-left text-[11.5px] transition-colors focus:outline-none focus-visible:outline-none',
+                                            isSelected
+                                              ? 'bg-[var(--poly-surface-elevated,#22222b)] font-medium text-[var(--poly-fg,#ffffff)]'
+                                              : 'bg-transparent text-[var(--poly-muted,#9a9ca8)] hover:bg-[var(--poly-surface-hover,#1d1d24)] hover:text-[var(--poly-fg,#f1f1f1)]'
+                                          )}
+                                        >
+                                          <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center overflow-hidden rounded">
+                                            <WikiIcon
+                                              name={spell.name}
+                                              localIcon={icon}
+                                              className="h-4 w-4 object-contain"
+                                              fallbackSize={12}
+                                            />
+                                          </span>
+                                          <span className="min-w-0 flex-1 truncate">
+                                            {spell.name}
+                                            {showTranslatedTitles && state.translatedName && (
+                                              <>
+                                                <span className="opacity-50"> · </span>
+                                                <span className="text-[var(--poly-accent)]">
+                                                  {state.translatedName}
+                                                </span>
+                                              </>
+                                            )}
+                                          </span>
+                                          {(variantCount > 0 || conditionCount > 0) && (
+                                            <span className="inline-flex shrink-0 items-center gap-1">
+                                              {variantCount > 0 && (
+                                                <AppTooltip
+                                                  label={`${variantCount} ${variantCount === 1 ? 'variation' : 'variations'}`}
+                                                  focusable={false}
+                                                >
+                                                  <span className="inline-flex h-[18px] items-center gap-1 rounded-full border border-[var(--poly-border-strong,#2a2a35)] bg-[var(--poly-surface,#15151c)] px-1.5 font-mono text-[9.5px] font-medium leading-none tabular-nums text-[var(--poly-fg-soft,#c8cad4)]">
+                                                    <Layers
+                                                      size={9.5}
+                                                      strokeWidth={2}
+                                                      className="shrink-0 opacity-75"
+                                                    />
+                                                    {variantCount}
+                                                  </span>
+                                                </AppTooltip>
+                                              )}
+                                              {conditionCount > 0 && (
+                                                <AppTooltip
+                                                  label={`${conditionCount} ${conditionCount === 1 ? 'condition' : 'conditions'}`}
+                                                  focusable={false}
+                                                >
+                                                  <span className="inline-flex h-[18px] items-center gap-1 rounded-full border border-[var(--poly-border-strong,#2a2a35)] bg-[var(--poly-surface,#15151c)] px-1.5 font-mono text-[9.5px] font-medium leading-none tabular-nums text-[var(--poly-fg-soft,#c8cad4)]">
+                                                    <Sparkles
+                                                      size={9.5}
+                                                      strokeWidth={2}
+                                                      className="shrink-0 opacity-75"
+                                                    />
+                                                    {conditionCount}
+                                                  </span>
+                                                </AppTooltip>
+                                              )}
+                                            </span>
+                                          )}
+                                          <SpellStatusRings stats={spellStats} />
+                                        </button>
+                                      </div>
+                                    )}
+                                  </Fragment>
+                                )
+                              })}
+                        </div>
+                      </section>
+                    ))}
+                  </div>
+
+                  {orderedSpells.length === 0 && (
+                    <div className="py-12 text-center text-xs text-[#6d6f7b]">
+                      No spells match this filter.
+                    </div>
+                  )}
+                </div>
+              )
+            })()}
           </aside>
 
           {/* Right workspace: Antigravity Side-by-Side Editor + Optional Wiki Pane */}
@@ -1333,7 +1452,7 @@ function LoadedSpellsPage({
                 : 'grid-rows-[minmax(0,1fr)]'
             )}
           >
-            <section className="app-dock-scroll polyhedron-scroll overflow-y-auto rounded-2xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface,#101014)] p-4.5 pb-24">
+            <section className={cn('app-dock-scroll polyhedron-scroll overflow-y-auto px-0.5', showSpellWiki ? 'pb-2' : 'pb-24')}>
               {activeDetail ? (
                 <div className="w-full space-y-3">
                   {/* Compact Game Data-style Spell Header */}
@@ -1347,12 +1466,12 @@ function LoadedSpellsPage({
                       />
                     </div>
 
-                    <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[var(--poly-fg,#f1f1f1)]">
+                    <h2 className="text-[15.5px] font-semibold leading-tight tracking-[-0.01em] text-[var(--poly-fg,#f1f1f1)]">
                       {(livePreviewTitle ?? activeDetail.translatedName).trim() ||
                         activeDetail.spell.name}
                     </h2>
 
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface-deep,#0c0c10)] px-2.5 py-0.5 text-[10.5px] font-medium text-[var(--poly-fg-soft,#d2d3dc)]">
+                    <span className="inline-flex h-[20px] items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface-deep,#0c0c10)] px-2 text-[10.5px] font-medium leading-none text-[var(--poly-fg-soft,#d2d3dc)]">
                       <span
                         className="h-1.5 w-1.5 shrink-0 rounded-full"
                         style={{ backgroundColor: 'var(--poly-accent, #60a5fa)' }}
@@ -1361,24 +1480,24 @@ function LoadedSpellsPage({
                     </span>
 
                     {activeDetail.localizedDamage && (
-                      <span className="inline-flex items-center rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-bg,#09090c)] px-2.5 py-0.5 text-[10.5px] font-medium text-[#8b8d98]">
+                      <span className="inline-flex h-[20px] items-center rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-bg,#09090c)] px-2 text-[10.5px] font-medium leading-none text-[#8b8d98]">
                         {activeDetail.localizedDamage}
                       </span>
                     )}
                     {activeDetail.localizedRange && (
-                      <span className="inline-flex items-center rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-bg,#09090c)] px-2.5 py-0.5 text-[10.5px] font-medium text-[#8b8d98]">
+                      <span className="inline-flex h-[20px] items-center rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-bg,#09090c)] px-2 text-[10.5px] font-medium leading-none text-[#8b8d98]">
                         {activeDetail.localizedRange}
                       </span>
                     )}
                     {activeDetail.localizedAttackSave && (
-                      <span className="inline-flex items-center rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-bg,#09090c)] px-2.5 py-0.5 text-[10.5px] font-medium text-[#8b8d98]">
+                      <span className="inline-flex h-[20px] items-center rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-bg,#09090c)] px-2 text-[10.5px] font-medium leading-none text-[#8b8d98]">
                         {activeDetail.localizedAttackSave}
                       </span>
                     )}
                     {activeDetail.meta.costs.map((cost) => (
                       <span
                         key={`${cost.kind}-${cost.label}`}
-                        className="inline-flex items-center rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-bg,#09090c)] px-2.5 py-0.5 text-[10.5px] font-medium text-[#8b8d98]"
+                        className="inline-flex h-[20px] items-center rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-bg,#09090c)] px-2 text-[10.5px] font-medium leading-none text-[#8b8d98]"
                       >
                         {cost.label}
                       </span>
@@ -1476,7 +1595,6 @@ function LoadedSpellsPage({
                         entry={activeDetail.nameEntry}
                         fallbackTarget={activeDetail.translatedName}
                         showUid={showSpellUid}
-                        suggestions={getSuggestionsFor(activeDetail.nameEntry?.uid)}
                         renderSource={renderSource}
                         aiProviderLabel={aiProviderLabel}
                         onLiveChange={setLivePreviewTitle}
@@ -1499,7 +1617,6 @@ function LoadedSpellsPage({
                         fallbackTarget={activeDetail.translatedDescription}
                         multiline
                         showUid={showSpellUid}
-                        suggestions={getSuggestionsFor(activeDetail.descriptionEntry?.uid)}
                         renderSource={renderSource}
                         aiProviderLabel={aiProviderLabel}
                         onLiveChange={setLivePreviewDescription}
@@ -1523,7 +1640,6 @@ function LoadedSpellsPage({
                           fallbackTarget={activeDetail.translatedExtra}
                           multiline
                           showUid={showSpellUid}
-                          suggestions={getSuggestionsFor(activeDetail.extraEntry?.uid)}
                           renderSource={renderSource}
                           aiProviderLabel={aiProviderLabel}
                           onLiveChange={setLivePreviewExtra}
@@ -1541,11 +1657,7 @@ function LoadedSpellsPage({
                   {/* Tab 2: Spacious Variations Editor */}
                   {detailTab === 'variations' && (
                     <div className="space-y-3">
-                      {activeDetail.variants.map((variant) => {
-                        const variantComplete =
-                          Boolean(variant.translated.trim()) &&
-                          Boolean(variant.translatedDescription.trim())
-                        return (
+                      {activeDetail.variants.map((variant) => (
                           <div
                             key={variant.id}
                             className="space-y-3 rounded-2xl border border-[var(--poly-border,#22222b)] bg-[var(--poly-surface,#121217)] p-3.5"
@@ -1569,16 +1681,6 @@ function LoadedSpellsPage({
                                   </div>
                                 )}
                               </div>
-                              <span
-                                className={cn(
-                                  'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-medium',
-                                  variantComplete
-                                    ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-400'
-                                    : 'border-[var(--poly-border,#262630)] bg-[var(--poly-surface-deep,#0d0d12)] text-[#838592]'
-                                )}
-                              >
-                                {variantComplete ? 'Translated' : 'Incomplete'}
-                              </span>
                             </div>
 
                             <div className="space-y-2.5">
@@ -1591,7 +1693,6 @@ function LoadedSpellsPage({
                                 entry={variant.nameEntry}
                                 fallbackTarget={variant.translated}
                                 showUid={showSpellUid}
-                                suggestions={getSuggestionsFor(variant.nameEntry?.uid)}
                                 renderSource={renderSource}
                                 aiProviderLabel={aiProviderLabel}
                                 onCommit={commitEntry}
@@ -1611,7 +1712,6 @@ function LoadedSpellsPage({
                                 fallbackTarget={variant.translatedDescription}
                                 multiline
                                 showUid={showSpellUid}
-                                suggestions={getSuggestionsFor(variant.descriptionEntry?.uid)}
                                 renderSource={renderSource}
                                 aiProviderLabel={aiProviderLabel}
                                 onCommit={commitEntry}
@@ -1623,19 +1723,14 @@ function LoadedSpellsPage({
                               />
                             </div>
                           </div>
-                        )
-                      })}
+                      ))}
                     </div>
                   )}
 
                   {/* Tab 3: Spacious Conditions Editor */}
                   {detailTab === 'conditions' && (
                     <div className="space-y-3">
-                      {activeDetail.conditions.map((condition) => {
-                        const condComplete =
-                          Boolean(condition.translatedName.trim()) &&
-                          Boolean(condition.translatedDescription.trim())
-                        return (
+                      {activeDetail.conditions.map((condition) => (
                           <div
                             key={condition.id}
                             className="space-y-3 rounded-2xl border border-[var(--poly-border,#22222b)] bg-[var(--poly-surface,#121217)] p-3.5"
@@ -1659,16 +1754,6 @@ function LoadedSpellsPage({
                                   </div>
                                 )}
                               </div>
-                              <span
-                                className={cn(
-                                  'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-medium',
-                                  condComplete
-                                    ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-400'
-                                    : 'border-[var(--poly-border,#262630)] bg-[var(--poly-surface-deep,#0d0d12)] text-[#838592]'
-                                )}
-                              >
-                                {condComplete ? 'Translated' : 'Incomplete'}
-                              </span>
                             </div>
 
                             <div className="space-y-2.5">
@@ -1681,7 +1766,6 @@ function LoadedSpellsPage({
                                 entry={condition.nameEntry}
                                 fallbackTarget={condition.translatedName}
                                 showUid={showSpellUid}
-                                suggestions={getSuggestionsFor(condition.nameEntry?.uid)}
                                 renderSource={renderSource}
                                 aiProviderLabel={aiProviderLabel}
                                 onCommit={commitEntry}
@@ -1701,7 +1785,6 @@ function LoadedSpellsPage({
                                 fallbackTarget={condition.translatedDescription}
                                 multiline
                                 showUid={showSpellUid}
-                                suggestions={getSuggestionsFor(condition.descriptionEntry?.uid)}
                                 renderSource={renderSource}
                                 aiProviderLabel={aiProviderLabel}
                                 onCommit={commitEntry}
@@ -1713,8 +1796,7 @@ function LoadedSpellsPage({
                               />
                             </div>
                           </div>
-                        )
-                      })}
+                      ))}
                     </div>
                   )}
                 </div>
@@ -1763,9 +1845,9 @@ function LoadedSpellsPage({
               if (event.target === event.currentTarget) setPreviewOpen(false)
             }}
           >
-            <div className="relative w-full max-w-[540px]">
+            <div className="poly-dropdown-in relative w-full max-w-[540px]">
               <div className="mb-2 flex items-center justify-between px-1">
-                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#b6b8c4]">
+                <span className="bg3-preview-label inline-flex items-center gap-1.5 text-[11.5px] font-medium">
                   <Eye size={13} strokeWidth={1.85} />
                   <span>In-game preview</span>
                 </span>
@@ -1773,7 +1855,7 @@ function LoadedSpellsPage({
                   type="button"
                   onClick={() => setPreviewOpen(false)}
                   aria-label="Close preview"
-                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-[#141418]/90 text-[#b6b8c4] transition-colors hover:bg-[#23232c] hover:text-white"
+                  className="bg3-preview-close flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border transition-colors"
                 >
                   <X size={14} strokeWidth={2} />
                 </button>
@@ -1818,7 +1900,6 @@ function LoadedSpellsPage({
                     fallbackSize={34}
                   />
                 }
-                renderText={renderSource}
               />
             </div>
           </div>,

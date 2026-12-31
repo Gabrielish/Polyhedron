@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ArrowUpDown, BookText, Check, Pencil, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
@@ -88,6 +88,94 @@ export function TermGlossaryModal(props: TermGlossaryModalProps): React.JSX.Elem
   return <TermGlossaryModalContent {...props} />
 }
 
+const GlossarySortMenu = memo(function GlossarySortMenu({
+  sortMode,
+  onSelect
+}: {
+  sortMode: GlossarySortMode
+  onSelect: (mode: GlossarySortMode) => void
+}): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const handlePointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopImmediatePropagation()
+        setOpen(false)
+      }
+    }
+    window.addEventListener('mousedown', handlePointerDown)
+    window.addEventListener('keydown', handleKeyDown, true)
+    return () => {
+      window.removeEventListener('mousedown', handlePointerDown)
+      window.removeEventListener('keydown', handleKeyDown, true)
+    }
+  }, [open])
+
+  return (
+    <div ref={menuRef} className="relative shrink-0">
+      <AppTooltip
+        label={`Sort: ${GLOSSARY_SORT_OPTIONS.find((o) => o.id === sortMode)?.label ?? 'A → Z'}`}
+        placement="bottom"
+        focusable={false}
+        disabled={open}
+      >
+        <button
+          type="button"
+          onClick={() => setOpen((current) => !current)}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-label="Sort glossary"
+          className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors ${
+            open || sortMode !== 'alpha-asc'
+              ? 'border-[var(--poly-border-strong,#343440)] bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-fg,#ffffff)]'
+              : 'border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#131317)] text-[#8b8d98] hover:bg-[var(--poly-surface-hover,#232328)] hover:text-[var(--poly-fg,#ffffff)]'
+          }`}
+        >
+          <ArrowUpDown size={14.5} strokeWidth={1.75} />
+        </button>
+      </AppTooltip>
+      {open && (
+        <div
+          role="menu"
+          className="poly-dropdown-menu poly-dropdown-in origin-top-right absolute right-0 top-[calc(100%+6px)] z-30 min-w-[156px] rounded-[14px] border border-[var(--poly-border-strong,#2a2a33)] bg-[var(--poly-surface,#141418)] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)]"
+        >
+          {GLOSSARY_SORT_OPTIONS.map((option) => {
+            const active = sortMode === option.id
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={active}
+                onClick={() => {
+                  setOpen(false)
+                  onSelect(option.id)
+                }}
+                className={`flex h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 text-left text-[12.5px] transition-colors ${
+                  active
+                    ? 'bg-[var(--poly-surface-elevated,#23232b)] font-medium text-[var(--poly-fg,#ffffff)]'
+                    : 'text-[var(--poly-fg,#e5e6ec)] hover:bg-[var(--poly-surface-hover,#1d1d24)]'
+                }`}
+              >
+                <span>{option.label}</span>
+                {active && <Check size={13} className="shrink-0 text-[var(--poly-fg,#f1f1f1)]" />}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+})
+
 function TermGlossaryModalContent({
   sourceLang,
   targetLang,
@@ -106,11 +194,9 @@ function TermGlossaryModalContent({
   const [duplicateMessage, setDuplicateMessage] = useState('')
   const [showDiacritics, setShowDiacritics] = useState(false)
   const [sortMode, setSortMode] = useState<GlossarySortMode>(readGlossarySort)
-  const [sortMenuOpen, setSortMenuOpen] = useState(false)
   const [countsVersion, setCountsVersion] = useState(0)
   const [countingPending, setCountingPending] = useState(false)
   const listScrollRef = useRef<HTMLDivElement>(null)
-  const sortMenuRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const quickTranslationRef = useRef<HTMLInputElement>(null)
   const editSourceRef = useRef<HTMLInputElement>(null)
@@ -146,35 +232,19 @@ function TermGlossaryModalContent({
 
   const corpusKey = `${session.storedPath ?? session.inputPath ?? session.modName}|${session.sourceLang}|${session.targetLang}|${sourceEntries.length}`
 
-  useEffect(() => {
-    if (!sortMenuOpen) return
-    const handlePointerDown = (event: MouseEvent) => {
-      if (sortMenuRef.current && !sortMenuRef.current.contains(event.target as Node)) {
-        setSortMenuOpen(false)
-      }
-    }
-    window.addEventListener('mousedown', handlePointerDown)
-    return () => window.removeEventListener('mousedown', handlePointerDown)
-  }, [sortMenuOpen])
-
-  const selectSortMode = (next: GlossarySortMode) => {
+  const selectSortMode = useCallback((next: GlossarySortMode) => {
     setSortMode(next)
-    setSortMenuOpen(false)
     try {
       window.localStorage.setItem(GLOSSARY_SORT_STORAGE_KEY, next)
     } catch {
       // Ignore storage errors
     }
     listScrollRef.current?.scrollTo({ top: 0 })
-  }
+  }, [])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        if (sortMenuOpen) {
-          setSortMenuOpen(false)
-          return
-        }
         if (editingId) {
           setEditingId(null)
           setEditSource('')
@@ -187,7 +257,7 @@ function TermGlossaryModalContent({
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [editingId, onClose, sortMenuOpen])
+  }, [editingId, onClose])
 
   const sortCountsVersion = sortMode === 'most-used' ? countsVersion : 0
 
@@ -479,7 +549,7 @@ function TermGlossaryModalContent({
               Glossary
             </h2>
 
-            <span className="shrink-0 text-[12px] tabular-nums text-[#8b8d98]">
+            <span className="shrink-0 rounded-full border border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131318)] px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-[#8b8d98]">
               {search.trim() && filteredEntries.length !== entries.length
                 ? `${filteredEntries.length.toLocaleString()} of ${entries.length.toLocaleString()} terms`
                 : `${entries.length.toLocaleString()} ${entries.length === 1 ? 'term' : 'terms'}`}
@@ -545,56 +615,7 @@ function TermGlossaryModalContent({
                 )}
               </div>
 
-              <div ref={sortMenuRef} className="relative shrink-0">
-                <AppTooltip
-                  label={`Sort: ${GLOSSARY_SORT_OPTIONS.find((o) => o.id === sortMode)?.label ?? 'A → Z'}`}
-                  placement="bottom"
-                  focusable={false}
-                  disabled={sortMenuOpen}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSortMenuOpen((open) => !open)}
-                    aria-haspopup="menu"
-                    aria-expanded={sortMenuOpen}
-                    aria-label="Sort glossary"
-                    className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors ${
-                      sortMenuOpen || sortMode !== 'alpha-asc'
-                        ? 'border-[var(--poly-border-strong,#343440)] bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-fg,#ffffff)]'
-                        : 'border-[var(--poly-border,#23232a)] bg-[var(--poly-surface,#131317)] text-[#8b8d98] hover:bg-[var(--poly-surface-hover,#232328)] hover:text-[var(--poly-fg,#ffffff)]'
-                    }`}
-                  >
-                    <ArrowUpDown size={14.5} strokeWidth={1.75} />
-                  </button>
-                </AppTooltip>
-                {sortMenuOpen && (
-                  <div
-                    role="menu"
-                    className="poly-dropdown-menu poly-menu-animate-in absolute right-0 top-[calc(100%+6px)] z-30 min-w-[156px] rounded-[14px] border border-[var(--poly-border-strong,#2a2a33)] bg-[var(--poly-surface,#141418)] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)]"
-                  >
-                    {GLOSSARY_SORT_OPTIONS.map((option) => {
-                      const active = sortMode === option.id
-                      return (
-                        <button
-                          key={option.id}
-                          type="button"
-                          role="menuitemradio"
-                          aria-checked={active}
-                          onClick={() => selectSortMode(option.id)}
-                          className={`flex h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 text-left text-[12.5px] transition-colors ${
-                            active
-                              ? 'bg-[var(--poly-surface-elevated,#23232b)] font-medium text-[var(--poly-fg,#ffffff)]'
-                              : 'text-[var(--poly-fg,#e5e6ec)] hover:bg-[var(--poly-surface-hover,#1d1d24)]'
-                          }`}
-                        >
-                          <span>{option.label}</span>
-                          {active && <Check size={13} className="shrink-0 text-[var(--poly-fg,#f1f1f1)]" />}
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
+              <GlossarySortMenu sortMode={sortMode} onSelect={selectSortMode} />
             </div>
 
             {showQuickAdd && (

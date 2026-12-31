@@ -132,11 +132,10 @@ export function BatchActionBar({
       const dockWidth = Math.ceil(dock.getBoundingClientRect().width) || 180
       const animation = dock.animate(
         [
-          { transform: 'translateX(0px)', opacity: 1, offset: 0 },
-          { transform: 'translateX(-8px)', opacity: 0.9, offset: 0.18 },
-          { transform: `translateX(-${dockWidth + 28}px)`, opacity: 0, offset: 1 }
+          { transform: 'translate3d(0, 0, 0)', opacity: 1 },
+          { transform: `translate3d(-${dockWidth + 24}px, 0, 0)`, opacity: 0 }
         ],
-        { duration: 360, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
+        { duration: 140, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
       )
       animation.onfinish = () => setShouldRenderDock(false)
       return () => animation.cancel()
@@ -151,11 +150,10 @@ export function BatchActionBar({
     const dockWidth = Math.ceil(dock.getBoundingClientRect().width) || 180
     const animation = dock.animate(
       [
-        { transform: `translateX(-${dockWidth + 28}px)`, opacity: 0, offset: 0 },
-        { transform: 'translateX(6px)', opacity: 1, offset: 0.76 },
-        { transform: 'translateX(0px)', opacity: 1, offset: 1 }
+        { transform: `translate3d(-${dockWidth + 24}px, 0, 0)`, opacity: 0 },
+        { transform: 'translate3d(0, 0, 0)', opacity: 1 }
       ],
-      { duration: 480, easing: 'cubic-bezier(0.22, 0.8, 0.24, 1)', fill: 'none' }
+      { duration: 175, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'none' }
     )
     return () => animation.cancel()
   }, [isVisible, shouldRenderDock])
@@ -247,7 +245,7 @@ export function BatchActionBar({
                 <span className="mx-0.5 h-3.5 w-px bg-[var(--poly-border,#282a34)]" aria-hidden="true" />
 
                 {/* Copy icon button */}
-                <div className="relative">
+                <div className="relative flex items-center">
                   <AppTooltip label="Copy selected" placement="top" focusable={false} disabled={openMenu === 'copy'}>
                     <button
                       type="button"
@@ -263,7 +261,7 @@ export function BatchActionBar({
                   {openMenu === 'copy' && (
                     <div
                       role="menu"
-                      className="poly-dropdown-menu poly-menu-animate-in absolute bottom-[calc(100%+12px)] left-0 z-50 w-56 rounded-[14px] border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface,#141418)] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)]"
+                      className="poly-dropdown-menu poly-dropdown-in-up origin-bottom-left absolute bottom-[calc(100%+12px)] left-0 z-50 w-56 rounded-[14px] border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface,#141418)] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)]"
                     >
                       {COPY_OPTIONS.map((option) => {
                         const Icon = option.icon
@@ -288,7 +286,7 @@ export function BatchActionBar({
                 </div>
 
                 {/* Translate icon button */}
-                <div className="relative">
+                <div className="relative flex items-center">
                   <AppTooltip label="Translate selected" placement="top" focusable={false} disabled={openMenu === 'translate'}>
                     <button
                       type="button"
@@ -304,7 +302,7 @@ export function BatchActionBar({
                   {openMenu === 'translate' && (
                     <div
                       role="menu"
-                      className="poly-dropdown-menu poly-menu-animate-in absolute bottom-[calc(100%+12px)] left-0 z-50 w-48 rounded-[14px] border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface,#141418)] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)]"
+                      className="poly-dropdown-menu poly-dropdown-in-up origin-bottom-left absolute bottom-[calc(100%+12px)] left-0 z-50 w-48 rounded-[14px] border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface,#141418)] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)]"
                     >
                       <button
                         type="button"
@@ -347,7 +345,7 @@ export function BatchActionBar({
                 </div>
 
                 {/* Status icon button */}
-                <div className="relative">
+                <div className="relative flex items-center">
                   <AppTooltip label="Change status" placement="top" focusable={false} disabled={openMenu === 'status'}>
                     <button
                       type="button"
@@ -363,7 +361,7 @@ export function BatchActionBar({
                   {openMenu === 'status' && (
                     <div
                       role="menu"
-                      className="poly-dropdown-menu poly-menu-animate-in absolute bottom-[calc(100%+12px)] left-0 z-50 w-44 rounded-[14px] border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface,#141418)] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)]"
+                      className="poly-dropdown-menu poly-dropdown-in-up origin-bottom-left absolute bottom-[calc(100%+12px)] left-0 z-50 w-44 rounded-[14px] border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface,#141418)] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)]"
                     >
                       {STATUS_OPTIONS.map((option) => {
                         const Icon = option.icon
@@ -389,26 +387,24 @@ export function BatchActionBar({
 
                 {/* Remove warnings icon button (only on Warnings / Quote mismatch filters) */}
                 {currentFilterWarningCount > 0 && (
-                  <AppTooltip
-                    label={`Remove ${currentFilterWarningCount.toLocaleString()} from ${
-                      currentFilterWarningCategory === 'quote-mismatch' ? 'Quote mismatch' : 'Warnings'
-                    }`}
-                    placement="top"
-                    focusable={false}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setConfirmFilterApproval(true)}
-                      aria-label="Remove warnings"
-                      className={`${ICON_CIRCLE} ${
-                        currentFilterWarningCategory === 'quote-mismatch'
-                          ? 'text-fuchsia-300'
-                          : 'text-yellow-300'
+                  <div className="relative flex items-center">
+                    <AppTooltip
+                      label={`Remove ${currentFilterWarningCount.toLocaleString()} from ${
+                        currentFilterWarningCategory === 'quote-mismatch' ? 'Quote mismatch' : 'Warnings'
                       }`}
+                      placement="top"
+                      focusable={false}
                     >
-                      <Check size={14.5} strokeWidth={2} />
-                    </button>
-                  </AppTooltip>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmFilterApproval(true)}
+                        aria-label="Remove warnings"
+                        className={ICON_CIRCLE}
+                      >
+                        <Check size={14.5} strokeWidth={1.85} />
+                      </button>
+                    </AppTooltip>
+                  </div>
                 )}
               </div>
             )}

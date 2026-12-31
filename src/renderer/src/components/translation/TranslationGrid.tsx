@@ -33,14 +33,20 @@ import {
   EqualApproximately,
   Redo2,
   RefreshCw,
+  Repeat2,
   Replace,
   ReplaceAll,
   Sparkles,
   SquareDashed,
+  Swords,
+  Tag,
+  Type,
   Undo2,
+  WandSparkles,
   X
 } from 'lucide-react'
 import {
+  memo,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -54,6 +60,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useTranslationSuggestionAvailability } from '@/hooks/useTranslationSuggestionAvailability'
+import { AppTooltip } from '@/components/shared/AppTooltip'
 import { HighlightedTextarea } from '@/components/shared/HighlightedTextarea'
 import { SpecialFiltersDropdown } from './SpecialFiltersDropdown'
 import { StyledWebview } from '@/components/shared/StyledWebview'
@@ -61,9 +68,12 @@ import { SearchMatchToggles, SearchModeToggle, TextSearchInput } from '@/compone
 import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/ThemedSelect'
 import { AITranslateModal } from '@/components/translation/AITranslateModal'
 import { SimilarityExamplesModal } from '@/components/translation/SimilarityExamplesModal'
-import { NeedsReviewNoteModal } from '@/components/translation/NeedsReviewNoteModal'
+import { NeedsReviewModalHost, openNeedsReviewModal } from '@/components/translation/NeedsReviewNoteModal'
 import { NotesButton } from '@/components/shared/NotesButton'
-import { TranslationHistoryDialog } from '@/components/translation/TranslationHistoryDialog'
+import {
+  TranslationHistoryModalHost,
+  openTranslationHistoryModal
+} from '@/components/translation/TranslationHistoryDialog'
 import {
   createEntrySearchMatcher,
   hasCapitalizationMismatch,
@@ -74,6 +84,12 @@ import {
   useTranslationSession
 } from '@/context/TranslationSession'
 import { getItemTags } from '@/data/armorReference'
+import {
+  findGameDataCrossLink,
+  findSpellCrossLink,
+  type GameDataCrossLink,
+  type SpellCrossLink
+} from '@/data/translateCrossLinks'
 import {
   type DialogueFilter,
   type DialogueScope,
@@ -333,21 +349,6 @@ function getDialogueKind(
   return source.trim().endsWith('?') ? 'Question' : 'Answer'
 }
 
-function LangTag({ children, accent }: { children: React.ReactNode; accent?: boolean }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex h-5 items-center rounded px-2 font-mono text-[10px] font-bold tracking-[0.06em]',
-        accent
-          ? 'bg-amber-500/14 text-amber-400'
-          : 'border border-[#1f2329] bg-[#131518] text-neutral-400'
-      )}
-    >
-      {children}
-    </span>
-  )
-}
-
 function SearchFilterSelect({
   value,
   onChange,
@@ -553,6 +554,152 @@ function ReferenceLinks({ links }: { links: ReferenceLink[] }) {
   )
 }
 
+const OPEN_AI_MODAL_EVENT = 'polyhedron:open-ai-translate-modal'
+const OPEN_SIMILARITY_MODAL_EVENT = 'polyhedron:open-similarity-modal'
+
+function openAiTranslateModal(entry: TranslationSessionEntry): void {
+  window.dispatchEvent(new CustomEvent<TranslationSessionEntry>(OPEN_AI_MODAL_EVENT, { detail: entry }))
+}
+
+function openSimilarityExamplesModal(entry: TranslationSessionEntry): void {
+  window.dispatchEvent(
+    new CustomEvent<TranslationSessionEntry>(OPEN_SIMILARITY_MODAL_EVENT, { detail: entry })
+  )
+}
+
+const RowHelperModalsHost = memo(function RowHelperModalsHost({
+  sourceLang,
+  targetLang,
+  onApplyAi
+}: {
+  sourceLang: string
+  targetLang: string
+  onApplyAi: (entry: TranslationSessionEntry, result: string) => void
+}): React.JSX.Element | null {
+  const [aiEntry, setAiEntry] = useState<TranslationSessionEntry | null>(null)
+  const [similarityEntry, setSimilarityEntry] = useState<TranslationSessionEntry | null>(null)
+  const onApplyRef = useRef(onApplyAi)
+  onApplyRef.current = onApplyAi
+
+  useEffect(() => {
+    const onAi = (event: Event) => {
+      const detail = (event as CustomEvent<TranslationSessionEntry>).detail
+      if (detail) setAiEntry(detail)
+    }
+    const onSimilarity = (event: Event) => {
+      const detail = (event as CustomEvent<TranslationSessionEntry>).detail
+      if (detail) setSimilarityEntry(detail)
+    }
+    window.addEventListener(OPEN_AI_MODAL_EVENT, onAi)
+    window.addEventListener(OPEN_SIMILARITY_MODAL_EVENT, onSimilarity)
+    return () => {
+      window.removeEventListener(OPEN_AI_MODAL_EVENT, onAi)
+      window.removeEventListener(OPEN_SIMILARITY_MODAL_EVENT, onSimilarity)
+    }
+  }, [])
+
+  return (
+    <>
+      {aiEntry && (
+        <AITranslateModal
+          open
+          source={aiEntry.source}
+          currentTranslation={aiEntry.target}
+          sourceLang={sourceLang}
+          targetLang={targetLang}
+          onApply={(result) => onApplyRef.current(aiEntry, result)}
+          onClose={() => setAiEntry(null)}
+        />
+      )}
+      {similarityEntry && (
+        <SimilarityExamplesModal
+          open
+          source={similarityEntry.source}
+          sourceLang={sourceLang}
+          targetLang={targetLang}
+          onClose={() => setSimilarityEntry(null)}
+        />
+      )}
+    </>
+  )
+})
+
+const MemoSourceText = memo(function MemoSourceText({
+  source,
+  highlightQuery,
+  highlightAllWords,
+  highlightWholeWords,
+  searchHighlight,
+  termGlossary
+}: {
+  source: string
+  highlightQuery: string
+  highlightAllWords: boolean
+  highlightWholeWords: boolean
+  searchHighlight: 'underline' | 'select' | 'warning' | 'off'
+  termGlossary: TermGlossaryEntry[]
+}): React.JSX.Element {
+  return (
+    <>
+      {renderSource(source, {
+        highlightQuery,
+        highlightAllWords,
+        highlightWholeWords,
+        searchHighlight,
+        termGlossary,
+        whitespaceHighlight: true
+      })}
+    </>
+  )
+})
+
+const MobilePageSizeMenu = memo(function MobilePageSizeMenu({
+  currentPage,
+  totalPages,
+  pageSize,
+  onSelectSize
+}: {
+  currentPage: number
+  totalPages: number
+  pageSize: 100 | 250 | 500 | 1000
+  onSelectSize: (size: 100 | 250 | 500 | 1000) => void
+}): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button
+        type="button"
+        className="translation-page-menu-trigger relative z-20 font-mono text-[11px] tabular-nums text-neutral-400"
+        onClick={() => setOpen((current) => !current)}
+        aria-expanded={open}
+      >
+        {currentPage} of {totalPages}
+        <ChevronDown size={12} />
+      </button>
+      {open && (
+        <div className="translation-page-menu-popover poly-dropdown-in-up" role="menu" aria-label="Rows per page">
+          {([100, 250, 500, 1000] as const).map((size) => (
+            <button
+              key={size}
+              type="button"
+              role="menuitem"
+              className={cn(size === pageSize && 'is-selected')}
+              onClick={() => {
+                setOpen(false)
+                onSelectSize(size)
+              }}
+            >
+              {size}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  )
+})
+
+const INITIAL_NON_VIRTUAL_ROWS = 20
+
 export function TranslationGrid({
   entries,
   entryStats,
@@ -609,11 +756,24 @@ export function TranslationGrid({
   const [endsWith, setEndsWith] = useState(savedViewState.endsWith ?? false)
   const [linkNameDescription] = useState(false)
   const [showId, setShowId] = useState(savedViewState.showId ?? false)
+  const [showContextTags, setShowContextTags] = useState(() => {
+    try {
+      return window.localStorage.getItem('polyhedron:translate:show-context-tags') !== 'false'
+    } catch {
+      return true
+    }
+  })
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('polyhedron:translate:show-context-tags', String(showContextTags))
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [showContextTags])
   const [searchMatchDisplayMode, setSearchMatchDisplayMode] = useState<SearchMatchDisplayMode>(
     savedViewState.searchMatchDisplayMode ??
       (savedViewState.highlightMatches === false ? 'select' : 'underline')
   )
-  const [historyEntry, setHistoryEntry] = useState<TranslationSessionEntry | null>(null)
   const [referenceTag] = useState<ReferenceTag | 'all'>('all')
   const [dialogueFilters] = useState<DialogueFilter[]>([])
   const [dialogueScope, setDialogueScope] = useState<DialogueScope | null>(null)
@@ -652,7 +812,9 @@ export function TranslationGrid({
     }
   }, [edgeSpaceSortMode, lengthSortMode, sortMode])
   const [currentPage, setCurrentPage] = useState(savedViewState.currentPage ?? 1)
-  const [statusTabsTarget, setStatusTabsTarget] = useState<HTMLElement | null>(null)
+  const [statusTabsTarget, setStatusTabsTarget] = useState<HTMLElement | null>(() =>
+    typeof document !== 'undefined' ? document.getElementById('translation-status-tabs') : null
+  )
   const [debouncedSearch, setDebouncedSearch] = useState(search)
   const [debouncedTranslationSearch, setDebouncedTranslationSearch] = useState(translationSearch)
   useEffect(() => {
@@ -724,12 +886,13 @@ export function TranslationGrid({
     const findStatusTabsTarget = () => {
       const next = document.getElementById('translation-status-tabs')
       setStatusTabsTarget((prev) => (prev === next ? prev : next))
+      return next
     }
-    findStatusTabsTarget()
-    const frame = window.requestAnimationFrame(findStatusTabsTarget)
+    const found = findStatusTabsTarget()
+    const frame = found ? null : window.requestAnimationFrame(findStatusTabsTarget)
     window.addEventListener('polyhedron:status-tabs-host-ready', findStatusTabsTarget)
     return () => {
-      window.cancelAnimationFrame(frame)
+      if (frame !== null) window.cancelAnimationFrame(frame)
       window.removeEventListener('polyhedron:status-tabs-host-ready', findStatusTabsTarget)
     }
   }, [])
@@ -825,14 +988,10 @@ export function TranslationGrid({
       setPageSize(configured)
     }
   }, [config])
-  const [mobilePageMenuOpen, setMobilePageMenuOpen] = useState(false)
   const [stickyRowIds, setStickyRowIds] = useState<Set<string>>(() => new Set())
   const [editingRowId, setEditingRowId] = useState<string | null>(null)
   const [genderVariants, setGenderVariants] = useState<Record<string, GenderVariant>>({})
   // Row the per-line "Translate with AI" modal is open for (null = closed).
-  const [aiEntry, setAiEntry] = useState<TranslationSessionEntry | null>(null)
-  const [similarityEntry, setSimilarityEntry] = useState<TranslationSessionEntry | null>(null)
-  const [needsReviewEntry, setNeedsReviewEntry] = useState<TranslationSessionEntry | null>(null)
   const [dialogueKey, setDialogueKey] = useState<{ file: string; dialogue: string } | null>(null)
   const [dialogueChoices] = useState<Array<{ file: string; dialogue: string }>>([])
   const [showLiveGraph, setShowLiveGraph] = useState(true)
@@ -1035,12 +1194,41 @@ export function TranslationGrid({
     : dialogueNodeMetadata
 
   const filteredEntries = useMemo(() => {
-    // The default view is already ordered and includes every visible row.
-    // Reuse the array rather than test every predicate again on tab remount.
-    if (!effectiveSearch && !effectiveTranslationSearch && deferredFilter === 'all' && deferredReferenceTag === 'all' &&
-        deferredDialogueFilters.length === 0 && !dialogueScope && speakerFilter === 'all' &&
-        reviewFilter === 'all' && edgeSpaceSortMode === 'default' &&
-        lengthSortMode === 'default' && sortMode === 'default') return entries
+    // Fast-paths for the primary status tabs (All / Untranslated / Translated)
+    // when no secondary filters or sorts are active: avoids per-entry closures
+    // and redundant checks across 230k+ strings.
+    const hasOnlyPrimaryFilter =
+      !effectiveSearch &&
+      !effectiveTranslationSearch &&
+      deferredReferenceTag === 'all' &&
+      deferredDialogueFilters.length === 0 &&
+      !dialogueScope &&
+      speakerFilter === 'all' &&
+      reviewFilter === 'all' &&
+      edgeSpaceSortMode === 'default' &&
+      lengthSortMode === 'default' &&
+      sortMode === 'default' &&
+      editingRowId === null &&
+      stickyRowIds.size === 0
+    if (hasOnlyPrimaryFilter) {
+      if (deferredFilter === 'all') return entries
+      if (deferredFilter === 'untranslated') {
+        const result: TranslationSessionEntry[] = []
+        for (let i = 0; i < entries.length; i += 1) {
+          const entry = entries[i]
+          if (!entry.target || !entry.target.trim()) result.push(entry)
+        }
+        return result
+      }
+      if (deferredFilter === 'translated') {
+        const result: TranslationSessionEntry[] = []
+        for (let i = 0; i < entries.length; i += 1) {
+          const entry = entries[i]
+          if (entry.target && entry.target.trim()) result.push(entry)
+        }
+        return result
+      }
+    }
     const looksLikeContentId = /^h[0-9a-f]{8}g[0-9a-f]{4}g[0-9a-f]{4}g[0-9a-f]{4}g[0-9a-f]{12}$/i.test(
       effectiveSearch.trim()
     )
@@ -1291,7 +1479,7 @@ export function TranslationGrid({
   // clear selection and sticky rows when filter or search changes
   useEffect(() => {
     clearSelection()
-    setStickyRowIds(new Set())
+    setStickyRowIds((prev) => (prev.size === 0 ? prev : new Set()))
   }, [
     sortMode,
     deferredExactMatch,
@@ -1364,7 +1552,7 @@ export function TranslationGrid({
     // on page 1 could never produce any matches.
     const dialogues = metadataDialogueKey ? metadataDialogueKey.split('\u0000') : []
     if (dialogues.length === 0) {
-      setDialogueNodeMetadata(new Map())
+      setDialogueNodeMetadata((prev) => (prev.size === 0 ? prev : new Map()))
       return () => {
         active = false
       }
@@ -1419,20 +1607,55 @@ export function TranslationGrid({
     [pageEntries]
   )
 
+  const useVirtualization = pageEntries.length > 250
+
+  // For pages <= 250 rows we render real DOM nodes (so fast scrolling can never
+  // outrun a virtualizer and flash blank), while progressively hydrating beyond
+  // the first 20 rows over the next few animation frames so filter & page switches
+  // respond immediately (~20ms) instead of mounting 250 heavy rows synchronously.
+  const pageSignature = `${pageEntries.length}:${pageEntries[0]?.rowId ?? ''}:${pageEntries[pageEntries.length - 1]?.rowId ?? ''}:${viewMode}`
+  const [hydratedBatch, setHydratedBatch] = useState<{ sig: string; count: number }>(() => ({
+    sig: pageSignature,
+    count: INITIAL_NON_VIRTUAL_ROWS
+  }))
+  const nonVirtualVisibleCount = useVirtualization
+    ? pageEntries.length
+    : hydratedBatch.sig === pageSignature
+      ? Math.min(pageEntries.length, hydratedBatch.count)
+      : Math.min(pageEntries.length, INITIAL_NON_VIRTUAL_ROWS)
+
+  useEffect(() => {
+    if (useVirtualization || nonVirtualVisibleCount >= pageEntries.length) return
+    const raf = window.requestAnimationFrame(() => {
+      startFilterTransition(() => {
+        setHydratedBatch({
+          sig: pageSignature,
+          count: Math.min(pageEntries.length, nonVirtualVisibleCount + 60)
+        })
+      })
+    })
+    return () => window.cancelAnimationFrame(raf)
+  }, [useVirtualization, pageSignature, nonVirtualVisibleCount, pageEntries.length])
+
+  useEffect(() => {
+    sideParentRef.current?.scrollTo({ top: 0 })
+    stackedParentRef.current?.scrollTo({ top: 0 })
+  }, [deferredFilter, currentPage])
+
   const sideVirtualizer = useVirtualizer({
-    count: pageEntries.length,
+    count: useVirtualization && viewMode === 'side' ? pageEntries.length : 0,
     getScrollElement: () => sideParentRef.current,
     getItemKey: getVirtualEntryKey,
-    estimateSize: () => (showTranslationSuggestions ? 150 : 72),
-    overscan: 12,
+    estimateSize: () => (showTranslationSuggestions ? 190 : 124),
+    overscan: 14,
     useAnimationFrameWithResizeObserver: true
   })
 
   const stackedVirtualizer = useVirtualizer({
-    count: pageEntries.length,
+    count: useVirtualization && viewMode === 'stacked' ? pageEntries.length : 0,
     getScrollElement: () => stackedParentRef.current,
     getItemKey: getVirtualEntryKey,
-    estimateSize: () => (showTranslationSuggestions ? 300 : 220),
+    estimateSize: () => (showTranslationSuggestions ? 300 : 210),
     overscan: 12,
     useAnimationFrameWithResizeObserver: true
   })
@@ -1586,8 +1809,20 @@ export function TranslationGrid({
       setCurrentPage(page)
       return
     }
-    const virtualizer = viewMode === 'side' ? sideVirtualizer : stackedVirtualizer
-    virtualizer.scrollToIndex(index % pageSize, { align: 'auto' })
+    const pageIndex = index % pageSize
+    if (useVirtualization) {
+      const virtualizer = viewMode === 'side' ? sideVirtualizer : stackedVirtualizer
+      virtualizer.scrollToIndex(pageIndex, { align: 'auto' })
+    } else {
+      if (pageIndex >= nonVirtualVisibleCount) {
+        setHydratedBatch({ sig: pageSignature, count: pageEntries.length })
+        return
+      }
+      const container = viewMode === 'side' ? sideParentRef.current : stackedParentRef.current
+      container
+        ?.querySelector<HTMLElement>(`[data-index="${pageIndex}"]`)
+        ?.scrollIntoView({ block: 'nearest' })
+    }
     let frame = 0
     let attempts = 0
     const selectReplacement = () => {
@@ -1603,7 +1838,7 @@ export function TranslationGrid({
     }
     frame = requestAnimationFrame(selectReplacement)
     return () => cancelAnimationFrame(frame)
-  }, [replacementSelection, filteredEntries, currentPage, pageSize, viewMode, sideVirtualizer, stackedVirtualizer])
+  }, [replacementSelection, filteredEntries, currentPage, pageSize, viewMode, sideVirtualizer, stackedVirtualizer, useVirtualization, nonVirtualVisibleCount, pageSignature, pageEntries.length])
 
   const applyReplaceChanges = (changes: ReplaceChange[], useAfter: boolean) => {
     setReplacementSelection(null)
@@ -1873,9 +2108,9 @@ export function TranslationGrid({
         tooltip={askAiTooltip}
         onClick={(event) => {
           event.stopPropagation()
-          setAiEntry(entry)
+          openAiTranslateModal(entry)
         }}
-        className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
+        className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
       >
         <Sparkles size={13.5} strokeWidth={1.75} />
       </TranslateActionTooltipButton>
@@ -1886,9 +2121,9 @@ export function TranslationGrid({
         tooltip="Show similarity examples"
         onClick={(event) => {
           event.stopPropagation()
-          setSimilarityEntry(entry)
+          openSimilarityExamplesModal(entry)
         }}
-        className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
+        className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
       >
         <BookOpen size={13.5} strokeWidth={1.75} />
       </TranslateActionTooltipButton>
@@ -1904,10 +2139,10 @@ export function TranslationGrid({
         : undefined}
       onClick={(event) => {
         event.stopPropagation()
-        setNeedsReviewEntry(entry)
+        openNeedsReviewModal(entry)
       }}
       className={cn(
-        'translate-row-ghost-btn inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors',
+        'translate-row-ghost-btn inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors',
         entry.needsReview
           ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/22'
           : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-rose-300'
@@ -1922,9 +2157,9 @@ export function TranslationGrid({
       tooltip="String History"
       onClick={(event) => {
         event.stopPropagation()
-        setHistoryEntry(entry)
+        openTranslationHistoryModal(entry)
       }}
-      className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
+      className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
     >
       <History size={13} strokeWidth={1.75} />
     </TranslateActionTooltipButton>
@@ -1937,7 +2172,7 @@ export function TranslationGrid({
         event.stopPropagation()
         applyNextSourceTag(entry)
       }}
-      className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
+      className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
     >
       <Code2 size={13.5} strokeWidth={1.75} />
     </TranslateActionTooltipButton>
@@ -2034,44 +2269,21 @@ export function TranslationGrid({
     })
   }
 
-  const aiModal = aiEntry && (
-    <AITranslateModal
-      open
-      source={aiEntry.source}
-      currentTranslation={aiEntry.target}
+  const aiModal = (
+    <RowHelperModalsHost
       sourceLang={sourceLang}
       targetLang={targetLang}
-      onApply={(result) => {
-        updateEntryTarget(aiEntry, result)
-        setReviewStatus(aiEntry.rowId, 'not-verified')
-        markSticky(aiEntry.rowId)
+      onApplyAi={(entry, result) => {
+        updateEntryTarget(entry, result)
+        setReviewStatus(entry.rowId, 'not-verified')
+        markSticky(entry.rowId)
       }}
-      onClose={() => setAiEntry(null)}
     />
   )
-  const similarityModal = similarityEntry && (
-    <SimilarityExamplesModal
-      open
-      source={similarityEntry.source}
-      sourceLang={sourceLang}
-      targetLang={targetLang}
-      onClose={() => setSimilarityEntry(null)}
-    />
-  )
-  const historyModal = historyEntry && (
-    <TranslationHistoryDialog
-      source={historyEntry.source}
-      history={historyEntry.history ?? []}
-      rowId={historyEntry.rowId}
-      uid={historyEntry.uid}
-      onDelete={(historyId) => session.deleteHistoryEntry(historyEntry.rowId, historyId)}
-      onClose={() => setHistoryEntry(null)}
-    />
-  )
+  const similarityModal = null
+  const historyModal = <TranslationHistoryModalHost />
 
-  const needsReviewModal = needsReviewEntry && (
-    <NeedsReviewNoteModal entry={needsReviewEntry} onClose={() => setNeedsReviewEntry(null)} />
-  )
+  const needsReviewModal = <NeedsReviewModalHost />
 
   const dialogueEntries = useMemo(() => {
     if (!dialogueKey) return []
@@ -2098,6 +2310,30 @@ export function TranslationGrid({
         node: group.node,
         source: entry.source,
         uid: entry.uid
+      }
+    })
+  }
+
+  const openSpellForLink = (link: SpellCrossLink) => {
+    navigate('/spells', {
+      state: {
+        openSpell: {
+          kind: link.kind,
+          spellId: link.spellId,
+          detailTab: link.detailTab
+        }
+      }
+    })
+  }
+
+  const openGameDataForLink = (link: GameDataCrossLink, uid?: string) => {
+    navigate('/game-data', {
+      state: {
+        openGameData: {
+          category: link.category,
+          entryName: link.entryName,
+          uid
+        }
       }
     })
   }
@@ -2501,7 +2737,7 @@ export function TranslationGrid({
                                   tooltip={copiedSourceKey === `dlg:${entry.rowId}` ? 'Copied!' : 'Copy source'}
                                   onClick={(event) => handleCopySource(event, entry.source, `dlg:${entry.rowId}`)}
                                   className={cn(
-                                    'translate-row-ghost-btn inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-md transition-colors',
+                                    'translate-row-ghost-btn inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full transition-colors',
                                     copiedSourceKey === `dlg:${entry.rowId}`
                                       ? 'bg-emerald-500/15 text-emerald-400'
                                       : 'text-[#838592] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
@@ -2577,6 +2813,11 @@ export function TranslationGrid({
   const btnBase =
     'inline-flex h-7 cursor-pointer items-center rounded border border-[#1f2329] bg-[#131518] px-2 text-xs font-medium text-neutral-400 transition-colors hover:border-[#2a2f37] hover:text-neutral-200 disabled:cursor-not-allowed disabled:opacity-40'
 
+  const handleSelectMobilePageSize = useCallback((size: 100 | 250 | 500 | 1000) => {
+    setPageSize(size)
+    setCurrentPage(1)
+  }, [])
+
   const PaginationFooter = (
     <div className="translation-pagination-footer flex shrink-0 items-center justify-between gap-4">
       <div className="translation-pagination-controls relative flex items-center gap-2">
@@ -2584,34 +2825,12 @@ export function TranslationGrid({
         <span className="translation-page-indicator relative z-20 font-mono text-[11px] tabular-nums text-neutral-400">
           {currentPage} of {totalPages}
         </span>
-        <button
-          type="button"
-          className="translation-page-menu-trigger relative z-20 font-mono text-[11px] tabular-nums text-neutral-400"
-          onClick={() => setMobilePageMenuOpen((open) => !open)}
-          aria-expanded={mobilePageMenuOpen}
-        >
-          {currentPage} of {totalPages}
-          <ChevronDown size={12} />
-        </button>
-        {mobilePageMenuOpen && (
-          <div className="translation-page-menu-popover" role="menu" aria-label="Rows per page">
-            {([100, 250, 500, 1000] as const).map((size) => (
-              <button
-                key={size}
-                type="button"
-                role="menuitem"
-                className={cn(size === pageSize && 'is-selected')}
-                onClick={() => {
-                  setPageSize(size)
-                  setCurrentPage(1)
-                  setMobilePageMenuOpen(false)
-                }}
-              >
-                {size}
-              </button>
-            ))}
-          </div>
-        )}
+        <MobilePageSizeMenu
+          currentPage={currentPage}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          onSelectSize={handleSelectMobilePageSize}
+        />
         <div className="relative z-20 flex items-center gap-1">
           <button
             type="button"
@@ -2786,7 +3005,13 @@ export function TranslationGrid({
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => startFilterTransition(() => setFilter(tab.mode))}
+              onClick={() => {
+                if (filter === tab.mode) return
+                startFilterTransition(() => {
+                  setFilter(tab.mode)
+                  setCurrentPage(1)
+                })
+              }}
               className={cn(
                 'inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] transition-colors',
                 active
@@ -3017,6 +3242,21 @@ export function TranslationGrid({
         <Hash size={14} />
       </SearchToolbarToggle>
     ),
+    'context-tags': (
+      <SearchToolbarToggle
+        active={showContextTags}
+        tooltip={showContextTags ? 'Hide context tags' : 'Show context tags'}
+        onClick={() => {
+          setShowContextTags((prev) => {
+            const next = !prev
+            if (!next) setSpeakerFilter('all')
+            return next
+          })
+        }}
+      >
+        <Tag size={14} />
+      </SearchToolbarToggle>
+    ),
     highlight: (
       <SearchToolbarToggle
         active={searchMatchDisplayMode !== 'off'}
@@ -3164,17 +3404,19 @@ export function TranslationGrid({
             : <span key={id} className="contents">{searchToolbarItems[id]}</span>)}
         </div>
 
-        <SearchFilterSelect
-          value={speakerFilter}
-          onChange={setSpeakerFilter}
-          options={speakerOptions}
-          className="w-48"
-          searchable
-          searchPlaceholder="Search speaker..."
-          maxVisibleOptions={7}
-          maxOptionsWithoutQuery={100}
-          virtualized
-        />
+        {showContextTags && (
+          <SearchFilterSelect
+            value={speakerFilter}
+            onChange={setSpeakerFilter}
+            options={speakerOptions}
+            className="w-48"
+            searchable
+            searchPlaceholder="Search speaker..."
+            maxVisibleOptions={7}
+            maxOptionsWithoutQuery={100}
+            virtualized
+          />
+        )}
         <SearchFilterSelect
           value={reviewFilter}
           onChange={(value) => setReviewFilter(value as 'all' | ReviewStatus)}
@@ -3392,6 +3634,10 @@ export function TranslationGrid({
   })
   const statusTabsPortal = statusTabsTarget ? createPortal(statusTabs, statusTabsTarget) : null
   if (viewMode === 'side') {
+    const sideRows = useVirtualization
+      ? sideVirtualizer.getVirtualItems().map((item) => ({ index: item.index, start: item.start }))
+      : pageEntries.slice(0, nonVirtualVisibleCount).map((_, index) => ({ index, start: null as number | null }))
+
     return (
       <div className="flex h-full min-h-0 min-w-0 flex-col overflow-x-hidden">
         {searchBar}
@@ -3399,53 +3645,66 @@ export function TranslationGrid({
         {statusTabsPortal}
 
         <div
+          className="translate-grid-header relative z-20 grid shrink-0 select-none overflow-hidden border-b border-[var(--poly-border,#1b1b22)] bg-[var(--poly-surface-deep,#0a0a0d)]"
+          style={{ gridTemplateColumns: '52px 1fr 1fr' }}
+        >
+          <SeasonalSearchFrost frostOnly />
+          <div className="relative z-20 flex items-center justify-center border-r border-[var(--poly-border,#1b1b22)]/70 px-2.5 py-2">
+            <input
+              type="checkbox"
+              checked={allPageSelected}
+              onChange={(event) => handleSelectAll(event.target.checked)}
+              title={`Select all ${pageEntries.length} strings on this page`}
+              className="translation-selection-checkbox"
+            />
+          </div>
+          <div className="relative z-20 px-4 py-2 text-[10.5px] font-semibold tracking-[0.08em] text-[#7c7e8a] uppercase">
+            {t('grid.sourceHeader', {
+              ns: 'translate',
+              language: sourceLang.toUpperCase()
+            })}
+          </div>
+          <div className="relative z-20 border-l border-[var(--poly-border,#1b1b22)]/70 px-4 py-2 text-[10.5px] font-semibold tracking-[0.08em] text-[#7c7e8a] uppercase">
+            {t('grid.translationHeader', {
+              ns: 'translate',
+              language: targetLang.toUpperCase()
+            })}
+          </div>
+        </div>
+
+        <div
           ref={sideParentRef}
           className={cn(
-            'translate-grid-scroll polyhedron-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto transition-opacity duration-100',
+            'translate-grid-scroll polyhedron-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto [overflow-anchor:none]',
             listIsStale && 'opacity-70'
           )}
         >
           <div
-            className="translate-grid-header sticky top-0 z-20 grid shrink-0 select-none overflow-hidden border-b border-[var(--poly-border,#1b1b22)] bg-[var(--poly-surface-deep,#0a0a0d)]"
-            style={{ gridTemplateColumns: '52px 1fr 1fr' }}
+            style={
+              useVirtualization
+                ? {
+                    height: `calc(${sideVirtualizer.getTotalSize()}px + var(--app-dock-clearance, 0px))`,
+                    position: 'relative'
+                  }
+                : { paddingBottom: 'var(--app-dock-clearance, 0px)' }
+            }
           >
-            <SeasonalSearchFrost frostOnly />
-            <div className="relative z-20 flex items-center justify-center border-r border-[var(--poly-border,#1b1b22)]/70 px-2.5 py-2">
-              <input
-                type="checkbox"
-                checked={allPageSelected}
-                onChange={(event) => handleSelectAll(event.target.checked)}
-                title={`Select all ${pageEntries.length} strings on this page`}
-                className="translation-selection-checkbox"
-              />
-            </div>
-            <div className="relative z-20 px-4 py-2 text-[10.5px] font-semibold tracking-[0.08em] text-[#7c7e8a] uppercase">
-              {t('grid.sourceHeader', {
-                ns: 'translate',
-                language: sourceLang.toUpperCase()
-              })}
-            </div>
-            <div className="relative z-20 border-l border-[var(--poly-border,#1b1b22)]/70 px-4 py-2 text-[10.5px] font-semibold tracking-[0.08em] text-[#7c7e8a] uppercase">
-              {t('grid.translationHeader', {
-                ns: 'translate',
-                language: targetLang.toUpperCase()
-              })}
-            </div>
-          </div>
-          <div
-            style={{
-              height: `calc(${sideVirtualizer.getTotalSize()}px + var(--app-dock-clearance, 0px))`,
-              position: 'relative'
-            }}
-          >
-            {sideVirtualizer.getVirtualItems().map((virtualItem) => {
+            {sideRows.map((virtualItem) => {
               const entry = pageEntries[virtualItem.index]
               const isDone = entry.target.trim() !== ''
               const isRowSelected = isSelected(entry.rowId)
               const occurrenceCount = session.sourceFrequencies.get(entry.source) ?? 0
               const targetOccurrenceCount = session.targetFrequencies.get(entry.target) ?? 0
               const itemTags = getItemTags(entry.source)
-              const dialogueGroups = getDialogueGroups(entry.source)
+              const dialogueGroups = showContextTags ? getDialogueGroups(entry.source) : []
+              const spellCrossLink =
+                showContextTags && session.gameProfile === 'bg3'
+                  ? findSpellCrossLink(entry.uid, entry.source)
+                  : null
+              const gameDataCrossLink =
+                showContextTags && session.gameProfile === 'bg3'
+                  ? findGameDataCrossLink(entry.uid, entry.source)
+                  : null
               const fallbackSpeaker = speakerForGroups(dialogueGroups)
               const onlineSpeaker = dialogueGroups
                 .map((group) => dialogueNodeMetadata.get(group.dialogue)?.get(group.node)?.speaker)
@@ -3473,19 +3732,23 @@ export function TranslationGrid({
                 <div
                   key={entry.rowId}
                   data-index={virtualItem.index}
-                  ref={sideVirtualizer.measureElement}
+                  ref={useVirtualization ? sideVirtualizer.measureElement : undefined}
                   className={cn(
                     'translate-entry-row group grid transition-colors',
                     isRowSelected && 'translate-entry-selected'
                   )}
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: '100%',
-                    transform: `translateY(${virtualItem.start}px)`,
-                    gridTemplateColumns: '52px 1fr 1fr'
-                  }}
+                  style={
+                    virtualItem.start !== null
+                      ? {
+                          position: 'absolute',
+                          top: 0,
+                          left: 0,
+                          width: '100%',
+                          transform: `translateY(${virtualItem.start}px)`,
+                          gridTemplateColumns: '52px 1fr 1fr'
+                        }
+                      : { gridTemplateColumns: '52px 1fr 1fr' }
+                  }
                 >
                   <div
                     className="translate-index-cell flex cursor-pointer flex-col items-center gap-2 border-r border-[var(--poly-border,#19191f)]/70 bg-transparent px-2.5 py-3.5"
@@ -3513,14 +3776,14 @@ export function TranslationGrid({
                     <div className="flex min-w-0 items-start gap-2">
                       <div className="translation-source-text min-w-0 flex-1 wrap-break-word text-[13.5px] leading-[1.65] text-[var(--poly-fg,#e8e9ef)] whitespace-pre-wrap">
                         {entry.source ? (
-                          renderSource(entry.source, {
-                            highlightQuery: sourceHighlightQuery,
-                            highlightAllWords,
-                            highlightWholeWords: highlightEnglishResidue,
-                            searchHighlight: highlightMode,
-                            termGlossary,
-                            whitespaceHighlight: true
-                          })
+                          <MemoSourceText
+                            source={entry.source}
+                            highlightQuery={sourceHighlightQuery}
+                            highlightAllWords={highlightAllWords}
+                            highlightWholeWords={highlightEnglishResidue}
+                            searchHighlight={highlightMode}
+                            termGlossary={termGlossary}
+                          />
                         ) : (
                           <span className="italic text-[#62646f]">
                             {t('grid.emptySource', { ns: 'translate' })}
@@ -3536,7 +3799,7 @@ export function TranslationGrid({
                           onClick={(event) => handleCopyUid(event, entry.uid)}
                           title={copiedUid === entry.uid ? 'Copied!' : 'Click to copy ID'}
                           className={cn(
-                            'translate-uid-pill inline-flex h-[22px] max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2 font-mono text-[10.5px] transition-colors',
+                            'translate-uid-pill inline-flex h-[22px] max-w-full cursor-pointer select-none items-center gap-1.5 rounded-full border px-2 font-mono text-[10.5px] transition-colors',
                             copiedUid === entry.uid
                               ? 'border-emerald-400/40 bg-emerald-500/12 text-emerald-300'
                               : 'border-[var(--poly-border,#222229)] bg-[var(--poly-surface,#131318)] text-[#838592] hover:border-[var(--poly-border-strong,#353542)] hover:bg-[var(--poly-surface-elevated,#1d1d24)] hover:text-[var(--poly-fg,#f1f1f1)]'
@@ -3554,44 +3817,118 @@ export function TranslationGrid({
                       <DialogueTags tags={getDialogueFilterTags(entry.source)} />
                       <ReferenceLinks links={linkedReferences} />
                       {showTranslationCounters && (
-                        <span className="font-mono text-[10px] text-[#6d6f7b]">
-                          {t('grid.charCount', { ns: 'translate', count: entry.source.length })}
-                        </span>
+                        <AppTooltip label="Source length" focusable={false}>
+                          <span className="inline-flex h-[22px] cursor-default select-none items-center gap-1.5 rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-surface,#131318)] px-2 font-mono text-[10.5px] tabular-nums text-[#838592]">
+                            <Type size={10.5} strokeWidth={2} className="shrink-0 opacity-60" />
+                            <span>{entry.source.length} chars</span>
+                          </span>
+                        </AppTooltip>
                       )}
                       {occurrenceCount > 1 && (
-                        <span className="inline-flex items-center rounded-full border border-[var(--poly-border,#24242c)] bg-[var(--poly-surface,#141419)] px-2 py-0.5 font-mono text-[10px] font-medium text-[#9a9ca8]">
-                          {t('grid.appearsCount', {
-                            ns: 'translate',
-                            count: occurrenceCount
-                          })}
-                        </span>
-                      )}
-                      <span className="ml-auto inline-flex items-center gap-1">
-                        {speaker && (
-                          <span className="mr-0.5 inline-flex items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface,#141419)] px-2.5 py-0.5 text-[10.5px] font-medium text-[var(--poly-fg-soft,#d2d3dc)]">
-                            <span
-                              className="h-1.5 w-1.5 shrink-0 rounded-full"
-                              style={{ backgroundColor: 'var(--poly-accent, #60a5fa)' }}
-                            />
-                            {speaker.name}
+                        <AppTooltip label={`Appears ${occurrenceCount} times`} focusable={false}>
+                          <span className="inline-flex h-[22px] cursor-default select-none items-center gap-1.5 rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-surface,#131318)] px-2 font-mono text-[10.5px] tabular-nums text-[#838592]">
+                            <Repeat2 size={11} strokeWidth={2} className="shrink-0 opacity-60" />
+                            <span>{occurrenceCount}×</span>
                           </span>
-                        )}
-                        {dialogueGroups.length > 0 && (
-                          <TranslateActionTooltipButton
-                            tooltip="Show dialogue nodes"
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              openDialogueForEntry(entry)
-                            }}
-                            className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
+                        </AppTooltip>
+                      )}
+                      <span className="ml-auto inline-flex flex-wrap items-center justify-end gap-1">
+                        {spellCrossLink && (
+                          <AppTooltip
+                            label={`Open in Spells · ${spellCrossLink.spellName}`}
+                            placement="top"
+                            focusable={false}
                           >
-                            <GitBranch size={13} strokeWidth={1.75} />
-                          </TranslateActionTooltipButton>
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                openSpellForLink(spellCrossLink)
+                              }}
+                              aria-label={`${spellCrossLink.label} — Open in Spells`}
+                              className="mr-0.5 inline-flex h-[22px] cursor-pointer select-none items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface,#141419)] px-2.5 text-[10.5px] font-medium text-[var(--poly-fg-soft,#d2d3dc)] transition-colors hover:border-[var(--poly-border-strong,#3a3c48)] hover:bg-[var(--poly-surface-elevated,#202028)] hover:text-[var(--poly-fg,#ffffff)]"
+                            >
+                              <span
+                                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: 'var(--poly-accent, #60a5fa)' }}
+                              />
+                              <span>{spellCrossLink.label}</span>
+                              <WandSparkles size={10.5} strokeWidth={1.9} className="shrink-0 opacity-65" />
+                            </button>
+                          </AppTooltip>
+                        )}
+                        {gameDataCrossLink && (
+                          <AppTooltip
+                            label={`Open in Game Data · ${gameDataCrossLink.entryName}`}
+                            placement="top"
+                            focusable={false}
+                          >
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                openGameDataForLink(gameDataCrossLink, entry.uid)
+                              }}
+                              aria-label={`${gameDataCrossLink.label} — Open in Game Data`}
+                              className="mr-0.5 inline-flex h-[22px] cursor-pointer select-none items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface,#141419)] px-2.5 text-[10.5px] font-medium text-[var(--poly-fg-soft,#d2d3dc)] transition-colors hover:border-[var(--poly-border-strong,#3a3c48)] hover:bg-[var(--poly-surface-elevated,#202028)] hover:text-[var(--poly-fg,#ffffff)]"
+                            >
+                              <span
+                                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: 'var(--poly-accent, #60a5fa)' }}
+                              />
+                              <span>{gameDataCrossLink.label}</span>
+                              <Swords size={10.5} strokeWidth={1.9} className="shrink-0 opacity-65" />
+                            </button>
+                          </AppTooltip>
+                        )}
+                        {speaker && dialogueGroups.length > 0 ? (
+                          <AppTooltip label="Open in Dialogue Nodes" placement="top" focusable={false}>
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                openDialogueForEntry(entry)
+                              }}
+                              aria-label={`${speaker.name} — Open in Dialogue Nodes`}
+                              className="mr-0.5 inline-flex h-[22px] cursor-pointer select-none items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface,#141419)] px-2.5 text-[10.5px] font-medium text-[var(--poly-fg-soft,#d2d3dc)] transition-colors hover:border-[var(--poly-border-strong,#3a3c48)] hover:bg-[var(--poly-surface-elevated,#202028)] hover:text-[var(--poly-fg,#ffffff)]"
+                            >
+                              <span
+                                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: 'var(--poly-accent, #60a5fa)' }}
+                              />
+                              <span>{speaker.name}</span>
+                              <GitBranch size={10.5} strokeWidth={1.9} className="shrink-0 opacity-65" />
+                            </button>
+                          </AppTooltip>
+                        ) : (
+                          <>
+                            {speaker && (
+                              <span className="mr-0.5 inline-flex h-[22px] cursor-default select-none items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface,#141419)] px-2.5 text-[10.5px] font-medium text-[var(--poly-fg-soft,#d2d3dc)]">
+                                <span
+                                  className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                  style={{ backgroundColor: 'var(--poly-accent, #60a5fa)' }}
+                                />
+                                {speaker.name}
+                              </span>
+                            )}
+                            {dialogueGroups.length > 0 && (
+                              <TranslateActionTooltipButton
+                                tooltip="Open in Dialogue Nodes"
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  openDialogueForEntry(entry)
+                                }}
+                                className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
+                              >
+                                <GitBranch size={13} strokeWidth={1.75} />
+                              </TranslateActionTooltipButton>
+                            )}
+                          </>
                         )}
                         <TranslateActionTooltipButton
                           tooltip={copiedSourceKey === entry.rowId ? 'Copied!' : t('grid.copySource', { ns: 'translate' })}
                           className={cn(
-                            'translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg transition-colors',
+                            'translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full transition-colors',
                             copiedSourceKey === entry.rowId
                               ? 'bg-emerald-500/15 text-emerald-400'
                               : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
@@ -3652,12 +3989,12 @@ export function TranslationGrid({
                     />
                     <div className="mt-auto flex flex-wrap items-center gap-2">
                       {entry.target && targetOccurrenceCount > 1 && (
-                        <span className="inline-flex items-center rounded-full border border-[var(--poly-border,#24242c)] bg-[var(--poly-surface,#141419)] px-2 py-0.5 font-mono text-[10px] font-medium text-[#9a9ca8]">
-                          {t('grid.appearsCount', {
-                            ns: 'translate',
-                            count: targetOccurrenceCount
-                          })}
-                        </span>
+                        <AppTooltip label={`Used ${targetOccurrenceCount} times`} focusable={false}>
+                          <span className="inline-flex h-[22px] cursor-default select-none items-center gap-1.5 rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-surface,#131318)] px-2 font-mono text-[10.5px] tabular-nums text-[#838592]">
+                            <Repeat2 size={11} strokeWidth={2} className="shrink-0 opacity-60" />
+                            <span>{targetOccurrenceCount}×</span>
+                          </span>
+                        </AppTooltip>
                       )}
                       {renderRowToolbar(entry)}
                     </div>
@@ -3683,33 +4020,47 @@ export function TranslationGrid({
       {selectionActionsContent}
       {statusTabsPortal}
 
-      <div className="flex shrink-0 select-none items-center gap-2 border-b border-[#1f2329] bg-[#0f1114] px-7 py-2">
-        <input
-          type="checkbox"
-          checked={allPageSelected}
-          onChange={(event) => handleSelectAll(event.target.checked)}
-          title={`Select all ${pageEntries.length} strings on this page`}
-          className="translation-selection-checkbox"
-        />
-        <span className="text-[11px] font-medium tabular-nums text-neutral-500">
-          {t('grid.entries', { ns: 'translate', count: filteredEntries.length })}
-        </span>
+      <div className="flex shrink-0 select-none items-center justify-between gap-3 border-b border-[var(--poly-border,#1b1b22)] bg-[var(--poly-bg,#070708)] px-7 py-2.5">
+        <div className="flex items-center gap-2.5">
+          <input
+            type="checkbox"
+            checked={allPageSelected}
+            onChange={(event) => handleSelectAll(event.target.checked)}
+            title={`Select all ${pageEntries.length} strings on this page`}
+            className="translation-selection-checkbox"
+          />
+          <span className="font-mono text-[11px] font-medium tabular-nums text-[#7c7e8a]">
+            {filteredEntries.length.toLocaleString()} {filteredEntries.length === 1 ? 'entry' : 'entries'}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#7c7e8a]">
+          <span>{sourceLang}</span>
+          <ArrowRight size={11} className="opacity-60" aria-hidden="true" />
+          <span style={{ color: 'var(--poly-accent, #2F71E3)' }}>{targetLang}</span>
+        </div>
       </div>
 
       <div
         ref={stackedParentRef}
         className={cn(
-          'translate-grid-scroll polyhedron-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto transition-opacity duration-100',
+          'translate-grid-scroll polyhedron-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto [overflow-anchor:none]',
           listIsStale && 'opacity-70'
         )}
       >
         <div
-          style={{
-            height: `calc(${stackedVirtualizer.getTotalSize()}px + var(--app-dock-clearance, 0px))`,
-            position: 'relative'
-          }}
+          style={
+            useVirtualization
+              ? {
+                  height: `calc(${stackedVirtualizer.getTotalSize()}px + var(--app-dock-clearance, 0px))`,
+                  position: 'relative'
+                }
+              : { paddingTop: '20px', paddingBottom: 'var(--app-dock-clearance, 0px)' }
+          }
         >
-          {stackedVirtualizer.getVirtualItems().map((virtualItem) => {
+          {(useVirtualization
+            ? stackedVirtualizer.getVirtualItems().map((item) => ({ index: item.index, start: item.start }))
+            : pageEntries.slice(0, nonVirtualVisibleCount).map((_, index) => ({ index, start: null as number | null }))
+          ).map((virtualItem) => {
             const entry = pageEntries[virtualItem.index]
             const category = getCategory(entry)
             const isDone = entry.target.trim() !== ''
@@ -3718,7 +4069,15 @@ export function TranslationGrid({
             const occurrenceCount = session.sourceFrequencies.get(entry.source) ?? 0
             const targetOccurrenceCount = session.targetFrequencies.get(entry.target) ?? 0
             const itemTags = getItemTags(entry.source)
-            const dialogueGroups = getDialogueGroups(entry.source)
+            const dialogueGroups = showContextTags ? getDialogueGroups(entry.source) : []
+            const spellCrossLink =
+              showContextTags && session.gameProfile === 'bg3'
+                ? findSpellCrossLink(entry.uid, entry.source)
+                : null
+            const gameDataCrossLink =
+              showContextTags && session.gameProfile === 'bg3'
+                ? findGameDataCrossLink(entry.uid, entry.source)
+                : null
             const fallbackSpeaker = speakerForGroups(dialogueGroups)
             const onlineSpeaker = dialogueGroups
               .map((group) => dialogueNodeMetadata.get(group.dialogue)?.get(group.node)?.speaker)
@@ -3744,131 +4103,199 @@ export function TranslationGrid({
               <div
                 key={entry.rowId}
                 data-index={virtualItem.index}
-                ref={stackedVirtualizer.measureElement}
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  width: '100%',
-                  // 20px offset = pt-5 top padding
-                  transform: `translateY(${virtualItem.start + 20}px)`,
-                  paddingLeft: '28px',
-                  paddingRight: '28px',
-                  paddingBottom: '14px'
-                }}
+                ref={useVirtualization ? stackedVirtualizer.measureElement : undefined}
+                style={
+                  virtualItem.start !== null
+                    ? {
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        // 20px offset = pt-5 top padding
+                        transform: `translateY(${virtualItem.start + 20}px)`,
+                        paddingLeft: '28px',
+                        paddingRight: '28px',
+                        paddingBottom: '14px'
+                      }
+                    : {
+                        paddingLeft: '28px',
+                        paddingRight: '28px',
+                        paddingBottom: '14px'
+                      }
+                }
               >
-                <div className="mx-auto max-w-275">
+                <div className="mx-auto max-w-[980px]">
                   <div
                     className={cn(
-                      'translate-entry-card group grid cursor-pointer overflow-hidden rounded-2xl border transition-colors duration-120',
-                      'border-[var(--poly-border,#1e1e25)] bg-[var(--poly-surface,#101014)]',
+                      'translate-entry-card group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-colors duration-120',
+                      'border-[var(--poly-border,#1e1e25)] bg-[var(--poly-surface-deep,#0c0c10)]',
                       'hover:border-[var(--poly-border-strong,#2b2b34)]',
                       'focus-within:border-[var(--poly-border-strong,#3d3d4a)]',
                       isRowSelected && 'translate-entry-selected'
                     )}
-                    style={{ gridTemplateColumns: '52px 1fr' }}
                     onClick={() => focusEntry(entry.rowId)}
                   >
-                    <div className="flex flex-col items-center gap-3 border-r border-[var(--poly-border,#1e1e25)] bg-[var(--poly-surface-deep,#0a0a0d)] py-4">
+                    {/* Card Header: Index, status, metadata pills, speaker & quick actions */}
+                    <div
+                      className="translate-card-header flex flex-wrap items-center gap-2 border-b border-[var(--poly-border,#1a1a21)] bg-[var(--poly-surface,#111116)]/60 px-4 py-2"
+                      onClick={(event) => event.stopPropagation()}
+                    >
                       <input
                         type="checkbox"
                         checked={isRowSelected}
                         onChange={() => toggleEntry(entry.rowId)}
-                        onClick={(event) => event.stopPropagation()}
                         className="translation-selection-checkbox"
                       />
-
-                      <span
-                        className="mt-auto font-mono text-[10.5px] tracking-widest text-[#5c5e69]"
-                        style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
-                      >
-                        #{String(globalIndex + 1).padStart(3, '0')}
-                      </span>
-
                       <span
                         className={cn(
-                          'h-2 w-2 rounded-full transition-colors',
-                          isDone ? 'bg-emerald-400/85' : 'bg-[#2e3038]'
+                          'h-1.5 w-1.5 shrink-0 rounded-full transition-colors',
+                          isDone ? 'bg-emerald-400/85' : 'bg-[#363844]'
                         )}
                       />
-                    </div>
+                      <span className="cursor-default select-none font-mono text-[10.5px] tabular-nums text-[#7c7e8a]">
+                        {String(globalIndex + 1).padStart(3, '0')}
+                      </span>
 
-                    <div
-                      className="flex flex-col gap-3 px-5.5 py-4.5"
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <LangTag>{sourceLang.toUpperCase()}</LangTag>
-                        <ArrowRight
-                          size={14}
-                          className="shrink-0 text-neutral-600"
-                          aria-hidden="true"
-                        />
-                        <LangTag accent>{targetLang.toUpperCase()}</LangTag>
-                        {occurrenceCount > 1 && (
-                          <span className="inline-flex items-center rounded bg-amber-500/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-400">
-                            {t('grid.appearsCount', {
-                              ns: 'translate',
-                              count: occurrenceCount
-                            })}
+                      {showId && (
+                        <button
+                          type="button"
+                          onClick={(event) => handleCopyUid(event, entry.uid)}
+                          title={copiedUid === entry.uid ? 'Copied!' : 'Click to copy ID'}
+                          className={cn(
+                            'translate-uid-pill inline-flex h-[22px] max-w-[260px] cursor-pointer select-none items-center gap-1.5 rounded-full border px-2 font-mono text-[10.5px] transition-colors',
+                            copiedUid === entry.uid
+                              ? 'border-emerald-400/40 bg-emerald-500/12 text-emerald-300'
+                              : 'border-[var(--poly-border,#222229)] bg-[var(--poly-surface,#131318)] text-[#838592] hover:border-[var(--poly-border-strong,#353542)] hover:bg-[var(--poly-surface-elevated,#1d1d24)] hover:text-[var(--poly-fg,#f1f1f1)]'
+                          )}
+                        >
+                          {copiedUid === entry.uid ? (
+                            <Check size={10.5} strokeWidth={2.4} className="shrink-0 text-emerald-400" />
+                          ) : (
+                            <Hash size={10.5} strokeWidth={2} className="shrink-0 opacity-60" />
+                          )}
+                          <span className="truncate">{copiedUid === entry.uid ? 'Copied ID' : entry.uid}</span>
+                        </button>
+                      )}
+
+                      {showTranslationCounters && (
+                        <AppTooltip label="Source length" focusable={false}>
+                          <span className="inline-flex h-[22px] cursor-default select-none items-center gap-1.5 rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-surface,#131318)] px-2 font-mono text-[10.5px] tabular-nums text-[#838592]">
+                            <Type size={10.5} strokeWidth={2} className="shrink-0 opacity-60" />
+                            <span>{entry.source.length} chars</span>
                           </span>
-                        )}
-                        <ItemTags tags={itemTags} />
-                        <DialogueTags tags={getDialogueFilterTags(entry.source)} />
-                        <ReferenceLinks links={linkedReferences} />
-                        {showTranslationCounters && (
-                          <span className="font-mono text-[10px] text-neutral-500">
-                            {t('grid.charCount', { ns: 'translate', count: entry.source.length })}
+                        </AppTooltip>
+                      )}
+
+                      {occurrenceCount > 1 && (
+                        <AppTooltip label={`Appears ${occurrenceCount} times`} focusable={false}>
+                          <span className="inline-flex h-[22px] cursor-default select-none items-center gap-1.5 rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-surface,#131318)] px-2 font-mono text-[10.5px] tabular-nums text-[#838592]">
+                            <Repeat2 size={11} strokeWidth={2} className="shrink-0 opacity-60" />
+                            <span>{occurrenceCount}×</span>
                           </span>
-                        )}
-                        {showId && (
-                          <div className="basis-full">
+                        </AppTooltip>
+                      )}
+
+                      <ItemTags tags={itemTags} />
+                      <DialogueTags tags={getDialogueFilterTags(entry.source)} />
+                      <ReferenceLinks links={linkedReferences} />
+
+                      <span className="ml-auto inline-flex flex-wrap items-center justify-end gap-1">
+                        {spellCrossLink && (
+                          <AppTooltip
+                            label={`Open in Spells · ${spellCrossLink.spellName}`}
+                            placement="top"
+                            focusable={false}
+                          >
                             <button
                               type="button"
-                              onClick={(event) => handleCopyUid(event, entry.uid)}
-                              title={copiedUid === entry.uid ? 'Copied!' : 'Click to copy ID'}
-                              className={cn(
-                                'translate-uid-pill inline-flex h-[22px] max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2 font-mono text-[10.5px] transition-colors',
-                                copiedUid === entry.uid
-                                  ? 'border-emerald-400/40 bg-emerald-500/12 text-emerald-300'
-                                  : 'border-[var(--poly-border,#222229)] bg-[var(--poly-surface-deep,#0c0c10)] text-[#838592] hover:border-[var(--poly-border-strong,#353542)] hover:bg-[var(--poly-surface-elevated,#1d1d24)] hover:text-[var(--poly-fg,#f1f1f1)]'
-                              )}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                openSpellForLink(spellCrossLink)
+                              }}
+                              aria-label={`${spellCrossLink.label} — Open in Spells`}
+                              className="mr-0.5 inline-flex h-[22px] cursor-pointer select-none items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface,#141419)] px-2.5 text-[10.5px] font-medium text-[var(--poly-fg-soft,#d2d3dc)] transition-colors hover:border-[var(--poly-border-strong,#3a3c48)] hover:bg-[var(--poly-surface-elevated,#202028)] hover:text-[var(--poly-fg,#ffffff)]"
                             >
-                              {copiedUid === entry.uid ? (
-                                <Check size={10.5} strokeWidth={2.4} className="shrink-0 text-emerald-400" />
-                              ) : (
-                                <Hash size={10.5} strokeWidth={2} className="shrink-0 opacity-60" />
-                              )}
-                              <span className="truncate">{copiedUid === entry.uid ? 'Copied ID' : entry.uid}</span>
+                              <span
+                                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: 'var(--poly-accent, #60a5fa)' }}
+                              />
+                              <span>{spellCrossLink.label}</span>
+                              <WandSparkles size={10.5} strokeWidth={1.9} className="shrink-0 opacity-65" />
                             </button>
-                          </div>
+                          </AppTooltip>
                         )}
-                        <span className="flex-1" />
-                        {speaker && (
-                          <span
-                            className={cn(
-                              'inline-flex items-center rounded border border-amber-400/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300'
+                        {gameDataCrossLink && (
+                          <AppTooltip
+                            label={`Open in Game Data · ${gameDataCrossLink.entryName}`}
+                            placement="top"
+                            focusable={false}
+                          >
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                openGameDataForLink(gameDataCrossLink, entry.uid)
+                              }}
+                              aria-label={`${gameDataCrossLink.label} — Open in Game Data`}
+                              className="mr-0.5 inline-flex h-[22px] cursor-pointer select-none items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface,#141419)] px-2.5 text-[10.5px] font-medium text-[var(--poly-fg-soft,#d2d3dc)] transition-colors hover:border-[var(--poly-border-strong,#3a3c48)] hover:bg-[var(--poly-surface-elevated,#202028)] hover:text-[var(--poly-fg,#ffffff)]"
+                            >
+                              <span
+                                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: 'var(--poly-accent, #60a5fa)' }}
+                              />
+                              <span>{gameDataCrossLink.label}</span>
+                              <Swords size={10.5} strokeWidth={1.9} className="shrink-0 opacity-65" />
+                            </button>
+                          </AppTooltip>
+                        )}
+                        {speaker && dialogueGroups.length > 0 ? (
+                          <AppTooltip label="Open in Dialogue Nodes" placement="top" focusable={false}>
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                openDialogueForEntry(entry)
+                              }}
+                              aria-label={`${speaker.name} — Open in Dialogue Nodes`}
+                              className="mr-0.5 inline-flex h-[22px] cursor-pointer select-none items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface,#141419)] px-2.5 text-[10.5px] font-medium text-[var(--poly-fg-soft,#d2d3dc)] transition-colors hover:border-[var(--poly-border-strong,#3a3c48)] hover:bg-[var(--poly-surface-elevated,#202028)] hover:text-[var(--poly-fg,#ffffff)]"
+                            >
+                              <span
+                                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: 'var(--poly-accent, #60a5fa)' }}
+                              />
+                              <span>{speaker.name}</span>
+                              <GitBranch size={10.5} strokeWidth={1.9} className="shrink-0 opacity-65" />
+                            </button>
+                          </AppTooltip>
+                        ) : (
+                          <>
+                            {speaker && (
+                              <span className="mr-0.5 inline-flex h-[22px] cursor-default select-none items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface,#141419)] px-2.5 text-[10.5px] font-medium text-[var(--poly-fg-soft,#d2d3dc)]">
+                                <span
+                                  className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                  style={{ backgroundColor: 'var(--poly-accent, #60a5fa)' }}
+                                />
+                                {speaker.name}
+                              </span>
                             )}
-                          >
-                            {speaker.name}
-                          </span>
-                        )}
-                        {dialogueGroups.length > 0 && (
-                          <TranslateActionTooltipButton
-                            tooltip="Show dialogue nodes"
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              openDialogueForEntry(entry)
-                            }}
-                            className="inline-flex h-6 cursor-pointer items-center gap-1 rounded bg-transparent px-2 text-[11px] text-amber-400 transition-colors hover:bg-[#1c1f24] hover:text-amber-300"
-                          >
-                            <GitBranch size={11} />
-                          </TranslateActionTooltipButton>
+                            {dialogueGroups.length > 0 && (
+                              <TranslateActionTooltipButton
+                                tooltip="Open in Dialogue Nodes"
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  openDialogueForEntry(entry)
+                                }}
+                                className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
+                              >
+                                <GitBranch size={13} strokeWidth={1.75} />
+                              </TranslateActionTooltipButton>
+                            )}
+                          </>
                         )}
                         <TranslateActionTooltipButton
                           tooltip={copiedSourceKey === entry.rowId ? 'Copied!' : t('grid.copySource', { ns: 'translate' })}
                           className={cn(
-                            'translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg transition-colors',
+                            'translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full transition-colors',
                             copiedSourceKey === entry.rowId
                               ? 'bg-emerald-500/15 text-emerald-400'
                               : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
@@ -3881,60 +4308,31 @@ export function TranslationGrid({
                             <Copy size={13} strokeWidth={1.75} />
                           )}
                         </TranslateActionTooltipButton>
-                      </div>
-                      <div className="flex min-w-0 items-start gap-2">
-                        <div className="translation-source-text min-w-0 flex-1 wrap-break-word text-[14px] leading-[1.65] text-neutral-200 whitespace-pre-wrap">
-                          {entry.source ? (
-                            renderSource(entry.source, {
-                              highlightQuery: sourceHighlightQuery,
-                              highlightAllWords,
-                              highlightWholeWords: highlightEnglishResidue,
-                              searchHighlight: highlightMode,
-                              termGlossary,
-                              whitespaceHighlight: true
-                            })
-                          ) : (
-                            <span className="italic text-neutral-600">
-                              {t('grid.emptySource', { ns: 'translate' })}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      {renderTranslationSuggestions(entry)}
-                      {isDictionary && (
-                        <div className="hidden flex-wrap items-center gap-2 rounded-lg border border-dashed border-[#2a2f37] bg-[#0c0d0f] px-3 py-2 group-focus-within:flex">
-                          <span className="text-[11px] font-semibold tracking-[0.08em] text-neutral-500 uppercase">
-                            {t('grid.dictionarySuggestion', { ns: 'translate' })}
-                          </span>
-                          <button
-                            type="button"
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#1f2329] bg-[#0f1114] px-2.5 py-0.5 text-[12px] transition-colors hover:border-amber-500 hover:bg-amber-500/10"
-                            onClick={() => {
-                              onEntryChange(entry.rowId, entry.target)
-                            }}
-                          >
-                            <span className="font-mono text-neutral-400">
-                              {entry.source.slice(0, 24)}
-                              {entry.source.length > 24 ? '...' : ''}
-                            </span>
-                            <span className="text-neutral-600">-&gt;</span>
-                            <span className="font-medium text-neutral-200">
-                              {entry.target || '-'}
-                            </span>
-                          </button>
-                        </div>
-                      )}
-                      <div className="order-3 mt-1 flex flex-wrap items-center gap-2 border-t border-[var(--poly-border,#1c1c22)] pt-2.5">
-                        {entry.target && targetOccurrenceCount > 1 && (
-                          <span className="inline-flex items-center rounded-full border border-[var(--poly-border,#24242c)] bg-[var(--poly-surface-deep,#0c0c10)] px-2 py-0.5 font-mono text-[10px] font-medium text-[#9a9ca8]">
-                            {t('grid.appearsCount', {
-                              ns: 'translate',
-                              count: targetOccurrenceCount
-                            })}
+                      </span>
+                    </div>
+
+                    {/* Card Body: Source + Translation */}
+                    <div
+                      className="translate-card-body flex flex-col gap-3 px-4 py-3.5"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <div className="translation-source-text min-w-0 wrap-break-word text-[14px] leading-[1.65] text-[var(--poly-fg,#e5e5e8)] whitespace-pre-wrap">
+                        {entry.source ? (
+                          <MemoSourceText
+                            source={entry.source}
+                            highlightQuery={sourceHighlightQuery}
+                            highlightAllWords={highlightAllWords}
+                            highlightWholeWords={highlightEnglishResidue}
+                            searchHighlight={highlightMode}
+                            termGlossary={termGlossary}
+                          />
+                        ) : (
+                          <span className="italic text-[#7c7e8a]">
+                            {t('grid.emptySource', { ns: 'translate' })}
                           </span>
                         )}
-                        {renderRowToolbar(entry)}
-                      </div>{' '}
+                      </div>
+
                       <HighlightedTextarea
                         ref={(element) => {
                           if (element) textareaRefs.current.set(entry.rowId, element)
@@ -3954,17 +4352,67 @@ export function TranslationGrid({
                         onFocus={() => setEditingRowId(entry.rowId)}
                         onBlur={(event) => {
                           updateGenderValue(entry, event.target.value)
-                          markSticky(entry.rowId)
+                          const hasActiveFilter =
+                            Boolean(effectiveSearch || effectiveTranslationSearch) ||
+                            deferredFilter !== 'all' ||
+                            reviewFilter !== 'all' ||
+                            speakerFilter !== 'all' ||
+                            deferredReferenceTag !== 'all' ||
+                            deferredDialogueFilters.length > 0 ||
+                            Boolean(dialogueScope)
+                          if (hasActiveFilter) markSticky(entry.rowId)
                           setEditingRowId(null)
                         }}
                         onKeyDown={(event) => handleEnterKey(event, entry)}
                         rows={1}
                         placeholder={isDone ? '' : t('grid.startTyping', { ns: 'translate' })}
                         focusRing={false}
-                        containerClassName="min-h-11 rounded-xl border-[var(--poly-border,#1e1e25)] bg-[var(--poly-surface-deep,#0a0a0d)] transition-colors hover:border-[var(--poly-border-strong,#2b2b34)] focus-within:border-[var(--poly-border-strong,#3d3d4a)]"
-                        overlayClassName="px-3.5 py-2.5 text-[13.5px] leading-[1.6]"
-                        className="min-h-11 px-3.5 py-2.5 text-[13.5px] leading-[1.6]"
+                        containerClassName="min-h-10 rounded-xl border-[var(--poly-border,#1e1e25)] bg-[var(--poly-surface,#101014)] transition-colors hover:border-[var(--poly-border-strong,#2b2b34)] focus-within:border-[var(--poly-border-strong,#3d3d4a)] focus-within:bg-[var(--poly-bg,#0b0b0e)]"
+                        overlayClassName="px-3.5 py-2 text-[13.5px] leading-[1.6]"
+                        className="field-sizing-content px-3.5 py-2 text-[13.5px] leading-[1.6]"
                       />
+
+                      {renderTranslationSuggestions(entry)}
+
+                      {isDictionary && (
+                        <div className="hidden flex-wrap items-center gap-2 rounded-lg border border-dashed border-[var(--poly-border-strong,#2a2f37)] bg-[var(--poly-surface,#111116)] px-3 py-2 group-focus-within:flex">
+                          <span className="text-[11px] font-semibold tracking-[0.08em] text-[#7c7e8a] uppercase">
+                            {t('grid.dictionarySuggestion', { ns: 'translate' })}
+                          </span>
+                          <button
+                            type="button"
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border,#22222a)] bg-[var(--poly-surface-deep,#0c0c10)] px-2.5 py-0.5 text-[12px] transition-colors hover:border-[var(--poly-border-strong,#3a3a46)]"
+                            onClick={() => {
+                              onEntryChange(entry.rowId, entry.target)
+                            }}
+                          >
+                            <span className="font-mono text-[#83858f]">
+                              {entry.source.slice(0, 24)}
+                              {entry.source.length > 24 ? '...' : ''}
+                            </span>
+                            <span className="text-[#6d6f7a]">→</span>
+                            <span className="font-medium text-[var(--poly-fg,#e5e5e8)]">
+                              {entry.target || '-'}
+                            </span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Card Footer: Target occurrences + row action toolbar */}
+                    <div
+                      className="translate-card-footer flex flex-wrap items-center gap-2 border-t border-[var(--poly-border,#1a1a21)]/80 px-4 py-2"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      {entry.target && targetOccurrenceCount > 1 && (
+                        <AppTooltip label={`Used ${targetOccurrenceCount} times`} focusable={false}>
+                          <span className="inline-flex h-[22px] cursor-default select-none items-center gap-1.5 rounded-full border border-[var(--poly-border,#222229)] bg-[var(--poly-surface,#131318)] px-2 font-mono text-[10.5px] tabular-nums text-[#838592]">
+                            <Repeat2 size={11} strokeWidth={2} className="shrink-0 opacity-60" />
+                            <span>{targetOccurrenceCount}×</span>
+                          </span>
+                        </AppTooltip>
+                      )}
+                      {renderRowToolbar(entry)}
                     </div>
                   </div>
                 </div>

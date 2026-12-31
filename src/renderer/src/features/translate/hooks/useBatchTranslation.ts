@@ -10,6 +10,12 @@ import type {
   TranslationBatchErrorEvent,
   TranslationBatchProgressEvent
 } from '@/types'
+import {
+  compileGlossaryIndex,
+  getTermGlossaryStorageKey,
+  loadTermGlossary,
+  matchGlossaryTermsInText
+} from '@/utils/termGlossary'
 import type { TranslationSession } from '../types'
 
 type BatchEntry = { uid: string; source: string }
@@ -191,15 +197,32 @@ export function useBatchTranslation(session: TranslationSession) {
 
       try {
         const { jobId } = isAiProvider(provider)
-          ? await window.api.ai.translateBatch({
-              entries: entriesToSend,
-              provider,
-              sourceLang,
-              targetLang
-            })
+          ? await (() => {
+              const projectKey =
+                session.storedPath ?? session.inputPath ?? session.modName ?? 'current'
+              const glossaryEntries = loadTermGlossary(
+                getTermGlossaryStorageKey(projectKey, sourceLang, targetLang)
+              )
+              const glossaryIndex =
+                glossaryEntries.length > 0 ? compileGlossaryIndex(glossaryEntries) : null
+              const aiEntries = glossaryIndex
+                ? entriesToSend.map((entry) => {
+                    const matched = matchGlossaryTermsInText(entry.source, glossaryIndex)
+                    return matched.length > 0 ? { ...entry, glossaryTerms: matched } : entry
+                  })
+                : entriesToSend
+              return window.api.ai.translateBatch({
+                entries: aiEntries,
+                provider,
+                modName: session.modName || null,
+                sourceLang,
+                targetLang
+              })
+            })()
           : await window.api.translation.batch({
               entries: entriesToSend,
               provider,
+              modName: session.modName || null,
               sourceLang,
               targetLang
             })

@@ -35,7 +35,16 @@ export function registerConfigHandlers(onIconAppearanceChange?: () => void): voi
         set: { value: sql`excluded.value` }
       })
       .run()
-    if (key === 'theme_accent' || key === 'theme_app_icon_style' || key === 'theme_accent_foreground') onIconAppearanceChange?.()
+    if (
+      key === 'theme_accent' ||
+      key === 'theme_light_accent' ||
+      key === 'theme_app_icon_style' ||
+      key === 'theme_accent_foreground' ||
+      key === 'theme_light_accent_foreground' ||
+      key === 'theme_color_mode'
+    ) {
+      onIconAppearanceChange?.()
+    }
     return { success: true }
   })
 

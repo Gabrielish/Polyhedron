@@ -763,7 +763,8 @@
       "alchemyRecipes": [
         "Potion of Flying"
       ],
-      "icon": "https://bg3.wiki/w/images/6/60/Eagle_Feather_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/6/60/Eagle_Feather_Item_Icon.png",
+      "descriptionSourceName": "One of thousands of feathers adorning a giant eagle, you can only hope this graced an elegant part of the bird, such as the wing, and not an inelegant part, such as the left armpit."
     },
     {
       "name": "Fire Amber",
@@ -776,7 +777,8 @@
         "Alchemist's Fire"
       ],
       "alchemyExtract": "Ashes of Fire Amber",
-      "icon": "https://bg3.wiki/w/images/5/5d/Fire_Amber_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/5/5d/Fire_Amber_Item_Icon.png",
+      "descriptionSourceName": "Lambent from within, these crystals are as the very progenitors of flame. "
     },
     {
       "name": "Frost Salamander Tongue",
@@ -801,7 +803,8 @@
       "alchemyRecipes": [
         "Arsonist's Oil"
       ],
-      "icon": "https://bg3.wiki/w/images/1/13/Frosted_Ear_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/1/13/Frosted_Ear_Item_Icon.png",
+      "descriptionSourceName": "Were it not for its determination not to melt and a distinguishable (almost human) earlobe, this might well be a normal chunk of ice."
     },
     {
       "name": "Gauth Eyestalk",
@@ -816,13 +819,14 @@
       "icon": "https://bg3.wiki/w/images/f/f8/Gauth_Eyestalk_Item_Icon.png"
     },
     {
-      "name": "Gremsihka Tail",
+      "name": "Gremishka Tail",
       "description": "When a feckless spellcaster attempts to create life and bungles it, the result is a gremishka. Spiteful and malformed, gremishkas hold a particular loathing for practitioners of the arcane arts, a dark reflection of typical parental love.",
       "category": "Alchemy",
       "wikiTitle": "Gremishka Tail",
       "alchemyGroup": "Ingredients",
       "alchemyWhereToFind": "* Carried by Gremishka (creature) * Sold by merchants later in the game",
-      "icon": "https://bg3.wiki/w/images/a/a5/Gremishka_Tail_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/a/a5/Gremishka_Tail_Item_Icon.png",
+      "sourceName": "Gremishka Tail"
     },
     {
       "name": "Harpy Feather",
@@ -843,7 +847,8 @@
       "alchemyRecipes": [
         "Haste Spore Grenade"
       ],
-      "icon": "https://bg3.wiki/w/images/a/a8/Hastening_Spores_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/a/a8/Hastening_Spores_Item_Icon.png",
+      "descriptionSourceName": "These spores sprint about in lovely cyclic patterns, tiny runners on a fungal track. "
     },
     {
       "name": "Heart-Shaped Rock",
@@ -880,7 +885,8 @@
         "Potion of Speed"
       ],
       "alchemyExtract": "Ashes of Hyena Ear",
-      "icon": "https://bg3.wiki/w/images/b/bd/Hyena_Ear_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/b/bd/Hyena_Ear_Item_Icon.png",
+      "descriptionSourceName": "Soft, patchy and ragged, the ears are one of the more appealing parts of a hyena's corpse. "
     },
     {
       "name": "Imp Patagium",
@@ -893,7 +899,8 @@
         "Potion of Invisibility"
       ],
       "alchemyExtract": "Ashes of Imp Patagium",
-      "icon": "https://bg3.wiki/w/images/1/10/Imp_Patagium_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/1/10/Imp_Patagium_Item_Icon.png",
+      "descriptionSourceName": "A red membrane that once spanned an imp's wings. Up close, you can see tiny black veins that once supplied the fiend with blood and power."
     },
     {
       "name": "Hook",
@@ -973,7 +980,7 @@
     },
     {
       "name": "Night Orchid",
-      "description": "Night Orchid is an Alchemical Ingredient. Combine 3 of these to create a Solution of Night Orchid, which is used to make Superior Elixir of Arcane Cultivation.",
+      "description": "",
       "category": "Alchemy",
       "wikiTitle": "Night Orchid",
       "alchemyGroup": "Ingredients",
@@ -1075,7 +1082,8 @@
       "alchemyRecipes": [
         "Noxious Spore Grenade"
       ],
-      "icon": "https://bg3.wiki/w/images/d/d3/Poison_Spore_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/d/d3/Poison_Spore_Item_Icon.png",
+      "descriptionSourceName": "Although they abhor violence, myconids boast both poisonous gas pockets and pulverising limbs - a clear indicator that the harsh reality of the Underdark has equipped them with defensive capabilities, should that abhorrence slacken. "
     },
     {
       "name": "Planetar Feather",
@@ -1233,7 +1241,8 @@
         "Diluted Oil of Sharpness"
       ],
       "alchemyExtract": "Salts of Viridian Crystal",
-      "icon": "https://bg3.wiki/w/images/f/f0/Viridian_Crystal_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/f/f0/Viridian_Crystal_Item_Icon.png",
+      "descriptionSourceName": "Known as 'Fool's Emerald', Viridian Crystal is a brittle, sharp crystal that's difficult to craft but has some uses in alchemy."
     },
     {
       "name": "Valerian Flower",
@@ -1368,7 +1377,8 @@
         "Hag's Bane"
       ],
       "alchemyIngredient": "Dried Fey Flower",
-      "icon": "https://bg3.wiki/w/images/b/b8/Extract_Ashes_Blue-green_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/b/b8/Extract_Ashes_Blue-green_Item_Icon.png",
+      "descriptionSourceName": "Floral needles of scent thread the air around this extract with the smell of honeysuckle, balmy eucalyptus, crocus and cyclamen."
     },
     {
       "name": "Ashes of Dragon Egg Mushroom",
@@ -1394,7 +1404,8 @@
         "Alchemist's Fire"
       ],
       "alchemyIngredient": "Fire Amber",
-      "icon": "https://bg3.wiki/w/images/3/35/Extract_Ashes_Orange_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/3/35/Extract_Ashes_Orange_Item_Icon.png",
+      "descriptionSourceName": "Crackling, stinging sparks leap from these cinders when you stir them with a finger - but the ashes themselves remain almost unnaturally cold."
     },
     {
       "name": "Ashes of Daggerroot",
@@ -1488,7 +1499,7 @@
       "icon": "https://bg3.wiki/w/images/c/ca/Essence_of_Beholder_Eye_Item_Icon.png"
     },
     {
-      "name": "Ashes of Wyvern Stinger",
+      "name": "Ashes of Wyvern Stingers",
       "description": "Far more bestial than their draconic cousins, Wyverns fill the sky with shrieks like some nightmarish airborne choir, their stingers adrip with beats of poison.",
       "category": "Alchemy",
       "wikiTitle": "Ashes of Wyvern Stinger",
@@ -1498,7 +1509,9 @@
         "Wyvern Toxin"
       ],
       "alchemyIngredient": "Wyvern Stinger",
-      "icon": "https://bg3.wiki/w/images/3/35/Extract_Ashes_Orange_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/3/35/Extract_Ashes_Orange_Item_Icon.png",
+      "sourceName": "Ashes of Wyvern Stingers",
+      "descriptionSourceName": "Far more bestial than their draconic cousins, Wyverns fill the sky with shrieks like some nightmarish airborne choir, their stingers adrip with beads of poison. "
     },
     {
       "name": "Essence of Crystalline Lens",
@@ -1576,7 +1589,8 @@
         "Oil of Diminution"
       ],
       "alchemyIngredient": "Sylvan Stone",
-      "icon": "https://bg3.wiki/w/images/6/6e/Essence_of_Sylvan_Stone_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/6/6e/Essence_of_Sylvan_Stone_Item_Icon.png",
+      "descriptionSourceName": "The belief that the Feywild is a dreamy plane of whimsical adventure is folly. The occasional rainbow-coloured glint from this substance could as easily evoke a treacherous oil slick. "
     },
     {
       "name": "Essence of Timmask Spores",
@@ -1797,7 +1811,8 @@
         "Elixir of Vigilance"
       ],
       "alchemyIngredient": "Bloodstained Hook",
-      "icon": "https://bg3.wiki/w/images/2/27/Sublimate_of_Bloodstained_Hook_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/2/27/Sublimate_of_Bloodstained_Hook_Item_Icon.png",
+      "descriptionSourceName": "Few sounds in the vast Underdark are as eerie as the clacking, echoing chatter of hook horrors - made even worse by the fact that they are usually a warning of even graver dangers to come."
     },
     {
       "name": "Sublimate of Behir Scales",
@@ -1940,7 +1955,8 @@
         "Oil of Freezing"
       ],
       "alchemyIngredient": "Frost Salamander Tongue",
-      "icon": "https://bg3.wiki/w/images/6/69/Suspension_of_Laculite_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/6/69/Suspension_of_Laculite_Item_Icon.png",
+      "descriptionSourceName": "The gelid texture of this substance is a reflection of the frost giants who tame equally icy salamanders at the intersection between the Planes of Air and Water. "
     },
     {
       "name": "Suspension of Cerebrospinal Fluid",
@@ -1966,7 +1982,8 @@
         "Simple Toxin"
       ],
       "alchemyIngredient": "Bullywug Trumpet",
-      "icon": "https://bg3.wiki/w/images/6/6d/Suspension_of_Bullywug_Trumpet_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/6/6d/Suspension_of_Bullywug_Trumpet_Item_Icon.png",
+      "descriptionSourceName": "Even the slightest sniff of this acidic tincture makes your eyes sting."
     },
     {
       "name": "Suspension of Gauth Eye",
@@ -1979,7 +1996,8 @@
         "Elixir of Battlemage's Power"
       ],
       "alchemyIngredient": "Gauth Eye",
-      "icon": "https://bg3.wiki/w/images/9/9e/Suspension_of_Gauth_Eye_Unfaded_Icon.png"
+      "icon": "https://bg3.wiki/w/images/9/9e/Suspension_of_Gauth_Eye_Unfaded_Icon.png",
+      "descriptionSourceName": "Once used to wet a Gauth's eyes, this slime had mostly dried up before you could extract it. Still, its power remains."
     },
     {
       "name": "Suspension of Muddy Goo",
@@ -2005,7 +2023,8 @@
         "Greater Elixir of Arcane Cultivation"
       ],
       "alchemyIngredient": "Laculite",
-      "icon": "https://bg3.wiki/w/images/6/69/Suspension_of_Laculite_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/6/69/Suspension_of_Laculite_Item_Icon.png",
+      "descriptionSourceName": "Crushed Laculite floats at the bottom of this tincture, infusing the water with the Underdark's mysterious energies."
     },
     {
       "name": "Suspension of Mergrass",
@@ -2031,7 +2050,8 @@
         "Elixir of See Invisibility"
       ],
       "alchemyIngredient": "Nothic Eye",
-      "icon": "https://bg3.wiki/w/images/b/b0/Suspension_of_Nothic_Eye_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/b/b0/Suspension_of_Nothic_Eye_Item_Icon.png",
+      "descriptionSourceName": "The origin of the nothic curse is one-eyed Vecna, the undead lich and master of secrets.<br><br>Nothics themselves do not remember their former lives as wizards - but their eyes can still be distilled for the benefit of spellcasters."
     },
     {
       "name": "Suspension of Purple Worm Slime",
@@ -2083,7 +2103,8 @@
         "Web Grenade"
       ],
       "alchemyIngredient": "Spider Silk",
-      "icon": "https://bg3.wiki/w/images/2/24/Suspension_of_Mergrass_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/2/24/Suspension_of_Mergrass_Item_Icon.png",
+      "descriptionSourceName": "Once, there were songs of Ettercaps and spiders that warded children away from dangerous woods - but songs are forgotten, children wander, and when the silken threads turn out to be stickier than first presumed, their small noises of surprise are abruptly silenced. "
     },
     {
       "name": "Vitriol of Bonecap",
@@ -2096,7 +2117,8 @@
         "Basic Poison"
       ],
       "alchemyIngredient": "Bonecap",
-      "icon": "https://bg3.wiki/w/images/d/da/Vitriol_of_Bonecap_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/d/da/Vitriol_of_Bonecap_Item_Icon.png",
+      "descriptionSourceName": "Bonecaps are found growing upon burial mounds; their alchemical properties are flavoured with proximal death."
     },
     {
       "name": "Vitriol of Lolth's Candle",
@@ -2109,7 +2131,8 @@
         "Malice"
       ],
       "alchemyIngredient": "Lolth's Candle",
-      "icon": "https://bg3.wiki/w/images/e/e7/Vitriol_of_Lolth%27s_Candle_Item_Icon.png"
+      "icon": "https://bg3.wiki/w/images/e/e7/Vitriol_of_Lolth%27s_Candle_Item_Icon.png",
+      "descriptionSourceName": "No surprise that Lolth's Candles lead travellers in the Underdark, given that their namesake is a goddess of deceit as well as spiders and shadows. Worse, distilled, they even blind and poison the unwary. "
     },
     {
       "name": "Vitriol of Divine Miasma",

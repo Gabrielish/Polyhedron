@@ -232,6 +232,8 @@ for (const [file, category, itemGroup] of extraHtmlSources) {
     )
     if (!display || /^%%%/.test(display) || /\|[^|\n]{1,120}\|/.test(display)) continue
     if (/^%%%/.test(description) || /\|[^|\n]{1,120}\|/.test(description)) continue
+    if (category === 'Object' && (display === 'Grand Duke Elthan' || display === 'Protruding Book')) continue
+    if (category === 'Armour' && display === 'Road-Dust Gray Clothes') continue
     const pairKey = `${normalizeItemName(display)}\0${normalizeItemName(description)}`
     if (existingItemOrObjKeys.has(pairKey)) {
       const existing = existingNamedItems.get(normalizeItemName(display))
@@ -243,6 +245,7 @@ for (const [file, category, itemGroup] of extraHtmlSources) {
     existingItemOrObjKeys.add(pairKey)
     const created = {
       name: display,
+      ...(display === '[Padded Sofa]' ? { sourceName: 'Padded Sofa' } : {}),
       description,
       category,
       id: rawId || display,
@@ -279,14 +282,19 @@ if (fs.existsSync(enrichmentsPath)) {
       const extraObjectives = []
       for (const obj of gq.objectives ?? []) {
         const missingJournal = (obj.journalEntries ?? []).filter((t) => !knownTexts.has(normalizeItemName(t)))
-        const titleMissing = obj.title && !knownTexts.has(normalizeItemName(obj.title))
-        if (missingJournal.length > 0 || titleMissing) {
+        if (missingJournal.length > 0) {
+          let cleanTitle = obj.title || 'Quest Complete'
+          if (/\bCOMPLETION\b/i.test(cleanTitle)) {
+            if (/^Avatar\b/i.test(cleanTitle)) cleanTitle = 'Quest Complete (Avatar)'
+            else if (/^COM\b/i.test(cleanTitle)) cleanTitle = 'Quest Complete (Companion)'
+            else cleanTitle = 'Quest Complete'
+          }
           extraObjectives.push({
-            title: obj.title,
+            title: cleanTitle,
             journalEntries: missingJournal,
             children: []
           })
-          if (obj.title) knownTexts.add(normalizeItemName(obj.title))
+          knownTexts.add(normalizeItemName(cleanTitle))
           missingJournal.forEach((t) => knownTexts.add(normalizeItemName(t)))
         }
       }
@@ -347,9 +355,48 @@ for (const filename of ['BG3 Mechanics.json', 'BG3 Interface.json', 'BG3 Photo M
   entries.push(...(payload.entries ?? []))
 }
 
+// Ensure real in-game Weapons, Armours, and Objects from BG3 game-file dumps that
+// weren't already covered by BG3 Items.json are also visible inside the Items tab.
+const groupedItemNames = new Set(
+  entries
+    .filter((entry) => (entry.itemGroups?.length ?? 0) > 0)
+    .flatMap((entry) => [normalizeItemName(entry.name), entry.sourceName ? normalizeItemName(entry.sourceName) : ''])
+    .filter(Boolean)
+)
+for (const entry of entries) {
+  if (!['Weapon', 'Armour', 'Object'].includes(entry.category)) continue
+  if ((entry.itemGroups?.length ?? 0) > 0) continue
+  const normName = normalizeItemName(entry.name)
+  const ukNormName = normName.replace(/\bgray\b/g, 'grey').replace(/\barmor\b/g, 'armour')
+  if (
+    !normName ||
+    groupedItemNames.has(normName) ||
+    groupedItemNames.has(ukNormName) ||
+    groupedItemNames.has(`the ${normName}`)
+  ) continue
+  if (entry.category === 'Weapon') {
+    entry.itemGroups = [{ section: 'Equipment types', type: 'Melee weapons', subtype: 'Additional (Game Files)' }]
+  } else if (entry.category === 'Armour') {
+    entry.itemGroups = [{ section: 'Equipment types', type: 'Armour', subtype: 'Additional (Game Files)' }]
+  } else {
+    entry.itemGroups = [{ section: 'Miscellaneous', type: 'Other', subtype: 'Additional (Game Files)' }]
+  }
+  groupedItemNames.add(normName)
+}
+
+// Strip runtime-hidden developer note junk (%%% or |...|) and empty-name entries at build time.
+const cleanedEntries = entries.filter((entry) => {
+  const name = (entry.name ?? '').trim()
+  const desc = (entry.description ?? '').trim()
+  if (!name) return false
+  if (name.startsWith('%%%') || desc.startsWith('%%%')) return false
+  if (/\|[^|\n]{1,120}\|/.test(name) || /\|[^|\n]{1,120}\|/.test(desc)) return false
+  return true
+})
+
 const unique = [
   ...new Map(
-    entries.map((entry) => [
+    cleanedEntries.map((entry) => [
       `${entry.category}\u0000${entry.name}\u0000${entry.description}`,
       entry
     ])

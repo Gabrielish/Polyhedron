@@ -11,6 +11,9 @@ let index: RawIndex | undefined
 function getIndex(): RawIndex {
   return (index ??= JSON.parse(rawIndex) as RawIndex)
 }
+export function warmDialogReferenceIndex(): void {
+  ensureRawNodesByDialogue()
+}
 
 export type DialogueCategory = string
 export type DialogueGroup = {
@@ -42,10 +45,11 @@ const normalize = (value: string) =>
     .replace(/\s+/g, ' ')
     .trim()
     .toLocaleLowerCase()
+const textEncoder = new TextEncoder()
 const hashText = (value: string) => {
   let high = 0xcbf29ce4
   let low = 0x84222325
-  for (const byte of new TextEncoder().encode(value)) {
+  for (const byte of textEncoder.encode(value)) {
     low = (low ^ byte) >>> 0
     // FNV prime = 2^40 + 435. Keep two exact uint32 limbs instead of
     // allocating BigInts for every UTF-8 byte; product stays below 2^53.
@@ -78,20 +82,29 @@ export function getDialogueGroups(source: string): DialogueGroup[] {
   sourceGroups.set(source, groups)
   return groups
 }
+function ensureRawNodesByDialogue(): Map<string, RawIndex['nodes']> {
+  if (rawNodesByDialogue) return rawNodesByDialogue
+  const data = getIndex()
+  rawNodesByDialogue = new Map()
+  for (const row of data.nodes) {
+    const name = data.dialogues[row[0]]!
+    const list = rawNodesByDialogue.get(name)
+    if (list) list.push(row)
+    else rawNodesByDialogue.set(name, [row])
+  }
+  return rawNodesByDialogue
+}
+export function getDialogueNodeCount(dialogue: string): number {
+  const cached = nodesByDialogue.get(dialogue)
+  if (cached) return cached.length
+  return ensureRawNodesByDialogue().get(dialogue)?.length ?? 0
+}
 export function getDialogueNodes(dialogue: string): DialogueNode[] {
   const cached = nodesByDialogue.get(dialogue)
   if (cached) return cached
   const data = getIndex()
-  if (!rawNodesByDialogue) {
-    rawNodesByDialogue = new Map()
-    for (const row of data.nodes) {
-      const name = data.dialogues[row[0]]!
-      const list = rawNodesByDialogue.get(name)
-      if (list) list.push(row)
-      else rawNodesByDialogue.set(name, [row])
-    }
-  }
-  const nodes = (rawNodesByDialogue.get(dialogue) ?? []).map(
+  const grouped = ensureRawNodesByDialogue()
+  const nodes = (grouped.get(dialogue) ?? []).map(
     ([, node, hashes, next, detailIds]) => ({
       node,
       hashes,

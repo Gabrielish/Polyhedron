@@ -51,7 +51,6 @@
       "wikiTitle": "Blighted Village",
       "section": "Act One / Wilderness",
       "subLocations": [
-        "Apothecary's Cellar",
         "Whispering Depths"
       ],
       "category": "Location"
@@ -62,7 +61,6 @@
       "wikiTitle": "Emerald Grove",
       "section": "Act One / Wilderness",
       "subLocations": [
-        "Inner Sanctum",
         "Sacred Pool",
         "Secluded Cove",
         "The Hollow",
@@ -236,14 +234,6 @@
       "category": "Location"
     },
     {
-      "name": "Apothecary's Cellar",
-      "description": "The Apothecary's Cellar is a Location within the Blighted Village in Act One of Baldur's Gate 3.",
-      "wikiTitle": "Apothecary's Cellar",
-      "section": "Act One / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
       "name": "Bloodied Shrine",
       "description": "The Bloodied Shrine is a Location within the Shattered Sanctum in Act One of Baldur's Gate 3.",
       "wikiTitle": "Bloodied Shrine",
@@ -263,22 +253,6 @@
       "name": "Defiled Temple",
       "description": "The Defiled Temple is a Location within the Shattered Sanctum in Act One of Baldur's Gate 3. It serves as one of the entrances to the Underdark.",
       "wikiTitle": "Defiled Temple",
-      "section": "Act One / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
-      "name": "Goblin Celebration",
-      "description": "The goblin celebration is a special camp event which occurs after completing ⁠Raid the Emerald Grove, while siding with the goblins.",
-      "wikiTitle": "Goblin Celebration",
-      "section": "Act One / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
-      "name": "Inner Sanctum",
-      "description": "The Inner Sanctum is a Location within the Emerald Grove in Act One of Baldur's Gate 3.",
-      "wikiTitle": "Inner Sanctum",
       "section": "Act One / Other Locations",
       "subLocations": [],
       "category": "Location"
@@ -351,14 +325,6 @@
       "name": "Tiefling Hideout",
       "description": "The Tiefling Hideout is a Location within the Emerald Grove in Act One of Baldur's Gate 3.",
       "wikiTitle": "Tiefling Hideout",
-      "section": "Act One / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
-      "name": "Tiefling Refugee Celebration",
-      "description": "The tiefling refugee celebration is a special camp event which occurs after completing either ⁠Defeat the Goblins or ⁠Raid the Emerald Grove, while siding with the tieflings.",
-      "wikiTitle": "Tiefling Refugee Celebration",
       "section": "Act One / Other Locations",
       "subLocations": [],
       "category": "Location"
@@ -471,14 +437,6 @@
       "category": "Location"
     },
     {
-      "name": "Brain Mapping Puzzle",
-      "description": "In the southeast section of the Necrotic Lab area of the Mind Flayer Colony, there is a console. Interacting with the console using Illithid powers projects an empty neural map of one of the brains the Mind Flayers have been experimenting on. The neural map is basically a connect the dots puzzle; solving it allows to access the Waking Mind, which can be inserted into The Mind-Archive Interface at X: 699 Y: -117 in order to gain the permanent buff: Githzerai Mind Barrier. Solving the puzzle also grants the inspiration ⁠Brain Blast! for party members with the Sage background. Note for console users: To use the nodes, console users should enter interaction mode (L3; pressing down on the toggle stick) and select \"use\" on each node.",
-      "wikiTitle": "Brain Mapping Puzzle",
-      "section": "Act Two / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
       "name": "Gauntlet of Shar",
       "description": "The Gauntlet of Shar is a Location within the Shadow-Cursed Lands in Act Two of Baldur's Gate 3. It is only accessible through the Grand Mausoleum in the Shadow-Cursed Lands. It is the major dungeon of Act Two, featuring many puzzles and combat encounters, and its completion leads to pivotal developments in multiple questlines. This location also plays a central role in Shadowheart's personal quest ⁠Daughter of Darkness.",
       "wikiTitle": "Gauntlet of Shar",
@@ -508,7 +466,8 @@
       "wikiTitle": "Mason's Guild",
       "section": "Act Two / Other Locations",
       "subLocations": [],
-      "category": "Location"
+      "category": "Location",
+      "sourceName": "Masons Guild"
     },
     {
       "name": "Mind Flayer Colony",
@@ -598,8 +557,7 @@
       "subLocations": [
         "Abandoned Windmill",
         "Gur Camp",
-        "Rivington Well",
-        "Western Beach"
+        "Rivington Well"
       ],
       "category": "Location"
     },
@@ -664,7 +622,8 @@
       "subLocations": [
         "Angleiron's Cellar"
       ],
-      "category": "Location"
+      "category": "Location",
+      "sourceName": "The Rivington General"
     },
     {
       "name": "Wyrm's Crossing",
@@ -672,7 +631,6 @@
       "wikiTitle": "Wyrm's Crossing",
       "section": "Act Three / Wyrm's Crossing",
       "subLocations": [
-        "Carm's Garms",
         "Fraygo's Flophouse",
         "Stylin' Horst Potion Shop"
       ],
@@ -827,7 +785,8 @@
         "Gorion Mausoleum",
         "Hhune Mausoleum"
       ],
-      "category": "Location"
+      "category": "Location",
+      "sourceName": "Graveyard"
     },
     {
       "name": "House of Grief",
@@ -853,7 +812,8 @@
       "wikiTitle": "Lustrous Lass",
       "section": "Act Three / Baldur's Gate / Lower City",
       "subLocations": [],
-      "category": "Location"
+      "category": "Location",
+      "sourceName": "The Lustrous Lass"
     },
     {
       "name": "Old Garlow's Place",
@@ -1073,14 +1033,6 @@
       "category": "Location"
     },
     {
-      "name": "Carm's Garms",
-      "description": "Carm's Garms is a Location within Wyrm's Crossing in Act Three of Baldur's Gate 3. It is a clothing store selling various camp clothing items, as well as dyes to diversify them.",
-      "wikiTitle": "Carm's Garms",
-      "section": "Act Three / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
       "name": "Cazador's Dungeon",
       "description": "Cazador's Dungeon is a Location within the Szarr Palace in Act Three of Baldur's Gate 3.",
       "wikiTitle": "Cazador's Dungeon",
@@ -1265,14 +1217,6 @@
       "category": "Location"
     },
     {
-      "name": "Mapping of the Heart",
-      "description": "The Mapping of the Heart is a ritual carried out by the Inquisitor of Shar at the House of Grief. The mapping is performed on whoever sits on the stone bench at X: -272 Y: 9. Only one character per run can undergo the Mapping of the Heart. Shadowheart will have a unique interaction with the Inquisitor on the bench and will not complete a typical mapping. The answers to the mapping affect the battle with the Viconia DeVir by giving her two specialized spells Castigate Heartform and Mapped Terror. The Mapping can be skipped entirely by passing a DC 20 Investigation Check to find a button on the wall that opens the hidden passage to the Cloister of Sombre Embrace, or by initiating combat with at least three of the Sharrans in the above-ground part of House of Grief, at which point the button becomes visible.",
-      "wikiTitle": "Mapping of the Heart",
-      "section": "Act Three / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
       "name": "Morphic Pool",
       "description": "The Morphic Pool is a Location within the Undercity in Act Three of Baldur's Gate 3.",
       "wikiTitle": "Morphic Pool",
@@ -1308,14 +1252,6 @@
       "name": "Old Jol's",
       "description": "Old Jol's is a Location within the Lower City in Act Three of Baldur's Gate 3.",
       "wikiTitle": "Old Jol's",
-      "section": "Act Three / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
-      "name": "Open Hand Temple Underground Area",
-      "description": "The Open Hand Temple Underground Area is a Location within Rivington in Act Three of Baldur's Gate 3.",
-      "wikiTitle": "Open Hand Temple Underground Area",
       "section": "Act Three / Other Locations",
       "subLocations": [],
       "category": "Location"
@@ -1390,7 +1326,8 @@
       "wikiTitle": "The Dragon's Sanctum",
       "section": "Act Three / Other Locations",
       "subLocations": [],
-      "category": "Location"
+      "category": "Location",
+      "sourceName": "Dragon's Sanctum"
     },
     {
       "name": "The Glitter Gala",
@@ -1404,14 +1341,6 @@
       "name": "The Singing Lute",
       "description": "The Singing Lute is a Location within the Lower City in Act Three of Baldur's Gate 3.",
       "wikiTitle": "The Singing Lute",
-      "section": "Act Three / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
-      "name": "The Velveteen Elixir",
-      "description": "The Velveteen Elixir is a Location within Wyrm's Crossing in Act Three of Baldur's Gate 3. It is an establishment trading in various elixirs, potions and alchemical ingredients, including quite rare ones.",
-      "wikiTitle": "The Velveteen Elixir",
       "section": "Act Three / Other Locations",
       "subLocations": [],
       "category": "Location"
@@ -1441,25 +1370,9 @@
       "category": "Location"
     },
     {
-      "name": "Upper City Gate Checkpoint",
-      "description": "Upper City Gate Checkpoint is a Location within the Lower City in Act Three of Baldur's Gate 3.",
-      "wikiTitle": "Upper City Gate Checkpoint",
-      "section": "Act Three / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
       "name": "Vonayn's Home",
       "description": "Vonayn's Home is a Location within the Lower City in Act Three of Baldur's Gate 3.",
       "wikiTitle": "Vonayn's Home",
-      "section": "Act Three / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
-      "name": "Western Beach",
-      "description": "The Western Beach is a Location within Rivington in Act Three of Baldur's Gate 3.",
-      "wikiTitle": "Western Beach",
       "section": "Act Three / Other Locations",
       "subLocations": [],
       "category": "Location"
@@ -1469,62 +1382,6 @@
       "description": "Wyrm's Rock Prison is a Location within Wyrm's Rock Fortress in Act Three of Baldur's Gate 3. The prison occupies the fortress's basement. While inside, the party cannot fast-travel to a Waypoint or go to camp.",
       "wikiTitle": "Wyrm's Rock Prison",
       "section": "Act Three / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
-      "name": "Avernus",
-      "description": "Avernus is the first layer of the Nine Hells, in both the setting of Baldur's Gate 3, as well as the Forgotten Realms universe the game sources its setting from.",
-      "wikiTitle": "Avernus",
-      "section": "Other Locations / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
-      "name": "Faerûn",
-      "description": "Faerûn is a major continent on Toril, and is the place where the vast majority of the events of Baldur's Gate 3 happen. The word Faerûn is a modified version of the name of the homeland of the ancient elves, \"Faerie\".",
-      "wikiTitle": "Faerûn",
-      "section": "Other Locations / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
-      "name": "Nine Hells",
-      "description": "The Nine Hells are the infernal lower Planes, each ruled by an Archdevil. They are home to Devils and divided into nine cosmological layers. Every layer is its own unique magical ecosystem, warped after the sheer presence of their rulers. The Nine Hells are locked into a never-ending Blood War with the Demons of the Abyss.",
-      "wikiTitle": "Nine Hells",
-      "section": "Other Locations / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
-      "name": "River Chionthar",
-      "description": "The River Chionthar is a wide river that runs from Iriaebor to the Sword Coast. The Risen Road runs parallel to the river.",
-      "wikiTitle": "River Chionthar",
-      "section": "Other Locations / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
-      "name": "Sword Coast",
-      "description": "The Sword Coast is a region of Faerûn along its northwestern coast. It is where the majority of the events of Baldur's Gate III take place, more specifically along the north bank of the Chionthar river between the cities of Baldur's Gate and Elturel. The dimensions of the Sword Coast are somewhat subjective (both in- and out-of-universe), and overlap with other regional concepts such as \"the Western Heartlands\" and \"the North\". The Sword Coast's southern border is generally agreed to be the Cloud Peaks, which separate it from Amn. The northern border is usually given as Waterdeep, but some sources go further up to Neverwinter or Luskan. The eastern (inland) border is the vaguest, with different sources placing it anywhere from the Misty Forest and Wood of Sharp Teeth to the Sunset Mountains and Anauroch desert.",
-      "wikiTitle": "Sword Coast",
-      "section": "Other Locations / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
-      "name": "Toril",
-      "description": "Toril is the planet on which Faerûn is situated.",
-      "wikiTitle": "Toril",
-      "section": "Other Locations / Other Locations",
-      "subLocations": [],
-      "category": "Location"
-    },
-    {
-      "name": "Waterdeep",
-      "description": "The city of Waterdeep is a cosmopolitan city on the Sword Coast in the Forgotten Realms.",
-      "wikiTitle": "Waterdeep",
-      "section": "Other Locations / Other Locations",
       "subLocations": [],
       "category": "Location"
     }

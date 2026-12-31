@@ -1,6 +1,6 @@
 {
   "name": "polyhedron",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "license": "MIT",
   "private": true,
   "description": "Polyhedron — desktop translator for Baldur's Gate 3 localization.",

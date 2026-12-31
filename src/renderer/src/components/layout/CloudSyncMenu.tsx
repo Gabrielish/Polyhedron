@@ -615,7 +615,7 @@ export function CloudSyncMenu(): React.JSX.Element {
                 className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between px-3.5 font-semibold"
                 style={{
                   clipPath: `inset(0 ${100 - percent}% 0 0)`,
-                  color: 'var(--poly-accent-foreground, #ffffff)'
+                  color: 'var(--poly-accent-contrast, #ffffff)'
                 }}
               >
                 <span className="flex items-center gap-1.5">
@@ -633,8 +633,7 @@ export function CloudSyncMenu(): React.JSX.Element {
           onClick={() => void window.api.window.relaunch()}
           style={{
             backgroundColor: 'var(--poly-accent, #2F71E3)',
-            color: 'var(--poly-accent-foreground, #ffffff)',
-            boxShadow: '0 2px 10px color-mix(in srgb, var(--poly-accent, #2F71E3) 34%, transparent)'
+            color: 'var(--poly-accent-contrast, #ffffff)'
           }}
           className="poly-dropdown-in group flex h-[30px] cursor-pointer items-center gap-1.5 rounded-full border border-transparent px-3.5 text-[12.5px] leading-none font-medium transition-all duration-150 hover:brightness-110"
         >

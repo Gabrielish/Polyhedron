@@ -4,6 +4,12 @@ import { normalizeSearchText } from '@/utils/search'
 import type { TranslationSession } from '../types'
 import { DEFAULT_GAME_PROFILE, getGameProfile, type GameProfileId } from '../gameProfiles'
 
+const FALLBACK_SETUP_LANGUAGES: Awaited<ReturnType<typeof window.api.language.getAll>> = [
+  { id: 1, code: 'en', name: 'English', createdAt: '', updatedAt: '' },
+  { id: 2, code: 'ro', name: 'Romanian', createdAt: '', updatedAt: '' }
+]
+let cachedSetupLanguages: Awaited<ReturnType<typeof window.api.language.getAll>> | null = null
+
 function fileNameFromPath(path: string): string {
   return path.split(/[\\/]/).pop() ?? path
 }
@@ -25,7 +31,7 @@ export function useTranslateSetup(session: TranslationSession) {
   const [savedProjectsLoaded, setSavedProjectsLoaded] = useState(false)
   const [languages, setLanguages] = useState<
     Awaited<ReturnType<typeof window.api.language.getAll>>
-  >([])
+  >(() => cachedSetupLanguages ?? FALLBACK_SETUP_LANGUAGES)
   const [modSearch, setModSearch] = useState('')
   const [hasUserChosenMode, setHasUserChosenMode] = useState(false)
   const gameProfileInfo = getGameProfile(gameProfile)
@@ -52,7 +58,12 @@ export function useTranslateSetup(session: TranslationSession) {
   const tgtLang = languages.find((language) => language.code === targetLang)
 
   useEffect(() => {
-    window.api.language.getAll().then(setLanguages)
+    window.api.language.getAll().then((items) => {
+      if (items.length > 0) {
+        cachedSetupLanguages = items
+        setLanguages(items)
+      }
+    })
     window.api.config.getAll().then((config) => {
       setSavedProjectNames({
         bg3: config.last_project_bg3 ?? '',

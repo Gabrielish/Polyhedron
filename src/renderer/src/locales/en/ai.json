@@ -35,8 +35,8 @@
     "missingCount_one": "{{count}} required variable missing",
     "missingCount_other": "{{count}} required variables missing",
     "tooltip": {
-      "text": "Variables in braces are replaced on each translation. The four required ones must exist in the prompt before it can be saved. In batch translation, {SOURCE_TEXT} receives several numbered lines at once and a mandatory response-format section is appended automatically.",
-      "example": "Translate from {SOURCE_LANGUAGE} to {TARGET_LANGUAGE}:\n\n\"{SOURCE_TEXT}\""
+      "text": "Variables in braces are replaced on each translation. The four required ones must exist in the prompt before it can be saved. Optional {GLOSSARY} inserts only the glossary terms matching the current string (omitted cleanly when none match, and appended automatically if left out). In batch translation, {SOURCE_TEXT} receives numbered lines and a mandatory response-format section is appended automatically.",
+      "example": "Translate from {SOURCE_LANGUAGE} to {TARGET_LANGUAGE}:\n\n{GLOSSARY}\n\"{SOURCE_TEXT}\""
     }
   },
   "similarity": {

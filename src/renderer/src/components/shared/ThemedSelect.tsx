@@ -17,6 +17,7 @@ interface MenuPosition {
   left: number
   width: number
   optionsMaxHeight: number
+  openUp: boolean
 }
 
 interface ThemedSelectProps {
@@ -128,10 +129,11 @@ export function ThemedSelect({
           : rect.bottom + MENU_GAP,
         left: Math.max(MENU_GAP, Math.min(rect.left, window.innerWidth - width - MENU_GAP)),
         width,
-        optionsMaxHeight: Math.max(0, Math.min(menuMaxHeight, availableHeight - chromeHeight))
+        optionsMaxHeight: Math.max(0, Math.min(menuMaxHeight, availableHeight - chromeHeight)),
+        openUp: shouldOpenAbove
       }
       setMenuPosition(previous => previous && previous.top === next.top && previous.left === next.left &&
-        previous.width === next.width && previous.optionsMaxHeight === next.optionsMaxHeight ? previous : next)
+        previous.width === next.width && previous.optionsMaxHeight === next.optionsMaxHeight && previous.openUp === next.openUp ? previous : next)
     }
 
     updatePosition()
@@ -196,7 +198,8 @@ export function ThemedSelect({
             role="listbox"
             id={listboxId}
             className={cn(
-              'poly-dropdown-in fixed z-[10000] overflow-hidden rounded-[14px] border border-[var(--poly-border-strong,#27272e)] bg-[var(--poly-surface,#141418)] shadow-[0_4px_12px_rgba(0,0,0,0.22)]',
+              menuPosition.openUp ? 'poly-dropdown-in-up origin-bottom' : 'poly-dropdown-in origin-top',
+              'fixed z-[10000] overflow-hidden rounded-[14px] border border-[var(--poly-border-strong,#27272e)] bg-[var(--poly-surface,#141418)] shadow-[0_4px_12px_rgba(0,0,0,0.22)]',
               menuClassName
             )}
             style={{
@@ -314,7 +317,8 @@ export function ThemedSelect({
                 top: rect.bottom + MENU_GAP,
                 left: Math.max(MENU_GAP, Math.min(rect.left, window.innerWidth - width - MENU_GAP)),
                 width,
-                optionsMaxHeight: Math.min(menuMaxHeight, Math.max(120, spaceBelow - 10))
+                optionsMaxHeight: Math.min(menuMaxHeight, Math.max(120, spaceBelow - 10)),
+                openUp: false
               })
             }
           }

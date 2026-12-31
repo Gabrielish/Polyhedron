@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
-import { REQUIRED_PROMPT_VARS } from '@/types'
+import { OPTIONAL_PROMPT_VARS, REQUIRED_PROMPT_VARS } from '@/types'
 
 const REQUIRED = new Set<string>(REQUIRED_PROMPT_VARS)
+const OPTIONAL = new Set<string>(OPTIONAL_PROMPT_VARS)
 
-// Paints {VARS} (accent if required, danger if unknown) and markdown tokens (headings, bold,
+// Paints {VARS} (required, optional, or unknown/danger) and markdown tokens (headings, bold,
 // inline code) — the same overlay-highlight technique used for XML tags in source strings.
 export function renderPromptHighlight(text: string): ReactNode {
   const parts: ReactNode[] = []
@@ -26,8 +27,10 @@ export function renderPromptHighlight(text: string): ReactNode {
           key={`v${key++}`}
           className={
             REQUIRED.has(name)
-              ? 'rounded-sm bg-amber-500/16 text-amber-400 shadow-[inset_0_0_0_1px_rgba(245,158,11,0.35)]'
-              : 'rounded-sm bg-red-500/14 text-red-400 underline decoration-red-500 decoration-wavy'
+              ? 'prompt-var-required rounded-sm bg-amber-500/16 text-amber-400 shadow-[inset_0_0_0_1px_rgba(245,158,11,0.35)]'
+              : OPTIONAL.has(name)
+                ? 'prompt-var-optional rounded-sm bg-emerald-500/14 text-emerald-400 shadow-[inset_0_0_0_1px_rgba(16,185,129,0.35)]'
+                : 'prompt-var-unknown rounded-sm bg-red-500/14 text-red-400 underline decoration-red-500 decoration-wavy'
           }
         >
           {token}
@@ -35,7 +38,7 @@ export function renderPromptHighlight(text: string): ReactNode {
       )
     } else {
       parts.push(
-        <span key={`m${key++}`} className="text-sky-400">
+        <span key={`m${key++}`} className="prompt-md-token text-sky-400">
           {token}
         </span>
       )

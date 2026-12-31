@@ -39,8 +39,8 @@ function GlossaryCopyButton({
         single ? 'rounded-full px-3 py-1.5' : 'rounded-lg px-2.5 py-1.5'
       } ${
         copied
-          ? 'bg-emerald-500/15 text-emerald-300'
-          : 'text-[var(--poly-fg,#f1f1f1)] hover:bg-[var(--poly-surface-elevated,#23232a)] hover:text-white'
+          ? 'bg-emerald-500/15 text-emerald-500'
+          : 'text-[var(--poly-fg,#f1f1f1)] hover:bg-[var(--poly-surface-elevated,#23232a)] hover:text-[var(--poly-fg,#f1f1f1)]'
       }`}
       onClick={(event) => {
         event.stopPropagation()
@@ -61,7 +61,7 @@ function GlossaryCopyButton({
         <Copy
           size={11.5}
           strokeWidth={1.85}
-          className="shrink-0 text-[#6e707a] opacity-55 transition-opacity group-hover/copy:text-[#d4d5dc] group-hover/copy:opacity-100"
+          className="shrink-0 text-[#6e707a] opacity-65 transition-opacity group-hover/copy:text-[var(--poly-fg,#f1f1f1)] group-hover/copy:opacity-100"
         />
       )}
     </button>
@@ -404,7 +404,7 @@ export function renderSource(
   }
   const parts: React.ReactNode[] = []
   let lastIndex = 0
-  const re = /(<[^>]+>|\{[^}]+\})/g
+  const re = /(<[^>]+>|\{[^}]+\}|\[\d+\])/g
   let match: RegExpExecArray | null
   while ((match = re.exec(text)) !== null) {
     if (match.index > lastIndex) {
@@ -419,10 +419,10 @@ export function renderSource(
       variant === 'editor'
         ? isTag
           ? 'poly-larian-tag rounded-sm'
-          : 'bg-amber-500/14 text-amber-400 rounded-sm'
+          : 'poly-placeholder-tag rounded-sm'
         : isTag
           ? 'poly-larian-tag px-1 py-px rounded-sm text-[0.92em]'
-          : 'bg-amber-500/14 text-amber-400 px-1 py-px rounded-sm text-[0.92em]'
+          : 'poly-placeholder-tag px-1 py-px rounded-sm font-mono text-[0.9em]'
     parts.push(
       <span
         key={`m${match.index}`}

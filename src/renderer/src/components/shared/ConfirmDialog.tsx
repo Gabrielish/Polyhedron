@@ -39,7 +39,7 @@ export function ConfirmDialog({
           onClick={onConfirm}
           className={
             destructive
-              ? 'inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/10 px-4 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/20'
+              ? 'inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/12 px-4 text-xs font-medium text-red-400 transition-colors hover:bg-red-500/20'
               : 'inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)]'
           }
         >

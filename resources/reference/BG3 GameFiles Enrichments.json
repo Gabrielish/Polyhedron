@@ -28135,7 +28135,7 @@
     },
     {
       "name": "Resting your party (Controller)",
-      "sourceName": "Resting your party (Controller)",
+      "sourceName": "Resting your party",
       "sourceUid": "h0aebf174g9ae7g4f8dgbd6agde82af2fa42f",
       "description": "Use the campfire button to end the day and take a <LSTag Tooltip=\"LongRest\">Long Rest</LSTag> at your camp, restoring all <LSTag Tooltip=\"HitPoints\">hit points</LSTag> and <LSTag Tooltip=\"SpellSlot\">spell slots</LSTag>.\r\n\r\nTo take a Long Rest, go to camp and use <LSTag Tooltip=\"CampSupplies\">camp supplies</LSTag>. If you don't have enough camp supplies, your hit points and spell slots will only be restored up to half their maximum, and you won't regain any <LSTag Tooltip=\"ShortRest\">Short Rests</LSTag>.",
       "descriptionSourceName": "Use the campfire button to end the day and take a <LSTag Tooltip=\"LongRest\">Long Rest</LSTag> at your camp, restoring all <LSTag Tooltip=\"HitPoints\">hit points</LSTag> and <LSTag Tooltip=\"SpellSlot\">spell slots</LSTag>.\r\n\r\nTo take a Long Rest, go to camp and use <LSTag Tooltip=\"CampSupplies\">camp supplies</LSTag>. If you don't have enough camp supplies, your hit points and spell slots will only be restored up to half their maximum, and you won't regain any <LSTag Tooltip=\"ShortRest\">Short Rests</LSTag>.",
@@ -28155,7 +28155,7 @@
     },
     {
       "name": "Levelling Up (Controller)",
-      "sourceName": "Levelling Up (Controller)",
+      "sourceName": "Levelling Up",
       "sourceUid": "hf1edec0dg6d7ag4d46g9aedg6c6bc604ba29",
       "description": "You've gained enough Experience to level up!\r\n\r\nYou can access the level up menu by selecting a character's portrait.",
       "descriptionSourceName": "You've gained enough Experience to level up!\r\n\r\nYou can access the level up menu by selecting a character's portrait.",
@@ -28175,7 +28175,7 @@
     },
     {
       "name": "Companions (Controller)",
-      "sourceName": "Companions (Controller)",
+      "sourceName": "Companions",
       "sourceUid": "hf18a3d66gf404g49caga285g234b8dbdf1e4",
       "description": "Press [IE_PartyManagement] to open Party Management. Select a portrait with [IE_UIMove] and press [IE_UIAccept] to control the character. Use [IE_CharacterCreationRotateLeft] and [IE_CharacterCreationRotateRight] to split and group the party.",
       "descriptionSourceName": "Press [IE_PartyManagement] to open Party Management. Select a portrait with [IE_UIMove] and press [IE_UIAccept] to control the character. Use [IE_CharacterCreationRotateLeft] and [IE_CharacterCreationRotateRight] to split and group the party.",
@@ -28255,7 +28255,7 @@
     },
     {
       "name": "End Turn (Controller)",
-      "sourceName": "End Turn (Controller)",
+      "sourceName": "End Turn",
       "sourceUid": "hee11e1b9ge6deg4c86ga8bdg083e2fedc492",
       "description": "Press [IE_UIEndTurn] to end your turn when you're ready.",
       "descriptionSourceName": "Press [IE_UIEndTurn] to end your turn when you're ready.",
@@ -28285,7 +28285,7 @@
     },
     {
       "name": "Rerolling (Controller)",
-      "sourceName": "Rerolling (Controller)",
+      "sourceName": "Rerolling",
       "sourceUid": "h46b2f8efg6881g4328gb2a5g38ecc001966b",
       "description": "Use <LSTag Tooltip=\"Inspiration\">Inspiration</LSTag><LSTag Type=\"Image\" Info=\"Inspiration\"/> to redo a failed roll. Keep in mind Inspiration is rare.",
       "descriptionSourceName": "Use <LSTag Tooltip=\"Inspiration\">Inspiration</LSTag><LSTag Type=\"Image\" Info=\"Inspiration\"/> to redo a failed roll. Keep in mind Inspiration is rare.",
@@ -28355,7 +28355,7 @@
     },
     {
       "name": "Inspiration Points (Controller)",
-      "sourceName": "Inspiration Points (Controller)",
+      "sourceName": "Inspiration Points",
       "sourceUid": "hf59abd10g57e7g4b11g84aeg8046c769bdac",
       "description": "Earn Inspiration<LSTag Type=\"Image\" Info=\"Inspiration\"/> by completing <LSTag Tooltip=\"BackgroundGoals\">Background Goals</LSTag>. To see completed Background Goals, check your Journal.",
       "descriptionSourceName": "Earn Inspiration<LSTag Type=\"Image\" Info=\"Inspiration\"/> by completing <LSTag Tooltip=\"BackgroundGoals\">Background Goals</LSTag>. To see completed Background Goals, check your Journal.",
@@ -28375,7 +28375,7 @@
     },
     {
       "name": "Long Rest (Controller)",
-      "sourceName": "Long Rest (Controller)",
+      "sourceName": "Long Rest",
       "sourceUid": "h05335aecg62a0g4ba3g99bagb551af262607",
       "description": "Hold [IE_PanelSelect] to open the selection screen and press [IE_ShortRest] to go to camp, restoring hit points and spell slots.",
       "descriptionSourceName": "Hold [IE_PanelSelect] to open the selection screen and press [IE_ShortRest] to go to camp, restoring hit points and spell slots.",
@@ -28425,7 +28425,7 @@
     },
     {
       "name": "Camp Cleanup (Controller)",
-      "sourceName": "Camp Cleanup (Controller)",
+      "sourceName": "Camp Cleanup",
       "sourceUid": "h6cec4503gf083g4660g9a7ag2741febf854a",
       "description": "When you move to a new camp location, all items left at the previous camp are automatically moved to your personal chest. You can find this chest at any camp location.",
       "descriptionSourceName": "When you move to a new camp location, all items left at the previous camp are automatically moved to your personal chest. You can find this chest at any camp location.",
@@ -28475,7 +28475,7 @@
     },
     {
       "name": "Tadpole Powers (Controller)",
-      "sourceName": "Tadpole Powers (Controller)",
+      "sourceName": "Tadpole Powers",
       "sourceUid": "h97e0e97fg0fedg48bdg8df2g2b53f636e411",
       "description": "[IE_PanelSelect] <LSTag Type=\"Image\" Info=\"TutorialIllithidPowers\"/> Open Illithid Powers Menu",
       "descriptionSourceName": "[IE_PanelSelect] <LSTag Type=\"Image\" Info=\"TutorialIllithidPowers\"/> Open Illithid Powers Menu",
@@ -28515,7 +28515,7 @@
     },
     {
       "name": "Camp (Journal)",
-      "sourceName": "Camp (Journal)",
+      "sourceName": "Camp",
       "sourceUid": "he372598egbe73g4ce0ga85bgd97ae70b36c4",
       "description": "Camp is a place of respite, recuperation, and reflection. You can talk to your companions about your adventure so far, and choose who will join you in future escapades. <br>You can also store items and take long rests here. Visitors may come and go from your camp throughout your adventure - be they friends or foes.",
       "descriptionSourceName": "Camp is a place of respite, recuperation, and reflection. You can talk to your companions about your adventure so far, and choose who will join you in future escapades. <br>You can also store items and take long rests here. Visitors may come and go from your camp throughout your adventure - be they friends or foes.",
@@ -28535,7 +28535,7 @@
     },
     {
       "name": "Short Rest (Journal)",
-      "sourceName": "Short Rest (Journal)",
+      "sourceName": "Short Rest",
       "sourceUid": "hecc1ee22gb9e5g4447g9996g397a143b5303",
       "description": "You can Short Rest to recover half your hit points and save downed characters. <br>Some classes will also recover resources on a Short Rest - inspect a resource's tooltip to learn more about when it is recovered.<br><br><LSTag Type=\"Image\" Info=\"TutorialCamp\"/>Open Rest Menu <br><LSTag Type=\"Image\" Info=\"TutorialShortRest\"/>Initiate Short Rest",
       "descriptionSourceName": "You can Short Rest to recover half your hit points and save downed characters. <br>Some classes will also recover resources on a Short Rest - inspect a resource's tooltip to learn more about when it is recovered.<br><br><LSTag Type=\"Image\" Info=\"TutorialCamp\"/>Open Rest Menu <br><LSTag Type=\"Image\" Info=\"TutorialShortRest\"/>Initiate Short Rest",
@@ -28545,7 +28545,7 @@
     },
     {
       "name": "Short Rest (Controller Journal)",
-      "sourceName": "Short Rest (Controller Journal)",
+      "sourceName": "Short Rest",
       "sourceUid": "hecc1ee22gb9e5g4447g9996g397a143b5303",
       "description": "You can Short Rest to recover half your hit points and save downed characters. <br>Some classes will also recover resources on a Short Rest - inspect a resource's tooltip to learn more about when it is recovered.<br><br>[IE_PanelSelect] Open Menu <br><LSTag Type=\"Image\" Info=\"TutorialShortRestMenu\"/>Initiate Short Rest",
       "descriptionSourceName": "You can Short Rest to recover half your hit points and save downed characters. <br>Some classes will also recover resources on a Short Rest - inspect a resource's tooltip to learn more about when it is recovered.<br><br>[IE_PanelSelect] Open Menu <br><LSTag Type=\"Image\" Info=\"TutorialShortRestMenu\"/>Initiate Short Rest",
@@ -28565,7 +28565,7 @@
     },
     {
       "name": "End the Day (Journal)",
-      "sourceName": "End the Day (Journal)",
+      "sourceName": "End the Day",
       "sourceUid": "h26aaa1aag68b6g4b61ga323g6d5655b9653c",
       "description": "You can end your day of adventuring and head to camp. If you have sufficient camp supplies, Long Resting at camp by interacting with the campfire or bedrolls will restore all hit points and resources, so if your health is running low and your resources are depleted, it may be time to rest! <br>Visiting camp at night also allows you to talk with any companions or followers you've gathered and reflect on your relationships and adventures. <br><br><LSTag Type=\"Image\" Info=\"TutorialCamp\"/> Open Rest Menu <br><LSTag Type=\"Image\" Info=\"TutorialLongRest\"/> Initiate Long Rest",
       "descriptionSourceName": "You can end your day of adventuring and head to camp. If you have sufficient camp supplies, Long Resting at camp by interacting with the campfire or bedrolls will restore all hit points and resources, so if your health is running low and your resources are depleted, it may be time to rest! <br>Visiting camp at night also allows you to talk with any companions or followers you've gathered and reflect on your relationships and adventures. <br><br><LSTag Type=\"Image\" Info=\"TutorialCamp\"/> Open Rest Menu <br><LSTag Type=\"Image\" Info=\"TutorialLongRest\"/> Initiate Long Rest",
@@ -28575,7 +28575,7 @@
     },
     {
       "name": "End the Day (Controller Journal)",
-      "sourceName": "End the Day (Controller Journal)",
+      "sourceName": "End the Day",
       "sourceUid": "h26aaa1aag68b6g4b61ga323g6d5655b9653c",
       "description": "You can end your day of adventuring and head to camp. If you have sufficient camp supplies, Long Resting at camp by interacting with the campfire or bedrolls will restore all hit points and resources, so if your health is running low and your resources are depleted, it may be time to rest! <br>Visiting camp at night also allows you to talk with any companions or followers you've gathered and reflect on your relationships and adventures. <br><br>[IE_PanelSelect] Open Menu <br><LSTag Type=\"Image\" Info=\"TutorialLongRestMenu\"/> Initiate Long Rest",
       "descriptionSourceName": "You can end your day of adventuring and head to camp. If you have sufficient camp supplies, Long Resting at camp by interacting with the campfire or bedrolls will restore all hit points and resources, so if your health is running low and your resources are depleted, it may be time to rest! <br>Visiting camp at night also allows you to talk with any companions or followers you've gathered and reflect on your relationships and adventures. <br><br>[IE_PanelSelect] Open Menu <br><LSTag Type=\"Image\" Info=\"TutorialLongRestMenu\"/> Initiate Long Rest",
@@ -28595,7 +28595,7 @@
     },
     {
       "name": "Camp Supplies (Journal)",
-      "sourceName": "Camp Supplies (Journal)",
+      "sourceName": "Camp Supplies",
       "sourceUid": "h0320a4c0g8539g4bc1g9c6bgb2f33eb48140",
       "description": "Food and drink are needed to successfully complete a <LSTag Tooltip=\"LongRest\">Long Rest</LSTag> at your camp and are automatically added to your Camp Supply Sack when picked up. More nutritious food and drink will have higher value when used for Long Resting.",
       "descriptionSourceName": "Food and drink are needed to successfully complete a <LSTag Tooltip=\"LongRest\">Long Rest</LSTag> at your camp and are automatically added to your Camp Supply Sack when picked up. More nutritious food and drink will have higher value when used for Long Resting.",
@@ -28605,7 +28605,7 @@
     },
     {
       "name": "Camp Supplies (Controller)",
-      "sourceName": "Camp Supplies (Controller)",
+      "sourceName": "Camp Supplies",
       "sourceUid": "h0320a4c0g8539g4bc1g9c6bgb2f33eb48140",
       "description": "Be sure to collect food and drink as you find it in the world. You will need these supplies to restore your health and resources when taking a Long Rest.",
       "descriptionSourceName": "Be sure to collect food and drink as you find it in the world. You will need these supplies to restore your health and resources when taking a Long Rest.",
@@ -28625,7 +28625,7 @@
     },
     {
       "name": "Fully Resting (Journal)",
-      "sourceName": "Fully Resting (Journal)",
+      "sourceName": "Fully Resting",
       "sourceUid": "h2a8b7babg989eg4a65g8e9dg9fa3a2226d3a",
       "description": "If you try and <LSTag Tooltip=\"LongRest\">Long Rest</LSTag> without sufficient Camp Supplies you will Partially Rest - only restoring half your maximum health and resources, and not regaining any <LSTag Tooltip=\"ShortRest\">Short Rests</LSTag>.",
       "descriptionSourceName": "If you try and <LSTag Tooltip=\"LongRest\">Long Rest</LSTag> without sufficient Camp Supplies you will Partially Rest - only restoring half your maximum health and resources, and not regaining any <LSTag Tooltip=\"ShortRest\">Short Rests</LSTag>.",
@@ -28645,7 +28645,7 @@
     },
     {
       "name": "Traveller's Chest (Journal)",
-      "sourceName": "Traveller's Chest (Journal)",
+      "sourceName": "Traveller's Chest",
       "sourceUid": "hebaec8d0ge9e4g4af8g9db9g5f4766c93433",
       "description": "Your personal Traveller's Chest is marked on the camp map, and only you can open it. Use it to store items you don't want weighing you down while exploring - you can do this quickly on your adventures through an item's Context Menu.<br><br>[IE_ContextMenu] Send item to your Traveller's Chest",
       "descriptionSourceName": "Your personal Traveller's Chest is marked on the camp map, and only you can open it. Use it to store items you don't want weighing you down while exploring - you can do this quickly on your adventures through an item's Context Menu.<br><br>[IE_ContextMenu] Send item to your Traveller's Chest",
@@ -28665,7 +28665,7 @@
     },
     {
       "name": "Multiclassing (Journal)",
-      "sourceName": "Multiclassing (Journal)",
+      "sourceName": "Multiclassing",
       "sourceUid": "hf8945589ge5eeg4e0egaff0gce9ac5d390e6",
       "description": "Multiclassing is an advanced character progression tool that allows you to level up in multiple classes. While these combinations can be powerful, you will lose out on some higher level class features.<br><br><LSTag Type=\"Image\" Info=\"SoftWarning\"/>Recommended for players familiar with the Dungeons and Dragons tabletop rules.",
       "descriptionSourceName": "Multiclassing is an advanced character progression tool that allows you to level up in multiple classes. While these combinations can be powerful, you will lose out on some higher level class features.<br><br><LSTag Type=\"Image\" Info=\"SoftWarning\"/>Recommended for players familiar with the Dungeons and Dragons tabletop rules.",
@@ -28685,7 +28685,7 @@
     },
     {
       "name": "Level Up (Journal)",
-      "sourceName": "Level Up (Journal)",
+      "sourceName": "Level Up",
       "sourceUid": "hdb1459abgd464g4506gbcfbgb859154f3187",
       "description": "When you gain enough experience, you can increase your character's level up to a maximum of twelve. Levelling up increases your <LSTag Tooltip=\"HitPoints\">hit points</LSTag>, <LSTag Tooltip=\"ProficiencyBonus\">Proficiency Bonus</LSTag>, and class features. At certain levels - four, eight, and twelve for most classes - you can choose a Feat or increase your <LSTag Tooltip=\"Abilities\">Ability Scores</LSTag>.<br><br><LSTag Type=\"Image\" Info=\"TutorialLevelUp\"/> Click arrow by portrait to Level Up",
       "descriptionSourceName": "When you gain enough experience, you can increase your character's level up to a maximum of twelve. Levelling up increases your <LSTag Tooltip=\"HitPoints\">hit points</LSTag>, <LSTag Tooltip=\"ProficiencyBonus\">Proficiency Bonus</LSTag>, and class features. At certain levels - four, eight, and twelve for most classes - you can choose a Feat or increase your <LSTag Tooltip=\"Abilities\">Ability Scores</LSTag>.<br><br><LSTag Type=\"Image\" Info=\"TutorialLevelUp\"/> Click arrow by portrait to Level Up",
@@ -28695,7 +28695,7 @@
     },
     {
       "name": "Level Up (Controller)",
-      "sourceName": "Level Up (Controller)",
+      "sourceName": "Level Up",
       "sourceUid": "hdb1459abgd464g4506gbcfbgb859154f3187",
       "description": "You've gained enough experience to level up! Go to your character sheet to level up.",
       "descriptionSourceName": "You've gained enough experience to level up! Go to your character sheet to level up.",
@@ -28705,7 +28705,7 @@
     },
     {
       "name": "Level Up (Controller Journal)",
-      "sourceName": "Level Up (Controller Journal)",
+      "sourceName": "Level Up",
       "sourceUid": "hdb1459abgd464g4506gbcfbgb859154f3187",
       "description": "When you gain enough experience, you can increase your character's level up to a maximum of twelve. Levelling up increases your <LSTag Tooltip=\"HitPoints\">hit points</LSTag>, <LSTag Tooltip=\"ProficiencyBonus\">Proficiency Bonus</LSTag>, and class features. At certain levels - four, eight, and twelve for most classes - you can choose a Feat or increase your <LSTag Tooltip=\"Abilities\">Ability Scores</LSTag>. <br><br>[IE_PanelSelect] Open Game Menu<br> <LSTag Type=\"Image\" Info=\"TutorialLevelUpMenu\"/>  Level Up",
       "descriptionSourceName": "When you gain enough experience, you can increase your character's level up to a maximum of twelve. Levelling up increases your <LSTag Tooltip=\"HitPoints\">hit points</LSTag>, <LSTag Tooltip=\"ProficiencyBonus\">Proficiency Bonus</LSTag>, and class features. At certain levels - four, eight, and twelve for most classes - you can choose a Feat or increase your <LSTag Tooltip=\"Abilities\">Ability Scores</LSTag>. <br><br>[IE_PanelSelect] Open Game Menu<br> <LSTag Type=\"Image\" Info=\"TutorialLevelUpMenu\"/>  Level Up",
@@ -28725,7 +28725,7 @@
     },
     {
       "name": "Summons (Journal)",
-      "sourceName": "Summons (Journal)",
+      "sourceName": "Summons",
       "sourceUid": "h64b3682bgc135g491cg8602g18b61a881f64",
       "description": "Some spells and features allow strange and wonderful creatures to be summoned. They will follow their summoner around the world, but can be commanded to act separately. Summons cannot pick up items or start dialogues, and disappear when their master dies or dismisses them.",
       "descriptionSourceName": "Some spells and features allow strange and wonderful creatures to be summoned. They will follow their summoner around the world, but can be commanded to act separately. Summons cannot pick up items or start dialogues, and disappear when their master dies or dismisses them.",
@@ -28735,7 +28735,7 @@
     },
     {
       "name": "Summons (Controller)",
-      "sourceName": "Summons (Controller)",
+      "sourceName": "Summons",
       "sourceUid": "h64b3682bgc135g491cg8602g18b61a881f64",
       "description": "You have summoned a creature. Select its portrait in the Partyline to control its actions.",
       "descriptionSourceName": "You have summoned a creature. Select its portrait in the Partyline to control its actions.",
@@ -28755,7 +28755,7 @@
     },
     {
       "name": "Metamagic (Journal)",
-      "sourceName": "Metamagic (Journal)",
+      "sourceName": "Metamagic",
       "sourceUid": "heac0ab70g2c35g438fgb07bg3c123b872318",
       "description": "Metamagic allows sorcerers to spend sorcery points to change and enhance their spells. When the desired metamagic effect is toggled, all the spells it can affect will light up - choose one of these spells to cast the modified magic!",
       "descriptionSourceName": "Metamagic allows sorcerers to spend sorcery points to change and enhance their spells. When the desired metamagic effect is toggled, all the spells it can affect will light up - choose one of these spells to cast the modified magic!",
@@ -28775,7 +28775,7 @@
     },
     {
       "name": "Wild Magic Surge (Journal)",
-      "sourceName": "Wild Magic Surge (Journal)",
+      "sourceName": "Wild Magic Surge",
       "sourceUid": "h1ebe7105gcd70g42a7ga252ga02793105360",
       "description": "The Weave's a fickle friend - some magic has unexpected consequences. <LSTag Tooltip=\"WildMagic\">Wild Magic</LSTag> Sorcerers and Barbarians can trigger a random magical effect when they cast spells or <LSTag Type=\"Spell\" Tooltip=\"Shout_Rage\">Rage</LSTag>. Be careful, as these effects could be deadly or ridiculous.",
       "descriptionSourceName": "The Weave's a fickle friend - some magic has unexpected consequences. <LSTag Tooltip=\"WildMagic\">Wild Magic</LSTag> Sorcerers and Barbarians can trigger a random magical effect when they cast spells or <LSTag Type=\"Spell\" Tooltip=\"Shout_Rage\">Rage</LSTag>. Be careful, as these effects could be deadly or ridiculous.",
@@ -28785,7 +28785,7 @@
     },
     {
       "name": "Barbarian Rage (Journal)",
-      "sourceName": "Barbarian Rage (Journal)",
+      "sourceName": "Barbarian Rage",
       "sourceUid": "h819a3e83gd3d2g4e65ga69bg8d35e4a03530",
       "description": "As a bonus action, Barbarians can <LSTag Type=\"Spell\" Tooltip=\"Shout_Rage\">Rage</LSTag> during combat, making them a much more formidable opponent. A Barbarian must attack or take damage every turn to maintain their Rage.",
       "descriptionSourceName": "As a bonus action, Barbarians can <LSTag Type=\"Spell\" Tooltip=\"Shout_Rage\">Rage</LSTag> during combat, making them a much more formidable opponent. A Barbarian must attack or take damage every turn to maintain their Rage.",
@@ -28805,7 +28805,7 @@
     },
     {
       "name": "Bardic Inspiration (Journal)",
-      "sourceName": "Bardic Inspiration (Journal)",
+      "sourceName": "Bardic Inspiration",
       "sourceUid": "h28ba1c30g8b93g49f3g9281g0604329721b4",
       "description": "Bardic Inspiration can be given to allies to spend on improving a <LSTag Tooltip=\"AbilityCheck\">check</LSTag>, boosting an <LSTag Tooltip=\"AttackRoll\">attack</LSTag> or increasing <LSTag Tooltip=\"ArmourClass\">Armour Class</LSTag>. These options can be managed in the Hotbar and in the Reactions Menu.<br><br>[IE_ToggleReactions] Manage reactions",
       "descriptionSourceName": "Bardic Inspiration can be given to allies to spend on improving a <LSTag Tooltip=\"AbilityCheck\">check</LSTag>, boosting an <LSTag Tooltip=\"AttackRoll\">attack</LSTag> or increasing <LSTag Tooltip=\"ArmourClass\">Armour Class</LSTag>. These options can be managed in the Hotbar and in the Reactions Menu.<br><br>[IE_ToggleReactions] Manage reactions",
@@ -28815,7 +28815,7 @@
     },
     {
       "name": "Bardic Inspiration (Controller Journal)",
-      "sourceName": "Bardic Inspiration (Controller Journal)",
+      "sourceName": "Bardic Inspiration",
       "sourceUid": "h28ba1c30g8b93g49f3g9281g0604329721b4",
       "description": "Bardic Inspiration can be given to allies to spend on improving a <LSTag Tooltip=\"AbilityCheck\">check</LSTag>, boosting an <LSTag Tooltip=\"AttackRoll\">attack</LSTag> or increasing <LSTag Tooltip=\"ArmourClass\">Armour Class</LSTag>. These options can be managed in the Action Radial Menu and in the Reactions Menu.<br><br>[IE_PanelSelect] Open Character Sheet to manage reactions",
       "descriptionSourceName": "Bardic Inspiration can be given to allies to spend on improving a <LSTag Tooltip=\"AbilityCheck\">check</LSTag>, boosting an <LSTag Tooltip=\"AttackRoll\">attack</LSTag> or increasing <LSTag Tooltip=\"ArmourClass\">Armour Class</LSTag>. These options can be managed in the Action Radial Menu and in the Reactions Menu.<br><br>[IE_PanelSelect] Open Character Sheet to manage reactions",
@@ -28835,7 +28835,7 @@
     },
     {
       "name": "Prepare Spells (Journal)",
-      "sourceName": "Prepare Spells (Journal)",
+      "sourceName": "Prepare Spells",
       "sourceUid": "hb93fc75cg2987g43c9g986egfbcba0a248dd",
       "description": "Some spellcasters (Wizards, Druids, Clerics and Paladins) are incredibly versatile magic users, and can prepare different spells when not in combat. The list of available spells for these classes grows when levelling up, and Wizards can also learn new spells from Spell Scrolls.<br><br>[IE_ToggleSpells] Open Spellbook",
       "descriptionSourceName": "Some spellcasters (Wizards, Druids, Clerics and Paladins) are incredibly versatile magic users, and can prepare different spells when not in combat. The list of available spells for these classes grows when levelling up, and Wizards can also learn new spells from Spell Scrolls.<br><br>[IE_ToggleSpells] Open Spellbook",
@@ -28845,7 +28845,7 @@
     },
     {
       "name": "Prepare Spells (Controller Journal)",
-      "sourceName": "Prepare Spells (Controller Journal)",
+      "sourceName": "Prepare Spells",
       "sourceUid": "hb93fc75cg2987g43c9g986egfbcba0a248dd",
       "description": "Some spellcasters (Wizards, Druids, Clerics and Paladins) are incredibly versatile magic users, and can prepare different spells when not in combat. The list of available spells for these classes grows when levelling up, and Wizards can also learn new spells from Spell Scrolls.<br><br>[IE_PanelSelect] Open Spellbook",
       "descriptionSourceName": "Some spellcasters (Wizards, Druids, Clerics and Paladins) are incredibly versatile magic users, and can prepare different spells when not in combat. The list of available spells for these classes grows when levelling up, and Wizards can also learn new spells from Spell Scrolls.<br><br>[IE_PanelSelect] Open Spellbook",
@@ -28865,7 +28865,7 @@
     },
     {
       "name": "Hidden (Attack Advantage) (Journal)",
-      "sourceName": "Hidden (Attack Advantage) (Journal)",
+      "sourceName": "Hidden (Attack Advantage)",
       "sourceUid": "h4a6d05e8gbc65g4fd6g9a4cg2d18a0bacb9d",
       "description": "Attacking enemies while Hiding gives you <LSTag Tooltip=\"Advantage\">Advantage</LSTag> on the <LSTag Tooltip=\"AttackRoll\">attack</LSTag> - which can be essential for a Rogue's <LSTag Type=\"Spell\" Tooltip=\"Target_SneakAttack\">Sneak Attack</LSTag>. You don't need to be behind the target, just Hidden from their view. <br><br><LSTag Type=\"Image\" Info=\"TutorialHide\"/> [IE_ToggleSneak] Toggle Hide",
       "descriptionSourceName": "Attacking enemies while Hiding gives you <LSTag Tooltip=\"Advantage\">Advantage</LSTag> on the <LSTag Tooltip=\"AttackRoll\">attack</LSTag> - which can be essential for a Rogue's <LSTag Type=\"Spell\" Tooltip=\"Target_SneakAttack\">Sneak Attack</LSTag>. You don't need to be behind the target, just Hidden from their view. <br><br><LSTag Type=\"Image\" Info=\"TutorialHide\"/> [IE_ToggleSneak] Toggle Hide",
@@ -28875,7 +28875,7 @@
     },
     {
       "name": "Hidden (Attack Advantage) (Controller Journal)",
-      "sourceName": "Hidden (Attack Advantage) (Controller Journal)",
+      "sourceName": "Hidden (Attack Advantage)",
       "sourceUid": "h4a6d05e8gbc65g4fd6g9a4cg2d18a0bacb9d",
       "description": "Attacking enemies while Hiding gives you <LSTag Tooltip=\"Advantage\">Advantage</LSTag> on the <LSTag Tooltip=\"AttackRoll\">attack</LSTag> - which can be essential for a Rogue's <LSTag Type=\"Spell\" Tooltip=\"Target_SneakAttack\">Sneak Attack</LSTag>. You don't need to be behind the target, just Hidden from their view. <br><br>[IE_ToggleSpells] Action Radial Menu <LSTag Type=\"Image\" Info=\"TutorialHide\"/> [IE_ToggleSneak] Toggle Hide",
       "descriptionSourceName": "Attacking enemies while Hiding gives you <LSTag Tooltip=\"Advantage\">Advantage</LSTag> on the <LSTag Tooltip=\"AttackRoll\">attack</LSTag> - which can be essential for a Rogue's <LSTag Type=\"Spell\" Tooltip=\"Target_SneakAttack\">Sneak Attack</LSTag>. You don't need to be behind the target, just Hidden from their view. <br><br>[IE_ToggleSpells] Action Radial Menu <LSTag Type=\"Image\" Info=\"TutorialHide\"/> [IE_ToggleSneak] Toggle Hide",
@@ -28885,7 +28885,7 @@
     },
     {
       "name": "Sneak Attack (Advantage) (Controller)",
-      "sourceName": "Sneak Attack (Advantage) (Controller)",
+      "sourceName": "Sneak Attack (Advantage)",
       "sourceUid": "h225b7fb0g0d2dg4919gad07gb53148d8ad9f",
       "description": "You have an Advantage on attacking an enemy, letting you Sneak Attack it for more damage.",
       "descriptionSourceName": "You have an Advantage on attacking an enemy, letting you Sneak Attack it for more damage.",
@@ -28905,7 +28905,7 @@
     },
     {
       "name": "Warlock Spell Slots (Journal)",
-      "sourceName": "Warlock Spell Slots (Journal)",
+      "sourceName": "Warlock Spell Slots",
       "sourceUid": "hc417b5feg3991g4425gacc9gf9a1e2f9731b",
       "description": "Warlocks have a limited number of spell slots compared to other classes that refresh on a <LSTag Tooltip=\"ShortRest\">Short Rest</LSTag>. Rather than lots of spell slots of different levels, you have a smaller number of more powerful spell slots, supplemented by your invocations and <LSTag Tooltip=\"Cantrip\">cantrips</LSTag>. Your spells will automatically use these higher level spell slots to cast at a higher level - sometimes having additional effects.",
       "descriptionSourceName": "Warlocks have a limited number of spell slots compared to other classes that refresh on a <LSTag Tooltip=\"ShortRest\">Short Rest</LSTag>. Rather than lots of spell slots of different levels, you have a smaller number of more powerful spell slots, supplemented by your invocations and <LSTag Tooltip=\"Cantrip\">cantrips</LSTag>. Your spells will automatically use these higher level spell slots to cast at a higher level - sometimes having additional effects.",
@@ -28925,7 +28925,7 @@
     },
     {
       "name": "Learning Spells (Journal)",
-      "sourceName": "Learning Spells (Journal)",
+      "sourceName": "Learning Spells",
       "sourceUid": "h047fed16g159eg4dc6g8d0bg0678c85a4543",
       "description": "Wizards can learn some spells from scrolls they find in the world using the scroll's Context Menu or the Spellbook. Copying these spells into a Wizard's spellbook requires expensive materials, represented by a gold cost. A Wizard cannot learn a spell that is a higher level than the highest level spell they can cast.<br><br>[IE_ContextMenu] Use a scroll's Context Menu to learn a spell<br>[IE_ToggleSpells] Open Spellbook",
       "descriptionSourceName": "Wizards can learn some spells from scrolls they find in the world using the scroll's Context Menu or the Spellbook. Copying these spells into a Wizard's spellbook requires expensive materials, represented by a gold cost. A Wizard cannot learn a spell that is a higher level than the highest level spell they can cast.<br><br>[IE_ContextMenu] Use a scroll's Context Menu to learn a spell<br>[IE_ToggleSpells] Open Spellbook",
@@ -28935,7 +28935,7 @@
     },
     {
       "name": "Learning Spells (Controller Journal)",
-      "sourceName": "Learning Spells (Controller Journal)",
+      "sourceName": "Learning Spells",
       "sourceUid": "h047fed16g159eg4dc6g8d0bg0678c85a4543",
       "description": "Wizards can learn some spells from scrolls they find in the world using the scroll's Context Menu or the Spellbook. Copying these spells into a Wizard's spellbook requires expensive materials, represented by a gold cost. A Wizard cannot learn a spell that is a higher level than the highest level spell they can cast.<br><br>[IE_ContextMenu] Use a scroll's Context Menu to learn a spell<br>[IE_PanelSelect] Open Game Menu <br> <LSTag Type=\"Image\" Info=\"TutorialSpellbook\"/> Open Spellbook",
       "descriptionSourceName": "Wizards can learn some spells from scrolls they find in the world using the scroll's Context Menu or the Spellbook. Copying these spells into a Wizard's spellbook requires expensive materials, represented by a gold cost. A Wizard cannot learn a spell that is a higher level than the highest level spell they can cast.<br><br>[IE_ContextMenu] Use a scroll's Context Menu to learn a spell<br>[IE_PanelSelect] Open Game Menu <br> <LSTag Type=\"Image\" Info=\"TutorialSpellbook\"/> Open Spellbook",
@@ -28945,7 +28945,7 @@
     },
     {
       "name": "Selecting Actions (Controller)",
-      "sourceName": "Selecting Actions (Controller)",
+      "sourceName": "Selecting Actions",
       "sourceUid": "hb05016fdg26e2g4f77gb079g669b6a9f9a1a",
       "description": "The Action Radial Menu shows your actions and bonus actions, such as spells and attacks.",
       "descriptionSourceName": "The Action Radial Menu shows your actions and bonus actions, such as spells and attacks.",
@@ -28965,7 +28965,7 @@
     },
     {
       "name": "Combat (Journal)",
-      "sourceName": "Combat (Journal)",
+      "sourceName": "Combat",
       "sourceUid": "h7e280450gc375g4ef4g828fg35fb2f8326f2",
       "description": "Combat is turn-based, with characters rolling an Initiative (Dexterity) <LSTag Tooltip=\"AbilityCheck\">Check</LSTag> to determine who acts first. All combatants are shown at the top of the screen in order of their Initiative roll, and are highlighted based on attitude to your party: allies in green, enemies in red, and neutral characters in yellow. <br>During a turn, characters can take an <LSTag Tooltip=\"Action\">action</LSTag>, bonus action, and <LSTag Tooltip=\"MovementSpeed\">movement</LSTag>. You can end a turn by pressing the End Turn icon.<br><br><LSTag Type=\"Image\" Info=\"TutorialActionFilter\"/> Show actions<br><LSTag Type=\"Image\" Info=\"TutorialBonusActionFilter\"/> Show bonus actions",
       "descriptionSourceName": "Combat is turn-based, with characters rolling an Initiative (Dexterity) <LSTag Tooltip=\"AbilityCheck\">Check</LSTag> to determine who acts first. All combatants are shown at the top of the screen in order of their Initiative roll, and are highlighted based on attitude to your party: allies in green, enemies in red, and neutral characters in yellow. <br>During a turn, characters can take an <LSTag Tooltip=\"Action\">action</LSTag>, bonus action, and <LSTag Tooltip=\"MovementSpeed\">movement</LSTag>. You can end a turn by pressing the End Turn icon.<br><br><LSTag Type=\"Image\" Info=\"TutorialActionFilter\"/> Show actions<br><LSTag Type=\"Image\" Info=\"TutorialBonusActionFilter\"/> Show bonus actions",
@@ -28975,7 +28975,7 @@
     },
     {
       "name": "Combat (Controller Journal)",
-      "sourceName": "Combat (Controller Journal)",
+      "sourceName": "Combat",
       "sourceUid": "h7e280450gc375g4ef4g828fg35fb2f8326f2",
       "description": "Combat is turn-based, with characters rolling an Initiative (Dexterity) <LSTag Tooltip=\"AbilityCheck\">Check</LSTag> to determine who acts first. All combatants are shown at the top of the screen in order of their Initiative roll, and are highlighted based on attitude to your party: allies in green, enemies in red, and neutral characters in yellow. <br>During a turn, characters can take an <LSTag Tooltip=\"Action\">action</LSTag>, bonus action, and <LSTag Tooltip=\"MovementSpeed\">movement</LSTag>. You can end a turn by pressing the End Turn icon.<br><br>[IE_ToggleSpells] Open Action Radial Menu",
       "descriptionSourceName": "Combat is turn-based, with characters rolling an Initiative (Dexterity) <LSTag Tooltip=\"AbilityCheck\">Check</LSTag> to determine who acts first. All combatants are shown at the top of the screen in order of their Initiative roll, and are highlighted based on attitude to your party: allies in green, enemies in red, and neutral characters in yellow. <br>During a turn, characters can take an <LSTag Tooltip=\"Action\">action</LSTag>, bonus action, and <LSTag Tooltip=\"MovementSpeed\">movement</LSTag>. You can end a turn by pressing the End Turn icon.<br><br>[IE_ToggleSpells] Open Action Radial Menu",
@@ -28985,7 +28985,7 @@
     },
     {
       "name": "Your Turn (Controller)",
-      "sourceName": "Your Turn (Controller)",
+      "sourceName": "Your Turn",
       "sourceUid": "hccff52f5ga8c8g46bfg9be1gd6166e758d61",
       "description": "During your turn, you can move, take an action <LSTag Type=\"Image\" Info=\"TutorialActionFilter\"/>, and take a bonus action <LSTag Type=\"Image\" Info=\"TutorialBonusActionFilter\"/>.<br><br>You can see your actions and bonus actions in the Action Radial Menu.",
       "descriptionSourceName": "During your turn, you can move, take an action <LSTag Type=\"Image\" Info=\"TutorialActionFilter\"/>, and take a bonus action <LSTag Type=\"Image\" Info=\"TutorialBonusActionFilter\"/>.<br><br>You can see your actions and bonus actions in the Action Radial Menu.",
@@ -29005,7 +29005,7 @@
     },
     {
       "name": "Withers' Wardrobe of Wayward Friends (Journal)",
-      "sourceName": "Withers' Wardrobe of Wayward Friends (Journal)",
+      "sourceName": "Withers' Wardrobe of Wayward Friends",
       "sourceUid": "hdd09e1a1g1facg4aa8gbb31g31b88af95877",
       "description": "You can bring your friend's avatar back to the party by using Withers' Wardrobe of Wayward Friends in your camp. They'll join as long as there's a free spot in your party. You cannot do this at night.",
       "descriptionSourceName": "You can bring your friend's avatar back to the party by using Withers' Wardrobe of Wayward Friends in your camp. They'll join as long as there's a free spot in your party. You cannot do this at night.",
@@ -29025,7 +29025,7 @@
     },
     {
       "name": "Dismiss Avatar (Journal)",
-      "sourceName": "Dismiss Avatar (Journal)",
+      "sourceName": "Dismiss Avatar",
       "sourceUid": "hbf3c6b55gdf68g4383gb742g5413bfa5470e",
       "description": "Your friend's avatar will remain in your party while they're offline. You can dismiss them by talking to them and selecting the option to wait in camp. Certain limitations apply. You can only dismiss custom avatars, not origin characters, and only when a camp is reachable. You can bring avatars back by interacting with Withers' Wardrobe of Wayward Friends in camp. If any player joins your game later, they will be assigned a dismissed avatar if there is any. Only when there is no unclaimed avatar will they be able to create a new one.",
       "descriptionSourceName": "Your friend's avatar will remain in your party while they're offline. You can dismiss them by talking to them and selecting the option to wait in camp. Certain limitations apply. You can only dismiss custom avatars, not origin characters, and only when a camp is reachable. You can bring avatars back by interacting with Withers' Wardrobe of Wayward Friends in camp. If any player joins your game later, they will be assigned a dismissed avatar if there is any. Only when there is no unclaimed avatar will they be able to create a new one.",
@@ -29035,7 +29035,7 @@
     },
     {
       "name": "Ending your Turn (Controller)",
-      "sourceName": "Ending your Turn (Controller)",
+      "sourceName": "Ending your Turn",
       "sourceUid": "h24516533g1c34g450bgbb6bgb6b8ff2af5eb",
       "description": "When you're finished taking actions and moving, press the End Turn button.",
       "descriptionSourceName": "When you're finished taking actions and moving, press the End Turn button.",
@@ -29055,7 +29055,7 @@
     },
     {
       "name": "Shared Initiative (Journal)",
-      "sourceName": "Shared Initiative (Journal)",
+      "sourceName": "Shared Initiative",
       "sourceUid": "hd0dc5bbag37ffg46dag87f5g41cc4c1d9272",
       "description": "When rolling an Initiative (Dexterity) <LSTag Tooltip=\"AbilityCheck\">Check</LSTag> at the start of combat to determine turn order, party members may end up acting directly before or after each other. In this case, the characters' <LSTag Tooltip=\"Action\">actions</LSTag>, bonus actions, and <LSTag Tooltip=\"MovementSpeed\">movement</LSTag> may be taken in any order you wish. This is also true for multiplayer characters.",
       "descriptionSourceName": "When rolling an Initiative (Dexterity) <LSTag Tooltip=\"AbilityCheck\">Check</LSTag> at the start of combat to determine turn order, party members may end up acting directly before or after each other. In this case, the characters' <LSTag Tooltip=\"Action\">actions</LSTag>, bonus actions, and <LSTag Tooltip=\"MovementSpeed\">movement</LSTag> may be taken in any order you wish. This is also true for multiplayer characters.",
@@ -29075,7 +29075,7 @@
     },
     {
       "name": "Enemy Sightlines (Journal)",
-      "sourceName": "Enemy Sightlines (Journal)",
+      "sourceName": "Enemy Sightlines",
       "sourceUid": "h540aa544gf900g48b6g905aga1033403a928",
       "description": "Sightlines mark the areas that other creatures in the world can see. You can see sightlines by toggling their visibility or sneaking. If you move through faintly highlighted red areas you will roll a <LSTag Tooltip=\"Stealth\">Stealth</LSTag> check to see if the creature notices you - and will be discovered if you fail. Moving into heavily highlighted red areas will immediately reveal your position. If you are trying to be stealthy, these areas are worth avoiding.<br><br>[IE_ShowSneakCones] Show enemy sightlines<br><LSTag Type=\"Image\" Info=\"TutorialGroupSneak\"/> Sneak",
       "descriptionSourceName": "Sightlines mark the areas that other creatures in the world can see. You can see sightlines by toggling their visibility or sneaking. If you move through faintly highlighted red areas you will roll a <LSTag Tooltip=\"Stealth\">Stealth</LSTag> check to see if the creature notices you - and will be discovered if you fail. Moving into heavily highlighted red areas will immediately reveal your position. If you are trying to be stealthy, these areas are worth avoiding.<br><br>[IE_ShowSneakCones] Show enemy sightlines<br><LSTag Type=\"Image\" Info=\"TutorialGroupSneak\"/> Sneak",
@@ -29085,7 +29085,7 @@
     },
     {
       "name": "Enemy Sightlines (Controller Journal)",
-      "sourceName": "Enemy Sightlines (Controller Journal)",
+      "sourceName": "Enemy Sightlines",
       "sourceUid": "h540aa544gf900g48b6g905aga1033403a928",
       "description": "Sightlines mark the areas that other creatures in the world can see. You can see sightlines by toggling their visibility or sneaking. If you move through faintly highlighted red areas you will roll a <LSTag Tooltip=\"Stealth\">Stealth</LSTag> check to see if the creature notices you - and will be discovered if you fail. Moving into heavily highlighted red areas will immediately reveal your position. If you are trying to be stealthy, these areas are worth avoiding.<br><br>[IE_ShowSneakCones] Show enemy sightlines<br>[IE_UISelectionDown] Hide party",
       "descriptionSourceName": "Sightlines mark the areas that other creatures in the world can see. You can see sightlines by toggling their visibility or sneaking. If you move through faintly highlighted red areas you will roll a <LSTag Tooltip=\"Stealth\">Stealth</LSTag> check to see if the creature notices you - and will be discovered if you fail. Moving into heavily highlighted red areas will immediately reveal your position. If you are trying to be stealthy, these areas are worth avoiding.<br><br>[IE_ShowSneakCones] Show enemy sightlines<br>[IE_UISelectionDown] Hide party",
@@ -29105,7 +29105,7 @@
     },
     {
       "name": "Hiding (Journal)",
-      "sourceName": "Hiding (Journal)",
+      "sourceName": "Hiding",
       "sourceUid": "hce102b22g0779g475bg8a9bg83f85a4ff4dd",
       "description": "Making a successful <LSTag Type=\"Skills\" Tooltip=\"Stealth\">Stealth</LSTag> check allows you to hide from watchful eyes. While hiding, you can pickpocket characters, sneak around deadly monsters, and get <LSTag Tooltip=\"Advantage\">Advantage</LSTag> on attacking certain enemies - essential for a Rogue's <LSTag Type=\"Spell\" Tooltip=\"Target_SneakAttack\">Sneak Attack</LSTag>. Suspicious characters will investigate the area you were last visible if you hide from them.<br><br><LSTag Type=\"Image\" Info=\"TutorialHide\"/> Hide<br><br>[IE_ToggleGroupStealth] Toggle Group Hide",
       "descriptionSourceName": "Making a successful <LSTag Type=\"Skills\" Tooltip=\"Stealth\">Stealth</LSTag> check allows you to hide from watchful eyes. While hiding, you can pickpocket characters, sneak around deadly monsters, and get <LSTag Tooltip=\"Advantage\">Advantage</LSTag> on attacking certain enemies - essential for a Rogue's <LSTag Type=\"Spell\" Tooltip=\"Target_SneakAttack\">Sneak Attack</LSTag>. Suspicious characters will investigate the area you were last visible if you hide from them.<br><br><LSTag Type=\"Image\" Info=\"TutorialHide\"/> Hide<br><br>[IE_ToggleGroupStealth] Toggle Group Hide",
@@ -29115,7 +29115,7 @@
     },
     {
       "name": "Hiding (Controller Journal)",
-      "sourceName": "Hiding (Controller Journal)",
+      "sourceName": "Hiding",
       "sourceUid": "hce102b22g0779g475bg8a9bg83f85a4ff4dd",
       "description": "Making a successful <LSTag Type=\"Skills\" Tooltip=\"Stealth\">Stealth</LSTag> check allows you to hide from watchful eyes. While hiding, you can pickpocket characters, sneak around deadly monsters, and get <LSTag Tooltip=\"Advantage\">Advantage</LSTag> on attacking certain enemies - essential for a Rogue's <LSTag Type=\"Spell\" Tooltip=\"Target_SneakAttack\">Sneak Attack</LSTag>. Suspicious characters will investigate the area you were last visible if you hide from them.<br><br>[IE_ToggleSpells]<LSTag Type=\"Image\" Info=\"TutorialHide\"/>Hide",
       "descriptionSourceName": "Making a successful <LSTag Type=\"Skills\" Tooltip=\"Stealth\">Stealth</LSTag> check allows you to hide from watchful eyes. While hiding, you can pickpocket characters, sneak around deadly monsters, and get <LSTag Tooltip=\"Advantage\">Advantage</LSTag> on attacking certain enemies - essential for a Rogue's <LSTag Type=\"Spell\" Tooltip=\"Target_SneakAttack\">Sneak Attack</LSTag>. Suspicious characters will investigate the area you were last visible if you hide from them.<br><br>[IE_ToggleSpells]<LSTag Type=\"Image\" Info=\"TutorialHide\"/>Hide",
@@ -29135,7 +29135,7 @@
     },
     {
       "name": "Surprised (Journal)",
-      "sourceName": "Surprised (Journal)",
+      "sourceName": "Surprised",
       "sourceUid": "h3ef1ffe8g8776g488eg992fgf731a8b5aeda",
       "description": "Characters will be <LSTag Type=\"Status\" Tooltip=\"SURPRISED\">Surprised</LSTag> when attacked from stealth. Surprised characters cannot move or take actions or reactions in the first round of combat.",
       "descriptionSourceName": "Characters will be <LSTag Type=\"Status\" Tooltip=\"SURPRISED\">Surprised</LSTag> when attacked from stealth. Surprised characters cannot move or take actions or reactions in the first round of combat.",
@@ -29155,7 +29155,7 @@
     },
     {
       "name": "High Ground Rules (Journal)",
-      "sourceName": "High Ground Rules (Journal)",
+      "sourceName": "High Ground Rules",
       "sourceUid": "haa7a041egf082g4718gac1bg29f36aa02b58",
       "description": "Taking the high ground benefits ranged attackers. Ranged attacks from above gain a bonus to the <LSTag Tooltip=\"AttackRoll\">roll</LSTag>, whereas ranged attacks from below get a penalty.",
       "descriptionSourceName": "Taking the high ground benefits ranged attackers. Ranged attacks from above gain a bonus to the <LSTag Tooltip=\"AttackRoll\">roll</LSTag>, whereas ranged attacks from below get a penalty.",
@@ -29175,7 +29175,7 @@
     },
     {
       "name": "Downed (Journal)",
-      "sourceName": "Downed (Journal)",
+      "sourceName": "Downed",
       "sourceUid": "h48ed9a65gd9ecg4236gbb2dgac025bbd893f",
       "description": "When a party member reaches 0 <LSTag Tooltip=\"HitPoints\">hit points</LSTag>, they are <LSTag Type=\"Status\" Tooltip=\"DOWNED\">Downed</LSTag>. Each turn they make Death Saving Throws to survive - requiring three successes or fails to live or die. Outside of combat, a Downed character is automatically stabilised. <br>You can help up a Downed character by using the Help action, a healing spell, or throwing a healing potion at them.<br><br><LSTag Type=\"Image\" Info=\"TutorialHelpAction\"/> Help downed character<br><LSTag Type=\"Image\" Info=\"TutorialCureWounds\"/> Heal downed character",
       "descriptionSourceName": "When a party member reaches 0 <LSTag Tooltip=\"HitPoints\">hit points</LSTag>, they are <LSTag Type=\"Status\" Tooltip=\"DOWNED\">Downed</LSTag>. Each turn they make Death Saving Throws to survive - requiring three successes or fails to live or die. Outside of combat, a Downed character is automatically stabilised. <br>You can help up a Downed character by using the Help action, a healing spell, or throwing a healing potion at them.<br><br><LSTag Type=\"Image\" Info=\"TutorialHelpAction\"/> Help downed character<br><LSTag Type=\"Image\" Info=\"TutorialCureWounds\"/> Heal downed character",
@@ -29185,7 +29185,7 @@
     },
     {
       "name": "Downed (Controller Journal)",
-      "sourceName": "Downed (Controller Journal)",
+      "sourceName": "Downed",
       "sourceUid": "h48ed9a65gd9ecg4236gbb2dgac025bbd893f",
       "description": "When a party member reaches 0 <LSTag Tooltip=\"HitPoints\">hit points</LSTag>, they are <LSTag Type=\"Status\" Tooltip=\"DOWNED\">Downed</LSTag>. Each turn, they make Death Saving Throws to survive - requiring three successes or fails to live or die. Outside of combat, a Downed character is automatically stabilised. <br>You can help up a Downed character by using the Help action, a healing spell, or throwing a healing potion at them.<br><br>[IE_ToggleSpells]<LSTag Type=\"Image\" Info=\"TutorialHelpAction\"/> Help downed character<br>[IE_ToggleSpells]<LSTag Type=\"Image\" Info=\"TutorialCureWounds\"/> Heal downed character",
       "descriptionSourceName": "When a party member reaches 0 <LSTag Tooltip=\"HitPoints\">hit points</LSTag>, they are <LSTag Type=\"Status\" Tooltip=\"DOWNED\">Downed</LSTag>. Each turn, they make Death Saving Throws to survive - requiring three successes or fails to live or die. Outside of combat, a Downed character is automatically stabilised. <br>You can help up a Downed character by using the Help action, a healing spell, or throwing a healing potion at them.<br><br>[IE_ToggleSpells]<LSTag Type=\"Image\" Info=\"TutorialHelpAction\"/> Help downed character<br>[IE_ToggleSpells]<LSTag Type=\"Image\" Info=\"TutorialCureWounds\"/> Heal downed character",
@@ -29195,7 +29195,7 @@
     },
     {
       "name": "Freeing Nightsong (Controller)",
-      "sourceName": "Freeing Nightsong (Controller)",
+      "sourceName": "Freeing Nightsong",
       "sourceUid": "h1b20a54dgbcb5g4df0gaf63gd8e7a00a8dc6",
       "description": "Use the Help action to free Nightsong from Ketheric's Soul Cage.",
       "descriptionSourceName": "Use the Help action to free Nightsong from Ketheric's Soul Cage.",
@@ -29215,7 +29215,7 @@
     },
     {
       "name": "Stabilised (Journal)",
-      "sourceName": "Stabilised (Journal)",
+      "sourceName": "Stabilised",
       "sourceUid": "h3550a9a9gd6d3g48bag9af2g9bf8902b4f9e",
       "description": "After a character succeeds their Death <LSTag Tooltip=\"SavingThrow\">Saving Throws</LSTag> while <LSTag Type=\"Status\" Tooltip=\"DOWNED\">Downed</LSTag>, they are Stabilised. They are no longer dying, but are still unconscious. Regaining any <LSTag Tooltip=\"HitPoints\">hit points</LSTag> will wake them up - for example, Short Resting, healing spells, potions, or using the Help action.",
       "descriptionSourceName": "After a character succeeds their Death <LSTag Tooltip=\"SavingThrow\">Saving Throws</LSTag> while <LSTag Type=\"Status\" Tooltip=\"DOWNED\">Downed</LSTag>, they are Stabilised. They are no longer dying, but are still unconscious. Regaining any <LSTag Tooltip=\"HitPoints\">hit points</LSTag> will wake them up - for example, Short Resting, healing spells, potions, or using the Help action.",
@@ -29235,7 +29235,7 @@
     },
     {
       "name": "Character Death (Journal)",
-      "sourceName": "Character Death (Journal)",
+      "sourceName": "Character Death",
       "sourceUid": "hd0dd77b0gfcf2g462fg9e84gba7f793ecc50",
       "description": "Death is not always the end for you or your party members. Using a scroll or <LSTag Tooltip=\"SpellSlot\">spell slot</LSTag> to cast <LSTag Type=\"Spell\" Tooltip=\"Teleportation_Revivify\">Revivify</LSTag> can bring a dead character back with 1 <LSTag Tooltip=\"HitPoints\">hit point</LSTag>. If your avatar is dead, you will not be able to Long Rest or move to a new area until they are revived.",
       "descriptionSourceName": "Death is not always the end for you or your party members. Using a scroll or <LSTag Tooltip=\"SpellSlot\">spell slot</LSTag> to cast <LSTag Type=\"Spell\" Tooltip=\"Teleportation_Revivify\">Revivify</LSTag> can bring a dead character back with 1 <LSTag Tooltip=\"HitPoints\">hit point</LSTag>. If your avatar is dead, you will not be able to Long Rest or move to a new area until they are revived.",
@@ -29255,7 +29255,7 @@
     },
     {
       "name": "Opportunity Attack (Journal)",
-      "sourceName": "Opportunity Attack (Journal)",
+      "sourceName": "Opportunity Attack",
       "sourceUid": "heddece74g5dfeg4d48ga72bg607ccd7d356b",
       "description": "If you leave the melee range of an enemy, it can use its reaction to take an <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag> against you. You can avoid this attack by using <LSTag Tooltip=\"Disengage \">Disengage </LSTag> before moving.<br><br>You can also use your reaction to make an  <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag> against an enemy leaving your range. You only get one reaction every round of combat, make sure it counts!<br><br>[IE_ToggleReactions] Open Reactions Menu",
       "descriptionSourceName": "If you leave the melee range of an enemy, it can use its reaction to take an <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag> against you. You can avoid this attack by using <LSTag Tooltip=\"Disengage \">Disengage </LSTag> before moving.<br><br>You can also use your reaction to make an  <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag> against an enemy leaving your range. You only get one reaction every round of combat, make sure it counts!<br><br>[IE_ToggleReactions] Open Reactions Menu",
@@ -29265,7 +29265,7 @@
     },
     {
       "name": "Opportunity Attack (Controller Journal)",
-      "sourceName": "Opportunity Attack (Controller Journal)",
+      "sourceName": "Opportunity Attack",
       "sourceUid": "heddece74g5dfeg4d48ga72bg607ccd7d356b",
       "description": "If you leave the melee range of an enemy, it can use its reaction to take an <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag> against you. You can avoid this attack by using <LSTag Tooltip=\"Disengage \">Disengage </LSTag> before moving.<br><br>You can also use your reaction to make an  <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag> against an enemy leaving your range. You only get one reaction every round of combat, make sure it counts!<br><br>[IE_PanelSelect] Open Game Menu<br><LSTag Type=\"Image\" Info=\"TutorialCharacterSheet\"/> Open Character Sheet to manage reactions",
       "descriptionSourceName": "If you leave the melee range of an enemy, it can use its reaction to take an <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag> against you. You can avoid this attack by using <LSTag Tooltip=\"Disengage \">Disengage </LSTag> before moving.<br><br>You can also use your reaction to make an  <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag> against an enemy leaving your range. You only get one reaction every round of combat, make sure it counts!<br><br>[IE_PanelSelect] Open Game Menu<br><LSTag Type=\"Image\" Info=\"TutorialCharacterSheet\"/> Open Character Sheet to manage reactions",
@@ -29285,7 +29285,7 @@
     },
     {
       "name": "Disengage (Journal)",
-      "sourceName": "Disengage (Journal)",
+      "sourceName": "<LSTag Type=\"Image\" Info=\"TutorialDisengage\"/> Disengage",
       "sourceUid": "hf893a7d6g7873g41eeg8dc2gd2ebabd432e9",
       "description": "Taking the Disengage action lets you leave an enemy's melee range without taking Opportunity Attacks.<br><br><LSTag Type=\"Image\" Info=\"TutorialDisengage\"/> Disengage",
       "descriptionSourceName": "Taking the Disengage action lets you leave an enemy's melee range without taking Opportunity Attacks.<br><br><LSTag Type=\"Image\" Info=\"TutorialDisengage\"/> Disengage",
@@ -29295,7 +29295,7 @@
     },
     {
       "name": "Disengage (Controller Journal)",
-      "sourceName": "Disengage (Controller Journal)",
+      "sourceName": "<LSTag Type=\"Image\" Info=\"TutorialDisengage\"/> Disengage",
       "sourceUid": "hf893a7d6g7873g41eeg8dc2gd2ebabd432e9",
       "description": "Taking the Disengage action lets you leave an enemy's melee range without taking Opportunity Attacks.<br><br>[IE_ToggleSpells] Open Action Radial Menu<br> <LSTag Type=\"Image\" Info=\"TutorialDisengage\"/>  Disengage",
       "descriptionSourceName": "Taking the Disengage action lets you leave an enemy's melee range without taking Opportunity Attacks.<br><br>[IE_ToggleSpells] Open Action Radial Menu<br> <LSTag Type=\"Image\" Info=\"TutorialDisengage\"/>  Disengage",
@@ -29315,7 +29315,7 @@
     },
     {
       "name": "Combat Log (Journal)",
-      "sourceName": "Combat Log (Journal)",
+      "sourceName": "Combat Log",
       "sourceUid": "hcbe5bc1eg0ab9g439fg95fdgee94b3111617",
       "description": "The Combat Log keeps track of your encounters - particularly the details of attack and damage rolls from battles. You can also find the record of the conversations you've had so far in your adventure there.",
       "descriptionSourceName": "The Combat Log keeps track of your encounters - particularly the details of attack and damage rolls from battles. You can also find the record of the conversations you've had so far in your adventure there.",
@@ -29325,7 +29325,7 @@
     },
     {
       "name": "Combat Log (Controller)",
-      "sourceName": "Combat Log (Controller)",
+      "sourceName": "Combat Log",
       "sourceUid": "hcbe5bc1eg0ab9g439fg95fdgee94b3111617",
       "description": "The combat log keeps track of your encounters.",
       "descriptionSourceName": "The combat log keeps track of your encounters.",
@@ -29335,7 +29335,7 @@
     },
     {
       "name": "Combat Log (Controller Journal)",
-      "sourceName": "Combat Log (Controller Journal)",
+      "sourceName": "Combat Log",
       "sourceUid": "hcbe5bc1eg0ab9g439fg95fdgee94b3111617",
       "description": "The Combat Log keeps track of your encounters - particularly the details of attack and damage rolls from battles. You can also find the record of the conversations you've had so far in your adventure there.<br><br>[IE_PanelSelect] Open Game Menu <br> <LSTag Type=\"Image\" Info=\"TutorialCombatLog\"/> Open Combat Log",
       "descriptionSourceName": "The Combat Log keeps track of your encounters - particularly the details of attack and damage rolls from battles. You can also find the record of the conversations you've had so far in your adventure there.<br><br>[IE_PanelSelect] Open Game Menu <br> <LSTag Type=\"Image\" Info=\"TutorialCombatLog\"/> Open Combat Log",
@@ -29355,7 +29355,7 @@
     },
     {
       "name": "Off-Hand Attack (Journal)",
-      "sourceName": "Off-Hand Attack (Journal)",
+      "sourceName": "Off-Hand Attack",
       "sourceUid": "hf73801a6gde88g4782g97f2g369080579e43",
       "description": "While dual-wielding melee weapons, you will automatically use your bonus action to make an additional attack with the second weapon. You can toggle this automatic use at any time on the hotbar or with the keyboard shortcut.<br><br><LSTag Type=\"Image\" Info=\"TutorialDualWieldToggle\"/> [IE_ToggleDualWielding] Toggle Dual Wielding Attacks",
       "descriptionSourceName": "While dual-wielding melee weapons, you will automatically use your bonus action to make an additional attack with the second weapon. You can toggle this automatic use at any time on the hotbar or with the keyboard shortcut.<br><br><LSTag Type=\"Image\" Info=\"TutorialDualWieldToggle\"/> [IE_ToggleDualWielding] Toggle Dual Wielding Attacks",
@@ -29365,7 +29365,7 @@
     },
     {
       "name": "Off-Hand Attack (Controller Journal)",
-      "sourceName": "Off-Hand Attack (Controller Journal)",
+      "sourceName": "Off-Hand Attack",
       "sourceUid": "hf73801a6gde88g4782g97f2g369080579e43",
       "description": "While dual-wielding melee weapons, you will automatically use your bonus action to make an additional attack with the second weapon. You can toggle this automatic use at any time in the Character Sheet.<br><br>[IE_PanelSelect] Open Game Menu <br> <LSTag  Type=\"Image\" Info=\"TutorialCharacterSheet\"/> Open Character Sheet <br><LSTag Type=\"Image\" Info=\"TutorialDualWieldToggle\"/> Toggle off-hand attacks",
       "descriptionSourceName": "While dual-wielding melee weapons, you will automatically use your bonus action to make an additional attack with the second weapon. You can toggle this automatic use at any time in the Character Sheet.<br><br>[IE_PanelSelect] Open Game Menu <br> <LSTag  Type=\"Image\" Info=\"TutorialCharacterSheet\"/> Open Character Sheet <br><LSTag Type=\"Image\" Info=\"TutorialDualWieldToggle\"/> Toggle off-hand attacks",
@@ -29385,7 +29385,7 @@
     },
     {
       "name": "Examine (Journal)",
-      "sourceName": "Examine (Journal)",
+      "sourceName": "Examine",
       "sourceUid": "ha001833fgff11g4c00ga023g52757dbb4b17",
       "description": "You can Examine creatures, objects, items, and the environment you come across during your adventures to learn more about them. Examining something tells you its statistics, features, ability scores, <LSTag Tooltip=\"Resistant\">Resistances</LSTag>, <LSTag Tooltip=\"Vulnerable\">Vulnerabilities</LSTag>, and <LSTag Tooltip=\"Immune\">Immunities</LSTag>.<br><br>[IE_UIPinTooltip] Examine something in the world.<br>[IE_ContextMenu] Use the Context Menu to Examine something in your inventory.",
       "descriptionSourceName": "You can Examine creatures, objects, items, and the environment you come across during your adventures to learn more about them. Examining something tells you its statistics, features, ability scores, <LSTag Tooltip=\"Resistant\">Resistances</LSTag>, <LSTag Tooltip=\"Vulnerable\">Vulnerabilities</LSTag>, and <LSTag Tooltip=\"Immune\">Immunities</LSTag>.<br><br>[IE_UIPinTooltip] Examine something in the world.<br>[IE_ContextMenu] Use the Context Menu to Examine something in your inventory.",
@@ -29395,7 +29395,7 @@
     },
     {
       "name": "Examine (Controller Journal)",
-      "sourceName": "Examine (Controller Journal)",
+      "sourceName": "Examine",
       "sourceUid": "ha001833fgff11g4c00ga023g52757dbb4b17",
       "description": "You can use the Context Menu to Examine objects, creatures, items, and the environment. Examining something tells you its statistics, features, ability scores, <LSTag Tooltip=\"Resistant\">Resistances</LSTag>, <LSTag Tooltip=\"Vulnerable\">Vulnerabilities</LSTag>, and <LSTag Tooltip=\"Immune\">Immunities</LSTag>.<br>The Context Menu can also be used to split item stacks in the Inventory.<br><br>[IE_ContextMenu] Open Context Menu",
       "descriptionSourceName": "You can use the Context Menu to Examine objects, creatures, items, and the environment. Examining something tells you its statistics, features, ability scores, <LSTag Tooltip=\"Resistant\">Resistances</LSTag>, <LSTag Tooltip=\"Vulnerable\">Vulnerabilities</LSTag>, and <LSTag Tooltip=\"Immune\">Immunities</LSTag>.<br>The Context Menu can also be used to split item stacks in the Inventory.<br><br>[IE_ContextMenu] Open Context Menu",
@@ -29405,7 +29405,7 @@
     },
     {
       "name": "Outmatched (Controller)",
-      "sourceName": "Outmatched (Controller)",
+      "sourceName": "Outmatched",
       "sourceUid": "h32057066g8eabg4aaeg9b00gf9c3c22c85f3",
       "description": "You can always flee a fight you would rather avoid. Move far away from your enemies to be given the option.",
       "descriptionSourceName": "You can always flee a fight you would rather avoid. Move far away from your enemies to be given the option.",
@@ -29425,7 +29425,7 @@
     },
     {
       "name": "Reactions (Journal)",
-      "sourceName": "Reactions (Journal)",
+      "sourceName": "Reactions",
       "sourceUid": "h5a4bcb01g2da9g4ef1gb804g657b3a489d76",
       "description": "Characters can spend a reaction once per round in turn based or combat mode to respond to another action. For example, if a character flees from melee combat, you could spend a reaction to take an <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag>. You can manage which reactions trigger automatically, which pause the game to let you choose, and which are ignored in the Reactions Menu.<br><br>[IE_ToggleReactions] Open Reactions Menu",
       "descriptionSourceName": "Characters can spend a reaction once per round in turn based or combat mode to respond to another action. For example, if a character flees from melee combat, you could spend a reaction to take an <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag>. You can manage which reactions trigger automatically, which pause the game to let you choose, and which are ignored in the Reactions Menu.<br><br>[IE_ToggleReactions] Open Reactions Menu",
@@ -29435,7 +29435,7 @@
     },
     {
       "name": "Reactions (Controller)",
-      "sourceName": "Reactions (Controller)",
+      "sourceName": "Reactions",
       "sourceUid": "h5a4bcb01g2da9g4ef1gb804g657b3a489d76",
       "description": "Once per round, a character can react to another action. Manage your available reactions in the reactions tab of your character sheet.",
       "descriptionSourceName": "Once per round, a character can react to another action. Manage your available reactions in the reactions tab of your character sheet.",
@@ -29445,7 +29445,7 @@
     },
     {
       "name": "Reactions (Controller Journal)",
-      "sourceName": "Reactions (Controller Journal)",
+      "sourceName": "Reactions",
       "sourceUid": "h5a4bcb01g2da9g4ef1gb804g657b3a489d76",
       "description": "Characters can spend a reaction once per round in turn based or combat mode to respond to another action. For example, if a character flees from melee combat, you could spend a reaction to take an <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag>. You can manage which reactions trigger automatically, which pause the game to let you choose, and which are ignored in the Reactions Menu.<br><br>[IE_PanelSelect] Open Game Menu <br> <LSTag Type=\"Image\" Info=\"TutorialCharacterSheet\"/> Manage Reactions",
       "descriptionSourceName": "Characters can spend a reaction once per round in turn based or combat mode to respond to another action. For example, if a character flees from melee combat, you could spend a reaction to take an <LSTag Tooltip=\"OpportunityAttack\">Opportunity Attack</LSTag>. You can manage which reactions trigger automatically, which pause the game to let you choose, and which are ignored in the Reactions Menu.<br><br>[IE_PanelSelect] Open Game Menu <br> <LSTag Type=\"Image\" Info=\"TutorialCharacterSheet\"/> Manage Reactions",
@@ -29465,7 +29465,7 @@
     },
     {
       "name": "Non-Lethal Attacks (Journal)",
-      "sourceName": "Non-Lethal Attacks (Journal)",
+      "sourceName": "Non-Lethal Attacks",
       "sourceUid": "hd82cb5afg87ffg4cb9g82f8gcefeb333bb3c",
       "description": "You can knock out a target instead of killing them with a melee attack. This option can be toggled in the passives tab in your hotbar.<br><br>Go to the passives tab in your hotbar<br><LSTag Type=\"Image\" Info=\"TutorialNonLethalToggle\"/> Toggle non-lethal attacks",
       "descriptionSourceName": "You can knock out a target instead of killing them with a melee attack. This option can be toggled in the passives tab in your hotbar.<br><br>Go to the passives tab in your hotbar<br><LSTag Type=\"Image\" Info=\"TutorialNonLethalToggle\"/> Toggle non-lethal attacks",
@@ -29475,7 +29475,7 @@
     },
     {
       "name": "Non-Lethal Attacks (Controller Journal)",
-      "sourceName": "Non-Lethal Attacks (Controller Journal)",
+      "sourceName": "Non-Lethal Attacks",
       "sourceUid": "hd82cb5afg87ffg4cb9g82f8gcefeb333bb3c",
       "description": "You can knock out a target instead of killing them with a melee attack. This option can be toggled in the Action Radial Menu.<br><br>[IE_ToggleSpells] Open Action Radial Menu<br><LSTag Type=\"Image\" Info=\"TutorialNonLethalToggle\"/> Toggle on non-lethal attacks",
       "descriptionSourceName": "You can knock out a target instead of killing them with a melee attack. This option can be toggled in the Action Radial Menu.<br><br>[IE_ToggleSpells] Open Action Radial Menu<br><LSTag Type=\"Image\" Info=\"TutorialNonLethalToggle\"/> Toggle on non-lethal attacks",
@@ -29495,7 +29495,7 @@
     },
     {
       "name": "Locked (Journal)",
-      "sourceName": "Locked (Journal)",
+      "sourceName": "Locked",
       "sourceUid": "h960df144ga2e7g45c8ga2b4ga7c4dbc26fc0",
       "description": "Thieves' Tools <LSTag Type=\"Image\" Info=\"TutorialThievesTools\"/> can be used to pick locks if you pass a successful <LSTag Tooltip=\"AbilityCheck\">Ability Check</LSTag>. If you fail the check, the Thieves' Tools will break - but worry not, every lock has a key somewhere. <br><br>[IE_ContextMenu] Use the Context Menu on a lock or chest to pick it",
       "descriptionSourceName": "Thieves' Tools <LSTag Type=\"Image\" Info=\"TutorialThievesTools\"/> can be used to pick locks if you pass a successful <LSTag Tooltip=\"AbilityCheck\">Ability Check</LSTag>. If you fail the check, the Thieves' Tools will break - but worry not, every lock has a key somewhere. <br><br>[IE_ContextMenu] Use the Context Menu on a lock or chest to pick it",
@@ -29515,7 +29515,7 @@
     },
     {
       "name": "Pickpocketing (Journal)",
-      "sourceName": "Pickpocketing (Journal)",
+      "sourceName": "Pickpocketing",
       "sourceUid": "hb2afb52egf3f9g4746ga757g0ee6378c99b3",
       "description": "You can pickpocket items from characters while hiding. While next to but hidden from a character, you can use the Context Menu to pickpocket, and then select which items you want to steal. You will have to succeed a <LSTag Tooltip=\"SleightOfHand\">Sleight of Hand</LSTag> check to successfully steal the items - more valuable items will make the check more <LSTag Tooltip=\"DifficultyClass\">difficult</LSTag>. Failing the check will mean you are noticed, and branded a criminal. <br><br><LSTag Type=\"Image\" Info=\"TutorialHide\"/> Hide<br>[IE_ContextMenu] Begin pickpocketing",
       "descriptionSourceName": "You can pickpocket items from characters while hiding. While next to but hidden from a character, you can use the Context Menu to pickpocket, and then select which items you want to steal. You will have to succeed a <LSTag Tooltip=\"SleightOfHand\">Sleight of Hand</LSTag> check to successfully steal the items - more valuable items will make the check more <LSTag Tooltip=\"DifficultyClass\">difficult</LSTag>. Failing the check will mean you are noticed, and branded a criminal. <br><br><LSTag Type=\"Image\" Info=\"TutorialHide\"/> Hide<br>[IE_ContextMenu] Begin pickpocketing",
@@ -29525,7 +29525,7 @@
     },
     {
       "name": "Pickpocketing (Controller Journal)",
-      "sourceName": "Pickpocketing (Controller Journal)",
+      "sourceName": "Pickpocketing",
       "sourceUid": "hb2afb52egf3f9g4746ga757g0ee6378c99b3",
       "description": "You can pickpocket items from characters while hiding. While next to but hidden from a character, you can use the Context Menu to pickpocket, and then select which items you want to steal. You will have to succeed a Sleight of Hand check to successfully steal the items - more valuable items will make the check more difficult. Failing the check will mean you are noticed, and branded a criminal. <br><br>[IE_ToggleSpells]<LSTag Type=\"Image\" Info=\"TutorialHide\"/>Hide<br>[IE_ContextMenu] Begin pickpocketing",
       "descriptionSourceName": "You can pickpocket items from characters while hiding. While next to but hidden from a character, you can use the Context Menu to pickpocket, and then select which items you want to steal. You will have to succeed a Sleight of Hand check to successfully steal the items - more valuable items will make the check more difficult. Failing the check will mean you are noticed, and branded a criminal. <br><br>[IE_ToggleSpells]<LSTag Type=\"Image\" Info=\"TutorialHide\"/>Hide<br>[IE_ContextMenu] Begin pickpocketing",
@@ -29545,7 +29545,7 @@
     },
     {
       "name": "Crimes (Journal)",
-      "sourceName": "Crimes (Journal)",
+      "sourceName": "Crimes",
       "sourceUid": "hd1b9a3e8g57f0g47ecg92cag2c7135179736",
       "description": "Remember: your actions most definitely have consequences! Taking items highlighted red will count as a crime, as will acts of violence. If you're causing trouble, characters may call their associated guards on you - leading to fines, jail time, or possibly worse.",
       "descriptionSourceName": "Remember: your actions most definitely have consequences! Taking items highlighted red will count as a crime, as will acts of violence. If you're causing trouble, characters may call their associated guards on you - leading to fines, jail time, or possibly worse.",
@@ -29565,7 +29565,7 @@
     },
     {
       "name": "Prison (Journal)",
-      "sourceName": "Prison (Journal)",
+      "sourceName": "Prison",
       "sourceUid": "h139ea741g675bg4ba5g977dgd7aab3df30a0",
       "description": "If you're imprisoned for criminal activity, your items and equipment will be confiscated by guards and kept under lock and key. If you want you your freedom back, you'll need to muster all your wiles and take it.",
       "descriptionSourceName": "If you're imprisoned for criminal activity, your items and equipment will be confiscated by guards and kept under lock and key. If you want you your freedom back, you'll need to muster all your wiles and take it.",
@@ -29585,7 +29585,7 @@
     },
     {
       "name": "Basic Movement (Journal)",
-      "sourceName": "Basic Movement (Journal)",
+      "sourceName": "Basic Movement",
       "sourceUid": "hb4cc1436g359bg4419ga500g705d98991de5",
       "description": "Click to move your character somewhere in the world, or hold [IE_UILeftMouse] to dynamically move characters towards the cursor. Grouped party members will always move together.",
       "descriptionSourceName": "Click to move your character somewhere in the world, or hold [IE_UILeftMouse] to dynamically move characters towards the cursor. Grouped party members will always move together.",
@@ -29595,7 +29595,7 @@
     },
     {
       "name": "Basic Movement (Controller Journal)",
-      "sourceName": "Basic Movement (Controller Journal)",
+      "sourceName": "Basic Movement",
       "sourceUid": "hb4cc1436g359bg4419ga500g705d98991de5",
       "description": "Use [IE_UIMove] to move characters around in the world. Grouped party members will always follow each other.<br>You can also take precise control over the camera and your character's movement by toggling Cursor Mode. <br><br>[IE_UIMove] Move<br>[IE_ToggleInputMode] Toggle Selection Cursor",
       "descriptionSourceName": "Use [IE_UIMove] to move characters around in the world. Grouped party members will always follow each other.<br>You can also take precise control over the camera and your character's movement by toggling Cursor Mode. <br><br>[IE_UIMove] Move<br>[IE_ToggleInputMode] Toggle Selection Cursor",
@@ -29605,7 +29605,7 @@
     },
     {
       "name": "Selection Cursor (Controller)",
-      "sourceName": "Selection Cursor (Controller)",
+      "sourceName": "Selection Cursor",
       "sourceUid": "he3f4cf70g9513g4658g922eg8773804ade10",
       "description": "Take precise control over your character's movement and actions with a cursor.",
       "descriptionSourceName": "Take precise control over your character's movement and actions with a cursor.",
@@ -29625,7 +29625,7 @@
     },
     {
       "name": "Highlight Items (Journal)",
-      "sourceName": "Highlight Items (Journal)",
+      "sourceName": "Highlight Items",
       "sourceUid": "h24eb99b6g47d8g41c6g9fceg7e280ca2ca3d",
       "description": "You can highlight items near you in the world to more easily spot new loot. <br><br>[IE_ShowWorldTooltips] Highlight nearby containers and items",
       "descriptionSourceName": "You can highlight items near you in the world to more easily spot new loot. <br><br>[IE_ShowWorldTooltips] Highlight nearby containers and items",
@@ -29645,7 +29645,7 @@
     },
     {
       "name": "Item Context Menu (Journal)",
-      "sourceName": "Item Context Menu (Journal)",
+      "sourceName": "Item Context Menu",
       "sourceUid": "h47885aa3gd6f9g4e23ga36cg035dc7c60adf",
       "description": "The Context Menu allows you to use items, tag them as wares, or send them to other party members. Some items or objects in the world have special interactions such as lockpicking or climbing that can be found in the Context Menu. <br><br>[IE_ContextMenu] Open Context Menu",
       "descriptionSourceName": "The Context Menu allows you to use items, tag them as wares, or send them to other party members. Some items or objects in the world have special interactions such as lockpicking or climbing that can be found in the Context Menu. <br><br>[IE_ContextMenu] Open Context Menu",
@@ -29665,7 +29665,7 @@
     },
     {
       "name": "Moving Objects (Journal)",
-      "sourceName": "Moving Objects (Journal)",
+      "sourceName": "Moving Objects",
       "sourceUid": "h5a5585cag11a1g48e7g890dg777349488843",
       "description": "You can move some objects around in the world by dragging your mouse while clicking them. Stronger characters can lift heavier objects.<br><br>[IE_Action1] Click and drag to move",
       "descriptionSourceName": "You can move some objects around in the world by dragging your mouse while clicking them. Stronger characters can lift heavier objects.<br><br>[IE_Action1] Click and drag to move",
@@ -29675,7 +29675,7 @@
     },
     {
       "name": "Moving Objects (Controller Journal)",
-      "sourceName": "Moving Objects (Controller Journal)",
+      "sourceName": "Moving Objects",
       "sourceUid": "h5a5585cag11a1g48e7g890dg777349488843",
       "description": "You can move some objects around in the world by dragging your mouse while clicking them. Stronger characters can lift heavier objects.<br><br>[IE_ContextMenu] Open Object Context Menu<br>[IE_UIMove] Move object",
       "descriptionSourceName": "You can move some objects around in the world by dragging your mouse while clicking them. Stronger characters can lift heavier objects.<br><br>[IE_ContextMenu] Open Object Context Menu<br>[IE_UIMove] Move object",
@@ -29695,7 +29695,7 @@
     },
     {
       "name": "Toughness (Journal)",
-      "sourceName": "Toughness (Journal)",
+      "sourceName": "Toughness",
       "sourceUid": "h4622d00bg7657g4abdg955agd91877340915",
       "description": "Some objects in the world are unusually tough and need to be hit with enough damage at once to actually be affected. You can always examine a tough object or enemy to see if they have any weaknesses.<br><br>[IE_ContextMenu] Examine weaknesses",
       "descriptionSourceName": "Some objects in the world are unusually tough and need to be hit with enough damage at once to actually be affected. You can always examine a tough object or enemy to see if they have any weaknesses.<br><br>[IE_ContextMenu] Examine weaknesses",
@@ -29715,7 +29715,7 @@
     },
     {
       "name": "Jump (Journal)",
-      "sourceName": "Jump (Journal)",
+      "sourceName": "Jump",
       "sourceUid": "h281a63bcg7911g4ac6ga0ecga55b852e4558",
       "description": "You can use your jump to cross chasms, traps, and other obstacles. Stronger characters will be able to jump further. <br><br><LSTag Type=\"Image\" Info=\"TutorialJump\"/> [IE_Jump] Jump",
       "descriptionSourceName": "You can use your jump to cross chasms, traps, and other obstacles. Stronger characters will be able to jump further. <br><br><LSTag Type=\"Image\" Info=\"TutorialJump\"/> [IE_Jump] Jump",
@@ -29725,7 +29725,7 @@
     },
     {
       "name": "Jump (Controller Journal)",
-      "sourceName": "Jump (Controller Journal)",
+      "sourceName": "Jump",
       "sourceUid": "h281a63bcg7911g4ac6ga0ecga55b852e4558",
       "description": "You can use your jump to cross chasms, traps, and other obstacles. Stronger characters will be able to jump further. <br><br><LSTag Type=\"Image\" Info=\"TutorialJump\"/> [IE_Jump] Jump <br>[IE_ToggleSpells]<LSTag Type=\"Image\" Info=\"TutorialJump\"/> Open Action Menu and Jump",
       "descriptionSourceName": "You can use your jump to cross chasms, traps, and other obstacles. Stronger characters will be able to jump further. <br><br><LSTag Type=\"Image\" Info=\"TutorialJump\"/> [IE_Jump] Jump <br>[IE_ToggleSpells]<LSTag Type=\"Image\" Info=\"TutorialJump\"/> Open Action Menu and Jump",
@@ -29745,7 +29745,7 @@
     },
     {
       "name": "Followers (Journal)",
-      "sourceName": "Followers (Journal)",
+      "sourceName": "Followers",
       "sourceUid": "hb79cbc11g6b28g43d3gb3abg5fe8811f9731",
       "description": "Some characters will join your party as a temporary ally. They will follow a companion or avatar, denoted by whose portrait they appear next to. Selecting this follower allows you to take direct control of its movement and actions.<br>Followers cannot pick up items or interact in dialogues for you.",
       "descriptionSourceName": "Some characters will join your party as a temporary ally. They will follow a companion or avatar, denoted by whose portrait they appear next to. Selecting this follower allows you to take direct control of its movement and actions.<br>Followers cannot pick up items or interact in dialogues for you.",
@@ -29755,7 +29755,7 @@
     },
     {
       "name": "Followers (Controller Journal)",
-      "sourceName": "Followers (Controller Journal)",
+      "sourceName": "Followers",
       "sourceUid": "hb79cbc11g6b28g43d3gb3abg5fe8811f9731",
       "description": "Some characters will join your party as a temporary ally. They will follow a companion or avatar, denoted by whose portrait they appear next to. Selecting this follower allows you to take direct control of its movement and actions.<br>Followers cannot pick up items or interact in dialogues for you.<br><br>[IE_PartyManagement] Manage party members",
       "descriptionSourceName": "Some characters will join your party as a temporary ally. They will follow a companion or avatar, denoted by whose portrait they appear next to. Selecting this follower allows you to take direct control of its movement and actions.<br>Followers cannot pick up items or interact in dialogues for you.<br><br>[IE_PartyManagement] Manage party members",
@@ -29775,7 +29775,7 @@
     },
     {
       "name": "Companions (Journal)",
-      "sourceName": "Companions (Journal)",
+      "sourceName": "Companions",
       "sourceUid": "hfd4aa485g090fg4aeega8bbg3cea1a38ec8f",
       "description": "Some allies will stick by your side through thick and thin. Companions can join you on your adventures as part of your party, or wait in camp until you call upon them. All companions gain experience at the same time, regardless of if they fought by your side or stayed in camp. When companions are in your active party, you can control their movements and actions as if they were an avatar. <br><br>Remember - these are thinking and feeling people, with their own opinions and goals. If their attitude towards you drops low enough, they will leave - but if it is high enough, you may form a close bond with them.",
       "descriptionSourceName": "Some allies will stick by your side through thick and thin. Companions can join you on your adventures as part of your party, or wait in camp until you call upon them. All companions gain experience at the same time, regardless of if they fought by your side or stayed in camp. When companions are in your active party, you can control their movements and actions as if they were an avatar. <br><br>Remember - these are thinking and feeling people, with their own opinions and goals. If their attitude towards you drops low enough, they will leave - but if it is high enough, you may form a close bond with them.",
@@ -29795,7 +29795,7 @@
     },
     {
       "name": "Partyline (Journal)",
-      "sourceName": "Partyline (Journal)",
+      "sourceName": "Partyline",
       "sourceUid": "h19658c8eg485fg4553g9f3dg542e23e68790",
       "description": "Your party is shown on the left side of your screen as character portraits showing their health, any statuses affecting them, and if they are ready to level up. Grouped party members will move together in the world if they aren't hiding - you can ungroup party members by dragging linked portraits apart and vice versa. Characters who are far apart in the world cannot be grouped together.<br>If you want to make room in your party for new allies, you can ask a companion to wait at camp at any time by speaking to them.",
       "descriptionSourceName": "Your party is shown on the left side of your screen as character portraits showing their health, any statuses affecting them, and if they are ready to level up. Grouped party members will move together in the world if they aren't hiding - you can ungroup party members by dragging linked portraits apart and vice versa. Characters who are far apart in the world cannot be grouped together.<br>If you want to make room in your party for new allies, you can ask a companion to wait at camp at any time by speaking to them.",
@@ -29805,7 +29805,7 @@
     },
     {
       "name": "Partyline (Controller Journal)",
-      "sourceName": "Partyline (Controller Journal)",
+      "sourceName": "Partyline",
       "sourceUid": "h19658c8eg485fg4553g9f3dg542e23e68790",
       "description": "Your party is shown on the left side of your screen as character portraits showing their health, any statuses affecting them, and if they are ready to level up. Grouped party members will move together in the world if they aren't hiding - you can ungroup party members by dragging linked portraits apart and vice versa. Characters who are far apart in the world cannot be grouped together.<br>If you want to make room in your party for new allies, you can ask a companion to wait at camp at any time by speaking to them.<br><br>[IE_PartyManagement] Manage party members",
       "descriptionSourceName": "Your party is shown on the left side of your screen as character portraits showing their health, any statuses affecting them, and if they are ready to level up. Grouped party members will move together in the world if they aren't hiding - you can ungroup party members by dragging linked portraits apart and vice versa. Characters who are far apart in the world cannot be grouped together.<br>If you want to make room in your party for new allies, you can ask a companion to wait at camp at any time by speaking to them.<br><br>[IE_PartyManagement] Manage party members",
@@ -29825,7 +29825,7 @@
     },
     {
       "name": "Full Party (Journal)",
-      "sourceName": "Full Party (Journal)",
+      "sourceName": "Full Party",
       "sourceUid": "hb1d42bbfg9540g47f7ga20dg38b1bf211d33",
       "description": "You can only have four companions in your party at once. If your party is full, new recruits can be sent to camp or can immediately replace a current party member.<br><br>Replaced companions can be added back to your party at any time by talking to them at camp.",
       "descriptionSourceName": "You can only have four companions in your party at once. If your party is full, new recruits can be sent to camp or can immediately replace a current party member.<br><br>Replaced companions can be added back to your party at any time by talking to them at camp.",
@@ -29845,7 +29845,7 @@
     },
     {
       "name": "Remaining Obscured (Journal)",
-      "sourceName": "Remaining Obscured (Journal)",
+      "sourceName": "Remaining Obscured",
       "sourceUid": "he8358279gd79fg414aga0f0g9bd2974c23a9",
       "description": "Hiding characters that pass a creature's line of sight must pass a Stealth check to stay hidden - on a failure, they are revealed. Sticking to the shadows makes stealth much easier - so be sure to douse nearby light sources to create better hiding spaces. While hiding, your mouse cursor will show you how shadowed a character would be in a particular area.<br><br><LSTag Type=\"Image\" Info=\"TutorialStealthFullLight\"/> Fully Visible<br><LSTag Type=\"Image\" Info=\"TutorialStealthDimLight\"/>Lightly Obscured<br><LSTag Type=\"Image\" Info=\"TutorialStealthShadow\"/>Heavily Obscured",
       "descriptionSourceName": "Hiding characters that pass a creature's line of sight must pass a Stealth check to stay hidden - on a failure, they are revealed. Sticking to the shadows makes stealth much easier - so be sure to douse nearby light sources to create better hiding spaces. While hiding, your mouse cursor will show you how shadowed a character would be in a particular area.<br><br><LSTag Type=\"Image\" Info=\"TutorialStealthFullLight\"/> Fully Visible<br><LSTag Type=\"Image\" Info=\"TutorialStealthDimLight\"/>Lightly Obscured<br><LSTag Type=\"Image\" Info=\"TutorialStealthShadow\"/>Heavily Obscured",
@@ -29855,7 +29855,7 @@
     },
     {
       "name": "Remaining Obscured (Controller)",
-      "sourceName": "Remaining Obscured (Controller)",
+      "sourceName": "Remaining Obscured",
       "sourceUid": "he8358279gd79fg414aga0f0g9bd2974c23a9",
       "description": "Shadows aid a stealthy approach. The icon next to your character name indicates your shadow cover.",
       "descriptionSourceName": "Shadows aid a stealthy approach. The icon next to your character name indicates your shadow cover.",
@@ -29865,7 +29865,7 @@
     },
     {
       "name": "Remaining Obscured (Controller Journal)",
-      "sourceName": "Remaining Obscured (Controller Journal)",
+      "sourceName": "Remaining Obscured",
       "sourceUid": "he8358279gd79fg414aga0f0g9bd2974c23a9",
       "description": "Hiding characters that pass a creature's line of sight must pass a Stealth check to stay hidden - on a failure, they are revealed. Sticking to the shadows makes stealth much easier - so be sure to douse nearby light sources to create better hiding spaces. The icon by a character's portrait will show you how shadowed they would be in a particular area.<br><br><LSTag Type=\"Image\" Info=\"TutorialStealthFullLight\"/> Fully Visible<br><LSTag Type=\"Image\" Info=\"TutorialStealthDimLight\"/>Lightly Obscured<br><LSTag Type=\"Image\" Info=\"TutorialStealthShadow\"/>Heavily Obscured",
       "descriptionSourceName": "Hiding characters that pass a creature's line of sight must pass a Stealth check to stay hidden - on a failure, they are revealed. Sticking to the shadows makes stealth much easier - so be sure to douse nearby light sources to create better hiding spaces. The icon by a character's portrait will show you how shadowed they would be in a particular area.<br><br><LSTag Type=\"Image\" Info=\"TutorialStealthFullLight\"/> Fully Visible<br><LSTag Type=\"Image\" Info=\"TutorialStealthDimLight\"/>Lightly Obscured<br><LSTag Type=\"Image\" Info=\"TutorialStealthShadow\"/>Heavily Obscured",
@@ -29885,7 +29885,7 @@
     },
     {
       "name": "Surfaces (Journal)",
-      "sourceName": "Surfaces (Journal)",
+      "sourceName": "Surfaces",
       "sourceUid": "h9b1a562cg1338g4b73g9a59gca829c7b4a85",
       "description": "Surfaces can be created by spells, potions, and items - and some already exist in the world. Many of them can change when interacting with elements like heat or sparks, and can be washed away by water.",
       "descriptionSourceName": "Surfaces can be created by spells, potions, and items - and some already exist in the world. Many of them can change when interacting with elements like heat or sparks, and can be washed away by water.",
@@ -29905,7 +29905,7 @@
     },
     {
       "name": "Inspiration (Journal)",
-      "sourceName": "Inspiration (Journal)",
+      "sourceName": "Inspiration",
       "sourceUid": "hd9ecd1e5g60b8g4b03ga56fg404fc9e06b07",
       "description": "Inspiration can be spent to reroll a failed <LSTag Tooltip=\"AbilityCheck\">Ability Check</LSTag> or <LSTag Tooltip=\"SavingThrow\">Saving Throw</LSTag>. You gain Inspiration points for completing <LSTag Tooltip=\"BackgroundGoals\">Background Goals</LSTag>. Make sure to spend these frequently, your party can only store four at a time to spend - any additional Inspiration will be converted into Experience Points. <br><br><LSTag Type=\"Image\" Info=\"Inspiration\"/> [IE_ToggleInspiration] Open Inspiration Menu",
       "descriptionSourceName": "Inspiration can be spent to reroll a failed <LSTag Tooltip=\"AbilityCheck\">Ability Check</LSTag> or <LSTag Tooltip=\"SavingThrow\">Saving Throw</LSTag>. You gain Inspiration points for completing <LSTag Tooltip=\"BackgroundGoals\">Background Goals</LSTag>. Make sure to spend these frequently, your party can only store four at a time to spend - any additional Inspiration will be converted into Experience Points. <br><br><LSTag Type=\"Image\" Info=\"Inspiration\"/> [IE_ToggleInspiration] Open Inspiration Menu",
@@ -29915,7 +29915,7 @@
     },
     {
       "name": "Inspiration (Controller Journal)",
-      "sourceName": "Inspiration (Controller Journal)",
+      "sourceName": "Inspiration",
       "sourceUid": "hd9ecd1e5g60b8g4b03ga56fg404fc9e06b07",
       "description": "Inspiration can be spent to reroll a failed <LSTag Tooltip=\"AbilityCheck\">Ability Check</LSTag> or <LSTag Tooltip=\"SavingThrow\">Saving Throw</LSTag>. You gain Inspiration points for completing <LSTag Tooltip=\"BackgroundGoals\">Background Goals</LSTag>. Make sure to spend these frequently, your party can only store four at a time to spend - any additional Inspiration will be converted into Experience Points. <br><br>[IE_PanelSelect] View Inspiration Points",
       "descriptionSourceName": "Inspiration can be spent to reroll a failed <LSTag Tooltip=\"AbilityCheck\">Ability Check</LSTag> or <LSTag Tooltip=\"SavingThrow\">Saving Throw</LSTag>. You gain Inspiration points for completing <LSTag Tooltip=\"BackgroundGoals\">Background Goals</LSTag>. Make sure to spend these frequently, your party can only store four at a time to spend - any additional Inspiration will be converted into Experience Points. <br><br>[IE_PanelSelect] View Inspiration Points",
@@ -29935,7 +29935,7 @@
     },
     {
       "name": "Darkness (Journal)",
-      "sourceName": "Darkness (Journal)",
+      "sourceName": "Darkness",
       "sourceUid": "hc520f9c5ge465g4c6fgb1c1g3804d4020e7c",
       "description": "Obscured areas are hard to explore, and fighting in the dark will give your attacks <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> unless you have <LSTag Type=\"Status\" Tooltip=\"DARKVISION\">Darkvision</LSTag>. Light a torch or cast spells generating light to make areas easier to navigate.<br><br><LSTag Type=\"Image\" Info=\"TutorialTorch\"/> Use torch<br><LSTag Type=\"Image\" Info=\"TutorialLightSpell\"/> Use Light spell",
       "descriptionSourceName": "Obscured areas are hard to explore, and fighting in the dark will give your attacks <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> unless you have <LSTag Type=\"Status\" Tooltip=\"DARKVISION\">Darkvision</LSTag>. Light a torch or cast spells generating light to make areas easier to navigate.<br><br><LSTag Type=\"Image\" Info=\"TutorialTorch\"/> Use torch<br><LSTag Type=\"Image\" Info=\"TutorialLightSpell\"/> Use Light spell",
@@ -29955,7 +29955,7 @@
     },
     {
       "name": "Turn-Based Mode (Journal)",
-      "sourceName": "Turn-Based Mode (Journal)",
+      "sourceName": "Turn-Based Mode",
       "sourceUid": "hb8629504gceeeg4d59g925age4775621ed02",
       "description": "Turn-Based Mode pauses the world around you, breaking down time into rounds of 6 seconds each - helpful for avoiding traps or sneaking past enemies. In Turn-Based Mode, your characters all act and move on the same turn, after which everything else in the world acts (including traps, surfaces, and other creatures). You can toggle in and out of Turn-Based Mode at any time.<br><br>[IE_UIEnterTurnBased] Toggle Turn-Based Mode<br><LSTag Type=\"Image\" Info=\"TutorialEndTurn\"/> End turn",
       "descriptionSourceName": "Turn-Based Mode pauses the world around you, breaking down time into rounds of 6 seconds each - helpful for avoiding traps or sneaking past enemies. In Turn-Based Mode, your characters all act and move on the same turn, after which everything else in the world acts (including traps, surfaces, and other creatures). You can toggle in and out of Turn-Based Mode at any time.<br><br>[IE_UIEnterTurnBased] Toggle Turn-Based Mode<br><LSTag Type=\"Image\" Info=\"TutorialEndTurn\"/> End turn",
@@ -29965,7 +29965,7 @@
     },
     {
       "name": "Turn-Based Mode (Controller Journal)",
-      "sourceName": "Turn-Based Mode (Controller Journal)",
+      "sourceName": "Turn-Based Mode",
       "sourceUid": "hb8629504gceeeg4d59g925age4775621ed02",
       "description": "Turn-Based Mode pauses the world around you, breaking down time into rounds of 6 seconds each - helpful for avoiding traps or sneaking past enemies. In Turn-Based Mode, your characters all act and move on the same turn, after which everything else in the world acts (including traps, surfaces, and other creatures). You can toggle in and out of Turn-Based Mode at any time.<br><br>[IE_PanelSelect] Toggle Turn-Based Mode<br>[IE_UIEndTurn] End turn",
       "descriptionSourceName": "Turn-Based Mode pauses the world around you, breaking down time into rounds of 6 seconds each - helpful for avoiding traps or sneaking past enemies. In Turn-Based Mode, your characters all act and move on the same turn, after which everything else in the world acts (including traps, surfaces, and other creatures). You can toggle in and out of Turn-Based Mode at any time.<br><br>[IE_PanelSelect] Toggle Turn-Based Mode<br>[IE_UIEndTurn] End turn",
@@ -29985,7 +29985,7 @@
     },
     {
       "name": "Disarming Traps (Journal)",
-      "sourceName": "Disarming Traps (Journal)",
+      "sourceName": "Disarming Traps",
       "sourceUid": "h1df4e442gef9eg49faga157ge0db4db9b060",
       "description": "No dungeon would be complete without a retinue of traps - some obvious, some hidden to all but the most perceptive. You can use a Trap Disarm Kit to make a Sleight Of Hand check to neutralise these traps when they are revealed in the world. Be careful, as a failed check will break your kit and trigger the trap.<br><br>[IE_ContextMenu] Open Context Menu to disarm traps",
       "descriptionSourceName": "No dungeon would be complete without a retinue of traps - some obvious, some hidden to all but the most perceptive. You can use a Trap Disarm Kit to make a Sleight Of Hand check to neutralise these traps when they are revealed in the world. Be careful, as a failed check will break your kit and trigger the trap.<br><br>[IE_ContextMenu] Open Context Menu to disarm traps",
@@ -30005,7 +30005,7 @@
     },
     {
       "name": "Consuming Parasites (Journal)",
-      "sourceName": "Consuming Parasites (Journal)",
+      "sourceName": "Consuming Parasites",
       "sourceUid": "hf0d844a1gdecag46c7g8997gf287c68b2a9c",
       "description": "When an illithid parasite infects a mind, it feeds and fattens itself upon the individual's psionic potential. If you kill an infected individual, you can take their parasite and consume its stored psychic energy to unlock new powers.<br><br>After consuming your first parasite, you will automatically absorb the psionic potential of future illithid specimens. The psionic essence absorbed from these tadpoles is shared across your party.<br><br>[IE_ToggleInventory] Open Inventory <br><LSTag Type=\"Image\" Info=\"TutorialConsumableTadpole\"/> Consume Tadpole",
       "descriptionSourceName": "When an illithid parasite infects a mind, it feeds and fattens itself upon the individual's psionic potential. If you kill an infected individual, you can take their parasite and consume its stored psychic energy to unlock new powers.<br><br>After consuming your first parasite, you will automatically absorb the psionic potential of future illithid specimens. The psionic essence absorbed from these tadpoles is shared across your party.<br><br>[IE_ToggleInventory] Open Inventory <br><LSTag Type=\"Image\" Info=\"TutorialConsumableTadpole\"/> Consume Tadpole",
@@ -30015,7 +30015,7 @@
     },
     {
       "name": "Consuming Parasites (Controller Journal)",
-      "sourceName": "Consuming Parasites (Controller Journal)",
+      "sourceName": "Consuming Parasites",
       "sourceUid": "hf0d844a1gdecag46c7g8997gf287c68b2a9c",
       "description": "When an illithid parasite infects a mind, it feeds and fattens itself upon the individual's psionic potential. If you kill an infected individual, you can take their parasite and consume its stored psychic energy to unlock new powers.<br><br>After consuming your first parasite, you will automatically absorb the psionic potential of future illithid specimens. The psionic essence absorbed from these tadpoles is shared across your party.<br><br>[IE_PanelSelect]<LSTag Type=\"Image\" Info=\"TutorialInventory\"/> Open Inventory <br><LSTag Type=\"Image\" Info=\"TutorialConsumableTadpole\"/> Consume Tadpole",
       "descriptionSourceName": "When an illithid parasite infects a mind, it feeds and fattens itself upon the individual's psionic potential. If you kill an infected individual, you can take their parasite and consume its stored psychic energy to unlock new powers.<br><br>After consuming your first parasite, you will automatically absorb the psionic potential of future illithid specimens. The psionic essence absorbed from these tadpoles is shared across your party.<br><br>[IE_PanelSelect]<LSTag Type=\"Image\" Info=\"TutorialInventory\"/> Open Inventory <br><LSTag Type=\"Image\" Info=\"TutorialConsumableTadpole\"/> Consume Tadpole",
@@ -30035,7 +30035,7 @@
     },
     {
       "name": "Illithid Powers (Journal)",
-      "sourceName": "Illithid Powers (Journal)",
+      "sourceName": "Illithid Powers",
       "sourceUid": "h0a1de833g9d4bg43dfg9d5fg9cdf6534f6c8",
       "description": "Consuming the psychic potential of illithid parasites grants you new powers - be they active abilities or passive enhancements. When you consume a tadpole, you can use it to unlock a new feature in the Illithid Powers Menu.<br>Companions can also learn illithid powers, but may have mixed feelings about meddling in mind flayer magic, but could be convinced.<br><br><LSTag Type=\"Image\" Info=\"TutorialIllithidPowers\"/> [IE_UIToggleTadpolePowers] Open Illithid Powers Menu",
       "descriptionSourceName": "Consuming the psychic potential of illithid parasites grants you new powers - be they active abilities or passive enhancements. When you consume a tadpole, you can use it to unlock a new feature in the Illithid Powers Menu.<br>Companions can also learn illithid powers, but may have mixed feelings about meddling in mind flayer magic, but could be convinced.<br><br><LSTag Type=\"Image\" Info=\"TutorialIllithidPowers\"/> [IE_UIToggleTadpolePowers] Open Illithid Powers Menu",
@@ -30045,7 +30045,7 @@
     },
     {
       "name": "Illithid Powers (Controller Journal)",
-      "sourceName": "Illithid Powers (Controller Journal)",
+      "sourceName": "Illithid Powers",
       "sourceUid": "h0a1de833g9d4bg43dfg9d5fg9cdf6534f6c8",
       "description": "Consuming the psychic potential of illithid parasites grants you new powers - be they active abilities or passive enhancements. When you consume a tadpole, you can use it to unlock a new feature in the Illithid Powers Menu.<br>Companions can also learn illithid powers, but may have mixed feelings about meddling in mind flayer magic, but could be convinced.<br><br>[IE_PanelSelect] Open Game Menu <br><LSTag Type=\"Image\" Info=\"TutorialIllithidPowersMenu\"/> Open Illithid Powers Menu",
       "descriptionSourceName": "Consuming the psychic potential of illithid parasites grants you new powers - be they active abilities or passive enhancements. When you consume a tadpole, you can use it to unlock a new feature in the Illithid Powers Menu.<br>Companions can also learn illithid powers, but may have mixed feelings about meddling in mind flayer magic, but could be convinced.<br><br>[IE_PanelSelect] Open Game Menu <br><LSTag Type=\"Image\" Info=\"TutorialIllithidPowersMenu\"/> Open Illithid Powers Menu",
@@ -30055,7 +30055,7 @@
     },
     {
       "name": "Call Forth Allies (Controller)",
-      "sourceName": "Call Forth Allies (Controller)",
+      "sourceName": "Call Forth Allies",
       "sourceUid": "h8e97fb57g8443g4904g884bge82dd9d40aa3",
       "description": "Your allies have pledged to help you. You can summon them during combat with the <LSTag Type=\"Image\" Info=\"TutorialCallForthAllies_c\"/> button at the bottom of your screen.",
       "descriptionSourceName": "Your allies have pledged to help you. You can summon them during combat with the <LSTag Type=\"Image\" Info=\"TutorialCallForthAllies_c\"/> button at the bottom of your screen.",
@@ -30065,7 +30065,7 @@
     },
     {
       "name": "Equipment (Controller)",
-      "sourceName": "Equipment (Controller)",
+      "sourceName": "Equipment",
       "sourceUid": "h7555a51cg20c4g4448ga202g3b1e1afe7703",
       "description": "You can equip an item in your Character Sheet.",
       "descriptionSourceName": "You can equip an item in your Character Sheet.",
@@ -30085,7 +30085,7 @@
     },
     {
       "name": "Party View (Journal)",
-      "sourceName": "Party View (Journal)",
+      "sourceName": "Party View",
       "sourceUid": "h690c31aeg6ad1g4de8g8eb9ga960b04f08c1",
       "description": "The Party View allows you to manage character inventories, spells, and reactions. Equipment can also be managed here, letting you handle encumbrance, split stacks of items, search for specific items, and mark wares. The Party View also lets you compare the character sheets of party members and examine class features.<br><br>[IE_TogglePartyCharacterView] <LSTag Type=\"Image\" Info=\"TutorialPartyInventory\"/> Open Party View<br>[IE_DragSingleToggle] and click to select multiple items.",
       "descriptionSourceName": "The Party View allows you to manage character inventories, spells, and reactions. Equipment can also be managed here, letting you handle encumbrance, split stacks of items, search for specific items, and mark wares. The Party View also lets you compare the character sheets of party members and examine class features.<br><br>[IE_TogglePartyCharacterView] <LSTag Type=\"Image\" Info=\"TutorialPartyInventory\"/> Open Party View<br>[IE_DragSingleToggle] and click to select multiple items.",
@@ -30095,7 +30095,7 @@
     },
     {
       "name": "Party View (Controller Journal)",
-      "sourceName": "Party View (Controller Journal)",
+      "sourceName": "Party View",
       "sourceUid": "h690c31aeg6ad1g4de8g8eb9ga960b04f08c1",
       "description": "The Party View allows you to manage character inventories, spells, and reactions. Equipment can also be managed here, letting you handle encumbrance, split stacks of items, search for specific items, and mark wares. The Party View also lets you compare the character sheets of party members and examine class features.<br><br>[IE_PanelSelect] Open Game Menu<br><LSTag Type=\"Image\" Info=\"TutorialCharacterSheet\"/> Open Character Sheet",
       "descriptionSourceName": "The Party View allows you to manage character inventories, spells, and reactions. Equipment can also be managed here, letting you handle encumbrance, split stacks of items, search for specific items, and mark wares. The Party View also lets you compare the character sheets of party members and examine class features.<br><br>[IE_PanelSelect] Open Game Menu<br><LSTag Type=\"Image\" Info=\"TutorialCharacterSheet\"/> Open Character Sheet",
@@ -30115,7 +30115,7 @@
     },
     {
       "name": "Encumbered (Journal)",
-      "sourceName": "Encumbered (Journal)",
+      "sourceName": "Encumbered",
       "sourceUid": "h94c832c5gb71fg4d9dgbb03gffff5bf0cc83",
       "description": "If you pick up too many heavy items, you will become <LSTag Type=\"Image\" Info=\"TutorialEncumbered\"/>Encumbered. <br><br>Lightly Encumbered characters will have a reduced <LSTag Tooltip=\"MovementSpeed\">Movement Speed</LSTag> and halved Jump distance.<br>Heavily Encumbered characters move much more slowly, cannot jump or climb, and have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> on <LSTag Tooltip=\"AbilityCheck\">Ability Checks</LSTag> and <LSTag Tooltip=\"AttackRoll\">Attack Rolls</LSTag>, as well as Strength, Dexterity, and Constitution <LSTag Tooltip=\"SavingThrow\">Saving Throws</LSTag>. Drop items or change your equipment to become unencumbered.<br><br>[IE_ToggleInventory] Open Inventory to drop items",
       "descriptionSourceName": "If you pick up too many heavy items, you will become <LSTag Type=\"Image\" Info=\"TutorialEncumbered\"/>Encumbered. <br><br>Lightly Encumbered characters will have a reduced <LSTag Tooltip=\"MovementSpeed\">Movement Speed</LSTag> and halved Jump distance.<br>Heavily Encumbered characters move much more slowly, cannot jump or climb, and have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> on <LSTag Tooltip=\"AbilityCheck\">Ability Checks</LSTag> and <LSTag Tooltip=\"AttackRoll\">Attack Rolls</LSTag>, as well as Strength, Dexterity, and Constitution <LSTag Tooltip=\"SavingThrow\">Saving Throws</LSTag>. Drop items or change your equipment to become unencumbered.<br><br>[IE_ToggleInventory] Open Inventory to drop items",
@@ -30125,7 +30125,7 @@
     },
     {
       "name": "Encumbered (Controller)",
-      "sourceName": "Encumbered (Controller)",
+      "sourceName": "Encumbered",
       "sourceUid": "h94c832c5gb71fg4d9dgbb03gffff5bf0cc83",
       "description": "You're <LSTag Type=\"Image\" Info=\"TutorialEncumbered\"/>Encumbered. Your movement and rolls will be negatively impacted until you drop some items.",
       "descriptionSourceName": "You're <LSTag Type=\"Image\" Info=\"TutorialEncumbered\"/>Encumbered. Your movement and rolls will be negatively impacted until you drop some items.",
@@ -30135,7 +30135,7 @@
     },
     {
       "name": "Encumbered (Controller Journal)",
-      "sourceName": "Encumbered (Controller Journal)",
+      "sourceName": "Encumbered",
       "sourceUid": "h94c832c5gb71fg4d9dgbb03gffff5bf0cc83",
       "description": "If you pick up too many heavy items, you will become <LSTag Type=\"Image\" Info=\"TutorialEncumbered\"/>Encumbered. <br><br>Lightly Encumbered characters will have a reduced <LSTag Tooltip=\"MovementSpeed\">Movement Speed</LSTag> and halved Jump distance.<br>Heavily Encumbered characters move much more slowly, cannot jump or climb, and have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> on <LSTag Tooltip=\"AbilityCheck\">Ability Checks</LSTag> and <LSTag Tooltip=\"AttackRoll\">Attack Rolls</LSTag>, as well as Strength, Dexterity, and Constitution <LSTag Tooltip=\"SavingThrow\">Saving Throws</LSTag>. Drop items or change your equipment to become unencumbered.<br><br>[IE_PanelSelect] Open Game Menu <br> <LSTag Type=\"Image\" Info=\"TutorialCharacterSheet\"/> Drop Items",
       "descriptionSourceName": "If you pick up too many heavy items, you will become <LSTag Type=\"Image\" Info=\"TutorialEncumbered\"/>Encumbered. <br><br>Lightly Encumbered characters will have a reduced <LSTag Tooltip=\"MovementSpeed\">Movement Speed</LSTag> and halved Jump distance.<br>Heavily Encumbered characters move much more slowly, cannot jump or climb, and have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> on <LSTag Tooltip=\"AbilityCheck\">Ability Checks</LSTag> and <LSTag Tooltip=\"AttackRoll\">Attack Rolls</LSTag>, as well as Strength, Dexterity, and Constitution <LSTag Tooltip=\"SavingThrow\">Saving Throws</LSTag>. Drop items or change your equipment to become unencumbered.<br><br>[IE_PanelSelect] Open Game Menu <br> <LSTag Type=\"Image\" Info=\"TutorialCharacterSheet\"/> Drop Items",
@@ -30155,7 +30155,7 @@
     },
     {
       "name": "Waypoints (Journal)",
-      "sourceName": "Waypoints (Journal)",
+      "sourceName": "Waypoints",
       "sourceUid": "hc03b7416g2b96g4451g912cge48ed0ceff6e",
       "description": "Specific locations across Faerûn are marked with glowing transportation sigils - Waypoints. Canny adventurers can use these Waypoints to immediately travel to locations they've been to before.<br><br>[IE_ToggleMap] Open Map",
       "descriptionSourceName": "Specific locations across Faerûn are marked with glowing transportation sigils - Waypoints. Canny adventurers can use these Waypoints to immediately travel to locations they've been to before.<br><br>[IE_ToggleMap] Open Map",
@@ -30165,7 +30165,7 @@
     },
     {
       "name": "Waypoints (Controller Journal)",
-      "sourceName": "Waypoints (Controller Journal)",
+      "sourceName": "Waypoints",
       "sourceUid": "hc03b7416g2b96g4451g912cge48ed0ceff6e",
       "description": "Specific locations across Faerûn are marked with glowing transportation sigils - Waypoints. Canny adventurers can use these Waypoints to immediately travel to locations they've been to before.<br><br>[IE_PanelSelect] Open Game Menu <br> <LSTag Type=\"Image\" Info=\"TutorialMap\"/> Open Map",
       "descriptionSourceName": "Specific locations across Faerûn are marked with glowing transportation sigils - Waypoints. Canny adventurers can use these Waypoints to immediately travel to locations they've been to before.<br><br>[IE_PanelSelect] Open Game Menu <br> <LSTag Type=\"Image\" Info=\"TutorialMap\"/> Open Map",
@@ -30185,7 +30185,7 @@
     },
     {
       "name": "Map (Journal)",
-      "sourceName": "Map (Journal)",
+      "sourceName": "Map",
       "sourceUid": "he600cdbag39e2g4618gb7c0g56ddb980cdc6",
       "description": "The Map shows the areas you've explored along your adventure. As you travel further afield, more of the world will be shown on the Map. You can use it to view quest locations, custom markers, and instantly travel between Waypoints that have been discovered in the world.<br>Characters in the world also appear on the map as coloured circles: green allies, red enemies, and yellow neutral parties. Small arrows near these circles indicate if the character is below or above you.<br>While travelling, a minimap will be shown in the corner of the screen - you can change how the minimap works in the Options Menu.<br><br>[IE_ToggleMap] Open Map",
       "descriptionSourceName": "The Map shows the areas you've explored along your adventure. As you travel further afield, more of the world will be shown on the Map. You can use it to view quest locations, custom markers, and instantly travel between Waypoints that have been discovered in the world.<br>Characters in the world also appear on the map as coloured circles: green allies, red enemies, and yellow neutral parties. Small arrows near these circles indicate if the character is below or above you.<br>While travelling, a minimap will be shown in the corner of the screen - you can change how the minimap works in the Options Menu.<br><br>[IE_ToggleMap] Open Map",
@@ -30195,7 +30195,7 @@
     },
     {
       "name": "Map (Controller Journal)",
-      "sourceName": "Map (Controller Journal)",
+      "sourceName": "Map",
       "sourceUid": "he600cdbag39e2g4618gb7c0g56ddb980cdc6",
       "description": "The Map shows the areas you've explored along your adventure. As you travel further afield, more of the world will be shown on the Map. You can use it to view quest locations, custom markers, and instantly travel between Waypoints that have been discovered in the world.<br>Characters in the world also appear on the map as coloured circles: green allies, red enemies, and yellow neutral parties. Small arrows near these circles indicate if the character is below or above you.<br>While travelling, a minimap will be shown in the corner of the screen - you can change how the minimap works in the Options Menu.<br><br>[IE_PanelSelect] Open Game Menu <br> <LSTag Type=\"Image\" Info=\"TutorialMap\"/> Open Map",
       "descriptionSourceName": "The Map shows the areas you've explored along your adventure. As you travel further afield, more of the world will be shown on the Map. You can use it to view quest locations, custom markers, and instantly travel between Waypoints that have been discovered in the world.<br>Characters in the world also appear on the map as coloured circles: green allies, red enemies, and yellow neutral parties. Small arrows near these circles indicate if the character is below or above you.<br>While travelling, a minimap will be shown in the corner of the screen - you can change how the minimap works in the Options Menu.<br><br>[IE_PanelSelect] Open Game Menu <br> <LSTag Type=\"Image\" Info=\"TutorialMap\"/> Open Map",
@@ -30215,7 +30215,7 @@
     },
     {
       "name": "Ping System (Journal)",
-      "sourceName": "Ping System (Journal)",
+      "sourceName": "Ping System",
       "sourceUid": "ha43e67c6g1084g4848g8960ga6b472431da3",
       "description": "You can Ping objects, locations, and creatures to highlight it for yourself and other players.<br><br><LSTag Type=\"Image\" Info=\"TutorialPing\"/> [IE_Ping] Ping",
       "descriptionSourceName": "You can Ping objects, locations, and creatures to highlight it for yourself and other players.<br><br><LSTag Type=\"Image\" Info=\"TutorialPing\"/> [IE_Ping] Ping",
@@ -30225,7 +30225,7 @@
     },
     {
       "name": "Ping System (Controller Journal)",
-      "sourceName": "Ping System (Controller Journal)",
+      "sourceName": "Ping System",
       "sourceUid": "ha43e67c6g1084g4848g8960ga6b472431da3",
       "description": "You can Ping objects, locations, and creatures to highlight it for yourself and other players.<br><br>[IE_ContextMenu] Ping",
       "descriptionSourceName": "You can Ping objects, locations, and creatures to highlight it for yourself and other players.<br><br>[IE_ContextMenu] Ping",
@@ -30245,7 +30245,7 @@
     },
     {
       "name": "Listening To Conversations (Journal)",
-      "sourceName": "Listening To Conversations (Journal)",
+      "sourceName": "Listening To Conversations",
       "sourceUid": "h0e30e0b4gb466g4d83ga40bg2771df2a3b7c",
       "description": "In multiplayer sessions, you can listen into another player's conversation by clicking on the characters engaged in it. While listening in this way, you can select dialogue options to suggest it to the player speaking.",
       "descriptionSourceName": "In multiplayer sessions, you can listen into another player's conversation by clicking on the characters engaged in it. While listening in this way, you can select dialogue options to suggest it to the player speaking.",
@@ -30265,7 +30265,7 @@
     },
     {
       "name": "Skill Checks (Journal)",
-      "sourceName": "Skill Checks (Journal)",
+      "sourceName": "Skill Checks",
       "sourceUid": "hac27dae7gbd60g4dd4ga41fgd61e08f28322",
       "description": "Some actions require a dice roll to determine the outcome - called an Ability or Skill <LSTag Type=\"Tooltip\" Tooltip=\"Check\">check</LSTag>. If your roll is higher than a particular number, the <LSTag Type=\"Tooltip\" Tooltip=\"DifficultyClass\">Difficulty Class</LSTag>, you will succeed. Rolling a 1 will automatically fail a check, and rolling a 20 will automatically succeed. These rolls can be modified by <LSTag Type=\"Tooltip\" Tooltip=\"Skill\">Skill</LSTag> or <LSTag Type=\"Tooltip\" Tooltip=\"AbilityModifier\">Ability</LSTag> scores - the higher the number, the higher your roll will be. Ability scores can be increased by levelling up or by acquiring special items, and your Skills can be increased by becoming <LSTag Type=\"Tooltip\" Tooltip=\"ProficiencyBonus\">Proficient</LSTag> or an <LSTag Type=\"Tooltip\" Tooltip=\"Expertise\">Expert</LSTag> in them. <br>Some checks will happen Passively in the world, and others will be Active checks performed by you during dialogues, lockpicking and trap disarmament. Active Checks let you cast spells to enhance your roll; and <LSTag Type=\"Tooltip\" Tooltip=\"Inspiration\">Inspiration</LSTag> can be used to reroll if you fail a check.",
       "descriptionSourceName": "Some actions require a dice roll to determine the outcome - called an Ability or Skill <LSTag Type=\"Tooltip\" Tooltip=\"Check\">check</LSTag>. If your roll is higher than a particular number, the <LSTag Type=\"Tooltip\" Tooltip=\"DifficultyClass\">Difficulty Class</LSTag>, you will succeed. Rolling a 1 will automatically fail a check, and rolling a 20 will automatically succeed. These rolls can be modified by <LSTag Type=\"Tooltip\" Tooltip=\"Skill\">Skill</LSTag> or <LSTag Type=\"Tooltip\" Tooltip=\"AbilityModifier\">Ability</LSTag> scores - the higher the number, the higher your roll will be. Ability scores can be increased by levelling up or by acquiring special items, and your Skills can be increased by becoming <LSTag Type=\"Tooltip\" Tooltip=\"ProficiencyBonus\">Proficient</LSTag> or an <LSTag Type=\"Tooltip\" Tooltip=\"Expertise\">Expert</LSTag> in them. <br>Some checks will happen Passively in the world, and others will be Active checks performed by you during dialogues, lockpicking and trap disarmament. Active Checks let you cast spells to enhance your roll; and <LSTag Type=\"Tooltip\" Tooltip=\"Inspiration\">Inspiration</LSTag> can be used to reroll if you fail a check.",
@@ -30275,7 +30275,7 @@
     },
     {
       "name": "Not Proficient (Weapons) (Controller)",
-      "sourceName": "Not Proficient (Weapons) (Controller)",
+      "sourceName": "Not Proficient (Weapons)",
       "sourceUid": "h934dba07ge23bg4af8g98e6g8fead110e06f",
       "description": "<LSTag Type=\"Image\" Info=\"TutorialRedWarning\"/>You won't add your proficiency bonus to attack rolls with this weapon or be able to use its special weapon actions.",
       "descriptionSourceName": "<LSTag Type=\"Image\" Info=\"TutorialRedWarning\"/>You won't add your proficiency bonus to attack rolls with this weapon or be able to use its special weapon actions.",
@@ -30285,7 +30285,7 @@
     },
     {
       "name": "Not Proficient (Shields) (Controller)",
-      "sourceName": "Not Proficient (Shields) (Controller)",
+      "sourceName": "Not Proficient (Shields)",
       "sourceUid": "hee47c5a9gcc5ag4f9cgb6b5g1badc5d10bd0",
       "description": "<LSTag Type=\"Image\" Info=\"TutorialRedWarning\"/> Using a shield will increase your armour class, but will give you disadvantage on some rolls and stop you from casting spells.",
       "descriptionSourceName": "<LSTag Type=\"Image\" Info=\"TutorialRedWarning\"/> Using a shield will increase your armour class, but will give you disadvantage on some rolls and stop you from casting spells.",
@@ -30295,7 +30295,7 @@
     },
     {
       "name": "Not Proficient (Armour) (Controller)",
-      "sourceName": "Not Proficient (Armour) (Controller)",
+      "sourceName": "Not Proficient (Armour)",
       "sourceUid": "hb523d387g20efg477aga50cg9dc171e5fb67",
       "description": "<LSTag Type=\"Image\" Info=\"TutorialRedWarning\"/> Using this armour will increase your armour class, but will give you disadvantage on some rolls and stop you from casting spells.",
       "descriptionSourceName": "<LSTag Type=\"Image\" Info=\"TutorialRedWarning\"/> Using this armour will increase your armour class, but will give you disadvantage on some rolls and stop you from casting spells.",
@@ -30315,7 +30315,7 @@
     },
     {
       "name": "Trading and Bartering (Journal)",
-      "sourceName": "Trading and Bartering (Journal)",
+      "sourceName": "Trading and Bartering",
       "sourceUid": "h9f26bb85g3e31g447cgbb02g228612b2a37d",
       "description": "Many people are willing to trade with you - but how good a deal you get depends on how well-liked you are.<br>You can trade to quickly buy and sell items, or haggle to get a better value - haggling in a trader's favour will make them like you more and get you better prices in future.",
       "descriptionSourceName": "Many people are willing to trade with you - but how good a deal you get depends on how well-liked you are.<br>You can trade to quickly buy and sell items, or haggle to get a better value - haggling in a trader's favour will make them like you more and get you better prices in future.",
@@ -30325,7 +30325,7 @@
     },
     {
       "name": "Switch Focus (Controller)",
-      "sourceName": "Switch Focus (Controller)",
+      "sourceName": "Switch Focus",
       "sourceUid": "h44c870dag4700g4de5ga205g9ebf0a48b85d",
       "description": "Easily cycle your focus between items, objects, and creatures in the world.",
       "descriptionSourceName": "Easily cycle your focus between items, objects, and creatures in the world.",
@@ -30335,7 +30335,7 @@
     },
     {
       "name": "Switch Focus (Controller Journal)",
-      "sourceName": "Switch Focus (Controller Journal)",
+      "sourceName": "Switch Focus",
       "sourceUid": "h44c870dag4700g4de5ga205g9ebf0a48b85d",
       "description": "While exploring the world, you can quickly switch your character's focus between things you encounter. In combat, you can use this to easily switch between the different enemies facing you.<br><br>[IE_PrevObject] [IE_NextObject] Switch focus",
       "descriptionSourceName": "While exploring the world, you can quickly switch your character's focus between things you encounter. In combat, you can use this to easily switch between the different enemies facing you.<br><br>[IE_PrevObject] [IE_NextObject] Switch focus",
@@ -30345,7 +30345,7 @@
     },
     {
       "name": "Switch Targets (Controller)",
-      "sourceName": "Switch Targets (Controller)",
+      "sourceName": "Switch Targets",
       "sourceUid": "h5058a2aag7302g4d0cgad23ge7482edd3030",
       "description": "Effortlessly cycle your focus between different enemies in combat.",
       "descriptionSourceName": "Effortlessly cycle your focus between different enemies in combat.",
@@ -30355,7 +30355,7 @@
     },
     {
       "name": "Active Search (Controller)",
-      "sourceName": "Active Search (Controller)",
+      "sourceName": "Active Search",
       "sourceUid": "h89e9b3a8gb0b7g4245g8db9g49da4891a377",
       "description": "You can search the area around you and open a list of all nearby items.",
       "descriptionSourceName": "You can search the area around you and open a list of all nearby items.",
@@ -30365,7 +30365,7 @@
     },
     {
       "name": "Active Search (Controller Journal)",
-      "sourceName": "Active Search (Controller Journal)",
+      "sourceName": "Active Search",
       "sourceUid": "h89e9b3a8gb0b7g4245g8db9g49da4891a377",
       "description": "You can use Active Search to highlight all nearby interactable items and containers. Be careful - not everything in the world is up for grabs, and stealing is a crime!<br><br>Hold [IE_Interact] to search area",
       "descriptionSourceName": "You can use Active Search to highlight all nearby interactable items and containers. Be careful - not everything in the world is up for grabs, and stealing is a crime!<br><br>Hold [IE_Interact] to search area",
@@ -30385,7 +30385,7 @@
     },
     {
       "name": "Your Journal (Journal)",
-      "sourceName": "Your Journal (Journal)",
+      "sourceName": "Your Journal",
       "sourceUid": "h849dd4dbgcd60g47c4g9850g4d5eb005fa31",
       "description": "The Journal records your adventure so far - who you've helped, where you've been, and where you might need to go next. If a goal points you to a specific location, it will appear as a marker on your map. You can also view every conversation you've had so far in the Dialogue History tab.<br><br>[IE_ToggleJournal] Open Journal",
       "descriptionSourceName": "The Journal records your adventure so far - who you've helped, where you've been, and where you might need to go next. If a goal points you to a specific location, it will appear as a marker on your map. You can also view every conversation you've had so far in the Dialogue History tab.<br><br>[IE_ToggleJournal] Open Journal",
@@ -30395,7 +30395,7 @@
     },
     {
       "name": "Your Journal (Controller Journal)",
-      "sourceName": "Your Journal (Controller Journal)",
+      "sourceName": "Your Journal",
       "sourceUid": "h849dd4dbgcd60g47c4g9850g4d5eb005fa31",
       "description": "The Journal records your adventure so far - who you've helped, where you've been, and where you might need to go next. If a goal points you to a specific location, it will appear as a marker on your map. You can also view every conversation you've had so far in the Dialogue History tab.<br><br>[IE_PanelSelect] Open Journal",
       "descriptionSourceName": "The Journal records your adventure so far - who you've helped, where you've been, and where you might need to go next. If a goal points you to a specific location, it will appear as a marker on your map. You can also view every conversation you've had so far in the Dialogue History tab.<br><br>[IE_PanelSelect] Open Journal",
@@ -30415,7 +30415,7 @@
     },
     {
       "name": "Temporarily Hostile (Journal)",
-      "sourceName": "Temporarily Hostile (Journal)",
+      "sourceName": "Temporarily Hostile",
       "sourceUid": "h7f0aecefge874g45ebga010g85b9abe820fa",
       "description": "If a character's attitude towards you drops low enough, they might become temporarily hostile towards you. You can knock out or flee from these characters and return later. They might resent you, but will not be actively hostile.",
       "descriptionSourceName": "If a character's attitude towards you drops low enough, they might become temporarily hostile towards you. You can knock out or flee from these characters and return later. They might resent you, but will not be actively hostile.",
@@ -30435,7 +30435,7 @@
     },
     {
       "name": "Withers (Journal)",
-      "sourceName": "Withers (Journal)",
+      "sourceName": "Withers",
       "sourceUid": "h9f63646agad08g4220gb275ga97af6d18beb",
       "description": "Withers is a strange wraith that commands many powers: he allows you to resurrect allies, hire help, and change your class. For a price, of course.",
       "descriptionSourceName": "Withers is a strange wraith that commands many powers: he allows you to resurrect allies, hire help, and change your class. For a price, of course.",
@@ -30445,7 +30445,7 @@
     },
     {
       "name": "Sneak Attack (Controller Journal)",
-      "sourceName": "Sneak Attack (Controller Journal)",
+      "sourceName": "<LSTag Type=\"Image\" Info=\"TutorialSneakAttackMelee\"/> <LSTag Type=\"Image\" Info=\"TutorialSneakAttackRanged\"/> Sneak Attack",
       "sourceUid": "h961ba0c5g8bc0g4449g9543gb45a449a768c",
       "description": "Rogues can do enormous damage against enemies with their <LSTag Type=\"Spell\" Tooltip=\"Target_SneakAttack\">Sneak Attack</LSTag>, whether they loose a deadly arrow from afar or sink a blade into the unsuspecting target. However, a Sneak Attack requires that the Rogue <i>either</i> has <LSTag Tooltip=\"Advantage\">Advantage</LSTag> on the <LSTag Tooltip=\"AttackRoll\">attack</LSTag> <i>or</i> an ally within melee distance of an enemy. Rogues can make a <LSTag Tooltip=\"Stealth\">Stealth</LSTag> check as a bonus action to try and gain Advantage on an attack roll.<br><br><LSTag Type=\"Image\" Info=\"SoftWarning\"/> You cannot Sneak Attack if you have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> on the attack roll.<br>[IE_ToggleSpells]<LSTag Type=\"Image\" Info=\"TutorialSneakAttackMelee\"/><LSTag Type=\"Image\" Info=\"TutorialSneakAttackMelee\"/> Sneak Attack",
       "descriptionSourceName": "Rogues can do enormous damage against enemies with their <LSTag Type=\"Spell\" Tooltip=\"Target_SneakAttack\">Sneak Attack</LSTag>, whether they loose a deadly arrow from afar or sink a blade into the unsuspecting target. However, a Sneak Attack requires that the Rogue <i>either</i> has <LSTag Tooltip=\"Advantage\">Advantage</LSTag> on the <LSTag Tooltip=\"AttackRoll\">attack</LSTag> <i>or</i> an ally within melee distance of an enemy. Rogues can make a <LSTag Tooltip=\"Stealth\">Stealth</LSTag> check as a bonus action to try and gain Advantage on an attack roll.<br><br><LSTag Type=\"Image\" Info=\"SoftWarning\"/> You cannot Sneak Attack if you have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> on the attack roll.<br>[IE_ToggleSpells]<LSTag Type=\"Image\" Info=\"TutorialSneakAttackMelee\"/><LSTag Type=\"Image\" Info=\"TutorialSneakAttackMelee\"/> Sneak Attack",
@@ -30455,7 +30455,7 @@
     },
     {
       "name": "Camera Controls (Controller Journal)",
-      "sourceName": "Camera Controls (Controller Journal)",
+      "sourceName": "Camera Controls",
       "sourceUid": "h2c22ee10gf47bg475ag838ag95d4884193f9",
       "description": "You can rotate and move your camera to get a better view of your surroundings and use Tactical View to see the world from a top-down perspective by zooming the camera all the way out.<br><br>[IE_CameraRotate] Rotate Camera<br>Hold [IE_CameraZoomOut] to enter Tactical View<br>Hold [IE_CameraZoomIn] to leave Tactical View<br><br><br>During local cooperative play, your screen will automatically split in two when player characters walk far apart. To merge the screens again, move player characters closer and ensure both cameras are at a similar angle.",
       "descriptionSourceName": "You can rotate and move your camera to get a better view of your surroundings and use Tactical View to see the world from a top-down perspective by zooming the camera all the way out.<br><br>[IE_CameraRotate] Rotate Camera<br>Hold [IE_CameraZoomOut] to enter Tactical View<br>Hold [IE_CameraZoomIn] to leave Tactical View<br><br><br>During local cooperative play, your screen will automatically split in two when player characters walk far apart. To merge the screens again, move player characters closer and ensure both cameras are at a similar angle.",
@@ -30465,7 +30465,7 @@
     },
     {
       "name": "Advantage and Disadvantage (Controller Journal)",
-      "sourceName": "Advantage and Disadvantage (Controller Journal)",
+      "sourceName": "Advantage and Disadvantage",
       "sourceUid": "ha84ca615g250ag4aa5g82edg0767893d1c54",
       "description": "Advantage lets you roll two dice for an <LSTag Tooltip=\"AbilityCheck\">Ability Check</LSTag>, <LSTag Tooltip=\"SavingThrow\">Saving Throw</LSTag> or <LSTag Tooltip=\"AttackRoll\">Attack Roll</LSTag> and take the higher result before adding your modifiers - making you more likely to succeed on a roll. Likewise, Disadvantage makes you less likely to succeed by taking the lower result of the two rolls. <br>Advantage or Disadvantage can come from many different sources - enemies being <LSTag Type=\"Status\" Tooltip=\"PRONE\">Prone</LSTag>, characters having positive or negative attitudes towards you, and spells that help or hinder you being only a few examples - so keep an eye out for ways to better your chances!<br><br> <LSTag Type=\"Image\" Info=\"TutorialAdvantage\"/> Indicates you have Advantage",
       "descriptionSourceName": "Advantage lets you roll two dice for an <LSTag Tooltip=\"AbilityCheck\">Ability Check</LSTag>, <LSTag Tooltip=\"SavingThrow\">Saving Throw</LSTag> or <LSTag Tooltip=\"AttackRoll\">Attack Roll</LSTag> and take the higher result before adding your modifiers - making you more likely to succeed on a roll. Likewise, Disadvantage makes you less likely to succeed by taking the lower result of the two rolls. <br>Advantage or Disadvantage can come from many different sources - enemies being <LSTag Type=\"Status\" Tooltip=\"PRONE\">Prone</LSTag>, characters having positive or negative attitudes towards you, and spells that help or hinder you being only a few examples - so keep an eye out for ways to better your chances!<br><br> <LSTag Type=\"Image\" Info=\"TutorialAdvantage\"/> Indicates you have Advantage",
@@ -30475,7 +30475,7 @@
     },
     {
       "name": "Proficiency (Weapons and Armour) (Journal)",
-      "sourceName": "Proficiency (Weapons and Armour) (Journal)",
+      "sourceName": "Proficiency (Weapons and Armour)",
       "sourceUid": "hc28c55b6gc7bcg4d52g8e7fge9717013e483",
       "description": "Proficiency with equipment reflects how much your character knows about using it.<br>If you are proficient with a weapon, you can add your proficiency modifier to attack rolls and can use its weapon actions.<br>If you use armour or a shield you aren't proficient with, you can still gain the additional <LSTag Tooltip=\"ArmourClass\">Armour Class</LSTag>, but you'll have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> on Strength and Dexterity <LSTag Tooltip=\"AbilityCheck\">Checks</LSTag> and won't be able to cast spells.",
       "descriptionSourceName": "Proficiency with equipment reflects how much your character knows about using it.<br>If you are proficient with a weapon, you can add your proficiency modifier to attack rolls and can use its weapon actions.<br>If you use armour or a shield you aren't proficient with, you can still gain the additional <LSTag Tooltip=\"ArmourClass\">Armour Class</LSTag>, but you'll have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag> on Strength and Dexterity <LSTag Tooltip=\"AbilityCheck\">Checks</LSTag> and won't be able to cast spells.",
@@ -30495,7 +30495,7 @@
     },
     {
       "name": "Ranged Attacks in Darkness (Journal)",
-      "sourceName": "Ranged Attacks in Darkness (Journal)",
+      "sourceName": "Ranged Attacks in Darkness",
       "sourceUid": "h7065c464g823ag4dd4ga53dgce14d8aea35e",
       "description": "Unless a creature has <LSTag Type=\"Passive\" Tooltip=\"Darkvision\">Darkvision</LSTag>, any ranged attacks it makes while in darkness will have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag>.<br><br><LSTag Type=\"Image\" Info=\"TutorialStealthShadow\"/> Indicates dark areas.",
       "descriptionSourceName": "Unless a creature has <LSTag Type=\"Passive\" Tooltip=\"Darkvision\">Darkvision</LSTag>, any ranged attacks it makes while in darkness will have <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag>.<br><br><LSTag Type=\"Image\" Info=\"TutorialStealthShadow\"/> Indicates dark areas.",
@@ -30515,7 +30515,7 @@
     },
     {
       "name": "Ranged Attack Disadvantage (Journal)",
-      "sourceName": "Ranged Attack Disadvantage (Journal)",
+      "sourceName": "Ranged Attack Disadvantage",
       "sourceUid": "ha58d282bgd07fg4188g832dg0863baf1fb38",
       "description": "Attacking a target outside of your weapon's range will give the roll <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag>, as will making a ranged attack while <LSTag Type=\"Status\" Tooltip=\"FLANKED\">Threatened</LSTag> in melee.",
       "descriptionSourceName": "Attacking a target outside of your weapon's range will give the roll <LSTag Tooltip=\"Disadvantage\">Disadvantage</LSTag>, as will making a ranged attack while <LSTag Type=\"Status\" Tooltip=\"FLANKED\">Threatened</LSTag> in melee.",
@@ -30525,7 +30525,7 @@
     },
     {
       "name": "Removing Dyes (Controller Journal)",
-      "sourceName": "Removing Dyes (Controller Journal)",
+      "sourceName": "Removing Dyes",
       "sourceUid": "h79e10d83gefa3g40ccga899g34f07bd3480b",
       "description": "You can combine a dyed item of clothing or equipment with a Dye Remover to get rid of the existing dye. Dye Removers can be purchased from traders.",
       "descriptionSourceName": "You can combine a dyed item of clothing or equipment with a Dye Remover to get rid of the existing dye. Dye Removers can be purchased from traders.",
@@ -30545,7 +30545,7 @@
     },
     {
       "name": "Elixirs (Journal)",
-      "sourceName": "Elixirs (Journal)",
+      "sourceName": "Elixirs",
       "sourceUid": "hce3b4358gd1dag46fagb7fcgc047ce7d461e",
       "description": "Elixirs can provide a wide range of possible benefits to a character when consumed until their next <LSTag Tooltip=\"LongRest\">Long Rest</LSTag>. Drinking a new Elixir will replace any benefits granted by previously consumed Elixirs. You can craft them in the Alchemy Menu.<br><br>Press [IE_UIToggleAlchemy] to open the Alchemy Menu and craft Elixirs.",
       "descriptionSourceName": "Elixirs can provide a wide range of possible benefits to a character when consumed until their next <LSTag Tooltip=\"LongRest\">Long Rest</LSTag>. Drinking a new Elixir will replace any benefits granted by previously consumed Elixirs. You can craft them in the Alchemy Menu.<br><br>Press [IE_UIToggleAlchemy] to open the Alchemy Menu and craft Elixirs.",
@@ -30555,7 +30555,7 @@
     },
     {
       "name": "Elixirs (Controller Journal)",
-      "sourceName": "Elixirs (Controller Journal)",
+      "sourceName": "Elixirs",
       "sourceUid": "hce3b4358gd1dag46fagb7fcgc047ce7d461e",
       "description": "Elixirs can provide a wide range of possible benefits to a character when consumed until their next <LSTag Tooltip=\"LongRest\">Long Rest</LSTag>. Drinking a new Elixir will replace any benefits granted by previously consumed Elixirs. You can craft them in the Alchemy Menu.<br><br>[IE_PanelSelect] Open the Main Menu<br><LSTag Type=\"Image\" Info=\"TutorialAlchemyMenu\"/> Craft Elixirs in the Alchemy Menu",
       "descriptionSourceName": "Elixirs can provide a wide range of possible benefits to a character when consumed until their next <LSTag Tooltip=\"LongRest\">Long Rest</LSTag>. Drinking a new Elixir will replace any benefits granted by previously consumed Elixirs. You can craft them in the Alchemy Menu.<br><br>[IE_PanelSelect] Open the Main Menu<br><LSTag Type=\"Image\" Info=\"TutorialAlchemyMenu\"/> Craft Elixirs in the Alchemy Menu",
@@ -30575,7 +30575,7 @@
     },
     {
       "name": "Enemies in Honour Mode (Journal)",
-      "sourceName": "Enemies in Honour Mode (Journal)",
+      "sourceName": "Enemies in Honour Mode",
       "sourceUid": "h5de66794geebdg4ae4g9a10gb179984775a0",
       "description": "In Honour Mode, all of your foes become more stronger, but the most dangerous creatures in the Forgotten Realms also get a whole host of new powers in battle.",
       "descriptionSourceName": "In Honour Mode, all of your foes become more stronger, but the most dangerous creatures in the Forgotten Realms also get a whole host of new powers in battle.",
@@ -30595,7 +30595,7 @@
     },
     {
       "name": "Arcane Hunger (Journal)",
-      "sourceName": "Arcane Hunger (Journal)",
+      "sourceName": "Arcane Hunger",
       "sourceUid": "h5319beadg0279g4722g9d1bg78e4ff616a8e",
       "description": "The Netherese Weave roiling within you hungers for magic items. Consume an item or face the consequences. <br><br>[IE_ToggleInventory] Open Inventory<br>Use item's context menu to consume",
       "descriptionSourceName": "The Netherese Weave roiling within you hungers for magic items. Consume an item or face the consequences. <br><br>[IE_ToggleInventory] Open Inventory<br>Use item's context menu to consume",
@@ -30605,7 +30605,7 @@
     },
     {
       "name": "Arcane Hunger (Controller Journal)",
-      "sourceName": "Arcane Hunger (Controller Journal)",
+      "sourceName": "Arcane Hunger",
       "sourceUid": "h5319beadg0279g4722g9d1bg78e4ff616a8e",
       "description": "The Netherese Weave roiling within you hungers for magic items. Consume an item or face the consequences. <br><br>[IE_PanelSelect] Open Inventory<br>[IE_ContextMenu] Use item's Context Menu to consume",
       "descriptionSourceName": "The Netherese Weave roiling within you hungers for magic items. Consume an item or face the consequences. <br><br>[IE_PanelSelect] Open Inventory<br>[IE_ContextMenu] Use item's Context Menu to consume",

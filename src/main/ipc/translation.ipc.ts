@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm'
 import { type BrowserWindow, ipcMain } from 'electron'
 import type {
   AiBatchPayload,
+  AiGlossaryTerm,
   AiProviderId,
   AiTranslatePayload,
   AiVariantsPayload,
@@ -58,6 +59,7 @@ interface BatchPayload {
   provider: 'openai' | 'deepl' | 'google'
   sourceLang: string
   targetLang: string
+  modName?: string | null
 }
 
 interface BatchSummary {
@@ -298,6 +300,7 @@ export function registerTranslationHandlers(
   )
 
   ipcMain.handle('ai:translate', async (_event, payload: AiTranslatePayload): Promise<string> => {
+    const startedAt = new Date().toISOString()
     try {
       const providerId = payload.provider ?? resolveActiveProvider()
       const apiKey = resolveApiKey(providerId)
@@ -311,9 +314,24 @@ export function registerTranslationHandlers(
         targetText: '',
         sourceLangName: languageName(repos, payload.sourceLang),
         targetLangName: languageName(repos, payload.targetLang),
-        examples: payload.examples
+        examples: payload.examples,
+        glossaryTerms: payload.glossaryTerms
       })
-      return decodeEntities(translated)
+      const decoded = decodeEntities(translated)
+      recordTranslationRunSafe(repos, 'ai.translate.recordRun', {
+        jobId: null,
+        service: providerId,
+        model,
+        modName: payload.modName ?? null,
+        sourceLang: payload.sourceLang,
+        targetLang: payload.targetLang,
+        entriesTotal: 1,
+        entriesTranslated: 1,
+        charsConsumed: payload.text.length + decoded.length,
+        startedAt,
+        finishedAt: new Date().toISOString()
+      })
+      return decoded
     } catch (err) {
       logError('ai.translate', err, {
         provider: payload.provider,
@@ -327,6 +345,7 @@ export function registerTranslationHandlers(
   ipcMain.handle(
     'ai:variants',
     async (_event, payload: AiVariantsPayload): Promise<{ variants: string[] }> => {
+      const startedAt = new Date().toISOString()
       try {
         const providerId = payload.provider ?? resolveActiveProvider()
         const apiKey = resolveApiKey(providerId)
@@ -341,9 +360,25 @@ export function registerTranslationHandlers(
           sourceLangName: languageName(repos, payload.sourceLang),
           targetLangName: languageName(repos, payload.targetLang),
           examples: payload.examples,
+          glossaryTerms: payload.glossaryTerms,
           variantCount: payload.variantCount
         })
-        return { variants: result.variants.map((variant) => decodeEntities(variant)) }
+        const variants = result.variants.map((variant) => decodeEntities(variant))
+        const outputChars = variants.reduce((sum, v) => sum + v.length, 0)
+        recordTranslationRunSafe(repos, 'ai.variants.recordRun', {
+          jobId: null,
+          service: providerId,
+          model,
+          modName: payload.modName ?? null,
+          sourceLang: payload.sourceLang,
+          targetLang: payload.targetLang,
+          entriesTotal: 1,
+          entriesTranslated: 1,
+          charsConsumed: payload.text.length + outputChars,
+          startedAt,
+          finishedAt: new Date().toISOString()
+        })
+        return { variants }
       } catch (err) {
         logError('ai.variants', err, {
           provider: payload.provider ?? resolveActiveProvider(),
@@ -503,18 +538,52 @@ interface AiBatchJobContext extends AiBatchPayload {
   getWindow: () => BrowserWindow | null
 }
 
+function recordTranslationRunSafe(
+  repos: RepositoryRegistry,
+  context: string,
+  input: {
+    jobId: string | null
+    service: string
+    model: string | null
+    modName: string | null
+    sourceLang: string
+    targetLang: string
+    entriesTotal: number
+    entriesTranslated: number
+    charsConsumed: number
+    startedAt: string
+    finishedAt: string
+  }
+): void {
+  try {
+    const trimmedMod = input.modName?.trim() || null
+    const safeModName = trimmedMod && repos.mod.findByName(trimmedMod) ? trimmedMod : null
+    repos.translationRun.create({
+      ...input,
+      modName: safeModName
+    })
+  } catch (runErr) {
+    logError(context, runErr, { jobId: input.jobId, service: input.service, model: input.model })
+  }
+}
+
 async function runAiBatchJob(ctx: AiBatchJobContext, repos: RepositoryRegistry): Promise<void> {
   const summary: BatchSummary = { total: ctx.entries.length, translated: 0, failed: 0 }
   const { providerId, apiKey, model, template, similarity } = ctx.resolved
+  const startedAt = new Date().toISOString()
+  let charsConsumed = 0
+  const sourceLengthByUid = new Map(ctx.entries.map((entry) => [entry.uid, entry.source.length]))
 
   const emitLineDone = (uid: string, translated: string): void => {
     summary.translated++
+    const decoded = decodeEntities(translated)
+    charsConsumed += (sourceLengthByUid.get(uid) ?? 0) + decoded.length
     emitBatchProgress(ctx.getWindow, {
       jobId: ctx.jobId,
       uid,
       completed: summary.translated + summary.failed,
       total: summary.total,
-      target: decodeEntities(translated)
+      target: decoded
     })
   }
 
@@ -542,6 +611,7 @@ async function runAiBatchJob(ctx: AiBatchJobContext, repos: RepositoryRegistry):
     for (const entry of blankEntries) emitLineDone(entry.uid, '')
 
     const examplesByUid = new Map<string, ReturnType<typeof filterExamples>>()
+    const glossaryByUid = new Map<string, AiGlossaryTerm[]>()
     const pendingEntries = ctx.entries.filter((entry) => entry.source.trim() !== '')
     for (const entry of pendingEntries) {
       examplesByUid.set(
@@ -553,13 +623,22 @@ async function runAiBatchJob(ctx: AiBatchJobContext, repos: RepositoryRegistry):
             })
           : []
       )
+      if (entry.glossaryTerms && entry.glossaryTerms.length > 0) {
+        glossaryByUid.set(entry.uid, entry.glossaryTerms)
+      }
     }
 
     // Lines are packed into token-budgeted groups so the template is sent once per group
     // instead of once per line (~95% less template overhead, ~15-20x fewer requests).
     // See services/ai/batch-grouping.ts for the budget rationale.
     const templateOverhead = estimateTokens(template) + 200 // + format/examples headings
-    const groups = packEntriesIntoGroups(pendingEntries, examplesByUid, templateOverhead)
+    const groups = packEntriesIntoGroups(
+      pendingEntries,
+      examplesByUid,
+      templateOverhead,
+      undefined,
+      glossaryByUid
+    )
 
     // Modest concurrency: LLM APIs enforce requests-per-minute quotas (free tiers are tight),
     // so avoid the burst a wide pool would cause. 429s additionally trigger a shared
@@ -580,6 +659,7 @@ async function runAiBatchJob(ctx: AiBatchJobContext, repos: RepositoryRegistry):
             sourceLangName,
             targetLangName,
             examples: group.examples,
+            glossaryTerms: group.glossaryTerms,
             signal: ctx.signal
           })
           for (const entry of group.entries) {
@@ -624,6 +704,7 @@ async function runAiBatchJob(ctx: AiBatchJobContext, repos: RepositoryRegistry):
               sourceLangName,
               targetLangName,
               examples: examplesByUid.get(uid) ?? [],
+              glossaryTerms: glossaryByUid.get(uid) ?? [],
               signal: ctx.signal
             })
             emitLineDone(entry.uid, translated)
@@ -644,6 +725,22 @@ async function runAiBatchJob(ctx: AiBatchJobContext, repos: RepositoryRegistry):
 
     if (ctx.signal.aborted) summary.failed = summary.total - summary.translated
 
+    if (summary.translated > 0) {
+      recordTranslationRunSafe(repos, 'translation.batch.ai.recordRun', {
+        jobId: ctx.jobId,
+        service: providerId,
+        model,
+        modName: ctx.modName ?? null,
+        sourceLang: ctx.sourceLang,
+        targetLang: ctx.targetLang,
+        entriesTotal: summary.total,
+        entriesTranslated: summary.translated,
+        charsConsumed,
+        startedAt,
+        finishedAt: new Date().toISOString()
+      })
+    }
+
     emitBatchDone(ctx.getWindow, {
       jobId: ctx.jobId,
       ...summary,
@@ -652,6 +749,21 @@ async function runAiBatchJob(ctx: AiBatchJobContext, repos: RepositoryRegistry):
   } catch (err) {
     if (isAbortError(err) || ctx.signal.aborted) {
       summary.failed = summary.total - summary.translated
+      if (summary.translated > 0) {
+        recordTranslationRunSafe(repos, 'translation.batch.ai.recordRun.cancelled', {
+          jobId: ctx.jobId,
+          service: providerId,
+          model,
+          modName: ctx.modName ?? null,
+          sourceLang: ctx.sourceLang,
+          targetLang: ctx.targetLang,
+          entriesTotal: summary.total,
+          entriesTranslated: summary.translated,
+          charsConsumed,
+          startedAt,
+          finishedAt: new Date().toISOString()
+        })
+      }
       emitBatchDone(ctx.getWindow, { jobId: ctx.jobId, ...summary, cancelled: true })
       return
     }
@@ -744,25 +856,19 @@ async function runBatchJob(
     }
 
     if (ctx.provider === 'deepl' || ctx.provider === 'google') {
-      try {
-        repos.translationRun.create({
-          jobId: ctx.jobId,
-          service: ctx.provider,
-          modName: null,
-          sourceLang: ctx.sourceLang,
-          targetLang: ctx.targetLang,
-          entriesTotal: summary.total,
-          entriesTranslated: summary.translated,
-          charsConsumed: ctx.charAcc.value,
-          startedAt,
-          finishedAt: new Date().toISOString()
-        })
-      } catch (runErr) {
-        logError('translation.batch.recordRun', runErr, {
-          jobId: ctx.jobId,
-          provider: ctx.provider
-        })
-      }
+      recordTranslationRunSafe(repos, 'translation.batch.recordRun', {
+        jobId: ctx.jobId,
+        service: ctx.provider,
+        model: null,
+        modName: ctx.modName ?? null,
+        sourceLang: ctx.sourceLang,
+        targetLang: ctx.targetLang,
+        entriesTotal: summary.total,
+        entriesTranslated: summary.translated,
+        charsConsumed: ctx.charAcc.value,
+        startedAt,
+        finishedAt: new Date().toISOString()
+      })
     }
 
     emitBatchDone(ctx.getWindow, {
@@ -775,25 +881,19 @@ async function runBatchJob(
       summary.failed = summary.total - summary.translated
 
       if (ctx.provider === 'deepl' || ctx.provider === 'google') {
-        try {
-          repos.translationRun.create({
-            jobId: ctx.jobId,
-            service: ctx.provider,
-            modName: null,
-            sourceLang: ctx.sourceLang,
-            targetLang: ctx.targetLang,
-            entriesTotal: summary.total,
-            entriesTranslated: summary.translated,
-            charsConsumed: ctx.charAcc.value,
-            startedAt,
-            finishedAt: new Date().toISOString()
-          })
-        } catch (runErr) {
-          logError('translation.batch.recordRun.cancelled', runErr, {
-            jobId: ctx.jobId,
-            provider: ctx.provider
-          })
-        }
+        recordTranslationRunSafe(repos, 'translation.batch.recordRun.cancelled', {
+          jobId: ctx.jobId,
+          service: ctx.provider,
+          model: null,
+          modName: ctx.modName ?? null,
+          sourceLang: ctx.sourceLang,
+          targetLang: ctx.targetLang,
+          entriesTotal: summary.total,
+          entriesTranslated: summary.translated,
+          charsConsumed: ctx.charAcc.value,
+          startedAt,
+          finishedAt: new Date().toISOString()
+        })
       }
 
       emitBatchDone(ctx.getWindow, {

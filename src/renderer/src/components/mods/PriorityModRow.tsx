@@ -157,7 +157,7 @@ export function PriorityModRow({
         type="button"
         onClick={onDelete}
         title={t('actions.delete')}
-        className="text-neutral-500 hover:text-red-400 hover:bg-red-500/10 p-1.5 rounded transition-colors cursor-pointer"
+        className="cursor-pointer rounded-full p-1.5 text-[#7c7e8a] transition-colors hover:bg-red-500/12 hover:text-red-400"
       >
         <Trash2 size={15} />
       </button>

@@ -62,21 +62,21 @@ html[data-theme="polyhedron-green"], html[data-theme="duolingo-dark"] {
   line-height: 1.35rem;
   color: var(--poly-fg, #f1f1f1);
 }
-.app-modal-panel :is([class~="border-[#34343e]"], [class~="border-[#2c2e37]"],
-    [class~="border-[#4a4d58]"], [class~="border-[#1f2329]"], [class~="border-[#2a2f37]"],
-    [class~="border-neutral-800"], [class~="border-neutral-800/80"], [class~="border-neutral-700"]) {
+.app-modal-panel :is(.border-\[\#34343e\], .border-\[\#2c2e37\],
+    .border-\[\#4a4d58\], .border-\[\#1f2329\], .border-\[\#2a2f37\],
+    .border-neutral-800, .border-neutral-800\/80, .border-neutral-700) {
   border-color: var(--poly-border, #1e1e25) !important;
 }
-.app-modal-panel :is([class~="border-[#2a2c34]"], [class~="border-[#2b2e36]"], [class~="border-neutral-800/50"]) {
+.app-modal-panel :is(.border-\[\#2a2c34\], .border-\[\#2b2e36\], .border-neutral-800\/50) {
   border-color: var(--poly-border, #1b1b22) !important;
 }
-.app-modal-panel :is([class~="bg-[#15161b]"], [class~="bg-[#101115]"]) {
+.app-modal-panel :is(.bg-\[\#15161b\], .bg-\[\#101115\]) {
   background: var(--poly-surface-deep, #0b0b0e) !important;
 }
-.app-modal-panel :is([class~="bg-[#1b1c21]"], [class~="bg-[#111216]"],
-    [class~="bg-[#121318]"], [class~="bg-[#0c0d0f]"], [class~="bg-[#0a0a0c]"],
-    [class~="bg-[#0f1013]"], [class~="bg-[#0f1114]"], [class~="bg-[#131518]"],
-    [class~="bg-[#141416]"]) {
+.app-modal-panel :is(.bg-\[\#1b1c21\], .bg-\[\#111216\],
+    .bg-\[\#121318\], .bg-\[\#0c0d0f\], .bg-\[\#0a0a0c\],
+    .bg-\[\#0f1013\], .bg-\[\#0f1114\], .bg-\[\#131518\],
+    .bg-\[\#141416\]) {
   background: var(--poly-surface-deep, #0d0d11) !important;
 }
 .app-modal-panel :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select),
@@ -92,10 +92,15 @@ html[data-theme="polyhedron-green"], html[data-theme="duolingo-dark"] {
   outline: none;
 }
 /* Highlighted editors paint text in an overlay; the textarea stays transparent. */
-.app-modal-panel .highlighted-textarea-shell textarea {
+.app-modal-panel .highlighted-textarea-shell textarea,
+.app-modal-panel .prompt-editor-shell textarea,
+.poly-settings-modal .prompt-editor-shell textarea {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  caret-color: var(--poly-fg, #f1f1f1) !important;
 }
 /* Unified Antigravity search shells & result rows inside modals. */
 .app-modal-panel.game-data-source-modal .game-data-source-search,
@@ -157,7 +162,7 @@ html[data-theme="polyhedron-green"], html[data-theme="duolingo-dark"] {
   transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
 }
 /* Unified Antigravity 'Restart to apply' dark pill style for primary buttons across all modals. */
-html[data-theme] .app-modal-panel button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-button, .accent-solid-control):not([role="switch"]) {
+html[data-theme] .app-modal-panel button:is(.bg-amber-500, .bg-amber-500\/90, .accent-solid-button, .accent-solid-control):not([role="switch"]) {
   border-radius: 9999px !important;
   background-color: var(--poly-surface, #17171c) !important;
   border: 1px solid var(--poly-border-strong, #2c2c35) !important;
@@ -165,7 +170,7 @@ html[data-theme] .app-modal-panel button:is([class~="bg-amber-500"], [class~="bg
   box-shadow: none !important;
   font-weight: 500 !important;
 }
-html[data-theme] .app-modal-panel button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-button, .accent-solid-control):not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed):not([role="switch"]):hover {
+html[data-theme] .app-modal-panel button:is(.bg-amber-500, .bg-amber-500\/90, .accent-solid-button, .accent-solid-control):not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed):not([role="switch"]):hover {
   background-color: var(--poly-surface-elevated, #23232a) !important;
   border-color: var(--poly-border-strong, #3a3a45) !important;
   color: #ffffff !important;
@@ -177,13 +182,16 @@ html[data-theme] .app-modal-panel button:is([class~="bg-amber-500"], [class~="bg
   filter: none !important;
 }
 html[data-theme] .app-content-shell main button.game-data-list-entry:not([data-game-data-selected="true"]):hover {
-  background-color: var(--poly-surface-elevated, #1d1d24) !important;
+  background-color: var(--poly-surface-hover, #1d1d24) !important;
+  color: var(--poly-fg, #f1f1f1) !important;
   border-color: transparent !important;
   box-shadow: none !important;
   filter: none !important;
 }
+html[data-theme] .app-content-shell main button.game-data-list-entry[data-game-data-selected="true"],
 html[data-theme] .app-content-shell main button.game-data-list-entry[data-game-data-selected="true"]:hover {
   background-color: var(--poly-surface-elevated, #22222b) !important;
+  color: var(--poly-fg, #ffffff) !important;
   border-color: transparent !important;
   box-shadow: none !important;
   filter: none !important;
@@ -233,6 +241,11 @@ input:not(:disabled):is(:not([type]), [type="text"], [type="search"], [type="ema
 .poly-larian-tag {
   background-color: var(--poly-larian-tag-bg, rgb(168 85 247 / 16%));
   color: var(--poly-larian-tag-fg, #d8b4fe);
+}
+
+.poly-placeholder-tag {
+  background-color: rgb(var(--poly-accent-rgb, 140 82 255) / 14%);
+  color: var(--poly-accent, #8c52ff);
 }
 
 .translation-selection-checkbox {
@@ -359,6 +372,11 @@ html[data-theme="liquid-glass"] :is(.project-search-input, .project-name-input):
   box-shadow: none !important;
 }
 
+/* Keep active toggle switch knobs white with a crisp subtle shadow so they stay distinct on bright accents. */
+button[role="switch"][aria-checked="true"] > span {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+}
+
 /* Keep native scrolling available without reserving a dead scrollbar gutter
    on Windows when a dropdown is shorter than its max height. */
 .themed-select-options {
@@ -389,7 +407,7 @@ html body .titlebar-close-button:hover {
 .dialogue-tree-item:hover,
 .dialogue-tree-choice:not([aria-current="true"]):hover {
   border: 0 !important;
-  background-color: var(--poly-surface-elevated, #1d1d24) !important;
+  background-color: var(--poly-surface-hover, #1d1d24) !important;
   color: var(--poly-fg, #f1f1f1) !important;
 }
 
@@ -427,7 +445,7 @@ html[data-theme] .app-content-shell main button.dialogue-tree-choice:focus-visib
 }
 
 html[data-theme] .app-content-shell main button.dialogue-tree-choice:not([aria-current="true"]):hover {
-  background-color: var(--poly-surface-elevated, #1d1d24) !important;
+  background-color: var(--poly-surface-hover, #1d1d24) !important;
   color: var(--poly-fg, #f1f1f1) !important;
 }
 
@@ -449,7 +467,7 @@ html[data-theme] .app-content-shell aside button.translation-special-filter-opti
 
 html[data-theme] .app-content-shell aside button.game-data-list-row:not(.is-selected):hover,
 html[data-theme] .app-content-shell aside button.translation-special-filter-option:not(.is-selected):hover {
-  background-color: var(--poly-surface-elevated, #1d1d24) !important;
+  background-color: var(--poly-surface-hover, #1d1d24) !important;
   color: var(--poly-fg, #f1f1f1) !important;
 }
 
@@ -561,7 +579,7 @@ html[data-theme] .app-content-shell aside button.translation-special-filter-opti
 
 /* Game Data selection follows the configurable theme accent instead of the
    default amber text used by Tailwind utility classes. */
-aside div.polyhedron-scroll button[class~="bg-amber-500/10"] {
+aside div.polyhedron-scroll button.bg-amber-500\/10 {
   background-color: color-mix(in srgb, var(--color-amber-500) 10%, transparent) !important;
   color: color-mix(in srgb, var(--color-amber-500) 72%, white) !important;
 }
@@ -579,56 +597,56 @@ aside div.polyhedron-scroll button[class~="bg-amber-500/10"] {
   src: url("./fonts/GoogleSans-Regular.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  font-display: block;
 }
 @font-face {
   font-family: "Google Sans";
   src: url("./fonts/GoogleSans-Italic.woff2") format("woff2");
   font-style: italic;
   font-weight: 400;
-  font-display: swap;
+  font-display: block;
 }
 @font-face {
   font-family: "Google Sans";
   src: url("./fonts/GoogleSans-Medium.woff2") format("woff2");
   font-style: normal;
   font-weight: 500;
-  font-display: swap;
+  font-display: block;
 }
 @font-face {
   font-family: "Google Sans";
   src: url("./fonts/GoogleSans-MediumItalic.woff2") format("woff2");
   font-style: italic;
   font-weight: 500;
-  font-display: swap;
+  font-display: block;
 }
 @font-face {
   font-family: "Google Sans";
   src: url("./fonts/GoogleSans-SemiBold.woff2") format("woff2");
   font-style: normal;
   font-weight: 600;
-  font-display: swap;
+  font-display: block;
 }
 @font-face {
   font-family: "Google Sans";
   src: url("./fonts/GoogleSans-SemiBoldItalic.woff2") format("woff2");
   font-style: italic;
   font-weight: 600;
-  font-display: swap;
+  font-display: block;
 }
 @font-face {
   font-family: "Google Sans";
   src: url("./fonts/GoogleSans-Bold.woff2") format("woff2");
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
+  font-display: block;
 }
 @font-face {
   font-family: "Google Sans";
   src: url("./fonts/GoogleSans-BoldItalic.woff2") format("woff2");
   font-style: italic;
   font-weight: 700;
-  font-display: swap;
+  font-display: block;
 }
 
 /* Theme palettes. Tailwind's amber utilities resolve through these tokens,
@@ -770,8 +788,8 @@ aside div.polyhedron-scroll button[class~="bg-amber-500/10"] {
 }
 
 /* Accent-filled buttons use the foreground selected in Settings. */
-button[class~="bg-amber-500"],
-button[class~="bg-amber-500/90"] {
+button.bg-amber-500,
+button.bg-amber-500\/90 {
   color: var(--poly-accent-foreground, #fff) !important;
 }
 
@@ -813,9 +831,9 @@ html[data-theme="liquid-glass"] .sidebar-shell,
 html[data-theme="liquid-glass"] .app-content-shell main {
   background-color: rgb(8 13 20 / 78%);
 }
-html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#141416]"],
-html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#131518]"],
-html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#0f1114]"] {
+html[data-theme="liquid-glass"] .app-content-shell .bg-\[\#141416\],
+html[data-theme="liquid-glass"] .app-content-shell .bg-\[\#131518\],
+html[data-theme="liquid-glass"] .app-content-shell .bg-\[\#0f1114\] {
   background-color: rgb(21 32 45 / 56%);
   border-color: rgb(var(--poly-accent-rgb, 237 28 36) / 18%);
   box-shadow:
@@ -841,20 +859,12 @@ html[data-theme] .app-content-shell main button.game-data-folder-toggle:hover {
   filter: none !important;
 }
 html[data-theme] .app-content-shell main .game-data-folder-row:hover {
-  background-color: var(--poly-surface-elevated, #1d1d24) !important;
+  background-color: var(--poly-surface-hover, #1d1d24) !important;
 }
 html[data-theme] .app-content-shell main button.game-data-folder-add:hover {
   background-color: var(--poly-surface-elevated, #22222b) !important;
   border-color: transparent !important;
   color: var(--poly-fg, #ffffff) !important;
-  box-shadow: none !important;
-  filter: none !important;
-}
-html[data-theme] .app-content-shell main button.game-data-entry-context-menu-option:hover,
-html[data-theme] .app-content-shell main button.game-data-entry-context-menu-option:focus,
-html[data-theme] .app-content-shell main button.game-data-entry-context-menu-option:focus-visible {
-  background-color: var(--poly-surface-elevated, #23232b) !important;
-  border-color: transparent !important;
   box-shadow: none !important;
   filter: none !important;
 }
@@ -866,51 +876,51 @@ html[data-theme="liquid-glass"] .app-content-shell main button.workspace-action-
   border-color: rgb(38 38 42 / 80%);
   box-shadow: none;
 }
-html[data-theme="liquid-glass"] .app-content-shell main button[class~="bg-amber-500"],
-html[data-theme="liquid-glass"] .app-content-shell main button[class~="bg-amber-500/90"] {
+html[data-theme="liquid-glass"] .app-content-shell main button.bg-amber-500,
+html[data-theme="liquid-glass"] .app-content-shell main button.bg-amber-500\/90 {
   color: #071018;
   box-shadow: none;
 }
 
 /* Duolingo-style primary buttons: a small lower shadow gives the button
    the tactile “press into the page” motion without changing button layout. */
-html[data-theme="classic"] .app-content-shell main button[class~="bg-amber-500"],
-html[data-theme="classic"] .app-content-shell main button[class~="bg-amber-500/90"] {
+html[data-theme="classic"] .app-content-shell main button.bg-amber-500,
+html[data-theme="classic"] .app-content-shell main button.bg-amber-500\/90 {
   box-shadow: 0 3px 0 var(--color-amber-700, #a80f15);
   transition:
     transform 120ms ease,
     box-shadow 120ms ease,
     filter 120ms ease;
 }
-html[data-theme="classic"] .app-content-shell main button[class~="bg-amber-500"]:hover,
-html[data-theme="classic"] .app-content-shell main button[class~="bg-amber-500/90"]:hover {
+html[data-theme="classic"] .app-content-shell main button.bg-amber-500:hover,
+html[data-theme="classic"] .app-content-shell main button.bg-amber-500\/90:hover {
   filter: brightness(1.08);
 }
-html[data-theme="classic"] .app-content-shell main button[class~="bg-amber-500"]:active,
-html[data-theme="classic"] .app-content-shell main button[class~="bg-amber-500/90"]:active {
+html[data-theme="classic"] .app-content-shell main button.bg-amber-500:active,
+html[data-theme="classic"] .app-content-shell main button.bg-amber-500\/90:active {
   transform: none;
 }
 
-html[data-theme="polyhedron-green"] .app-content-shell main button[class~="bg-amber-500"],
-html[data-theme="polyhedron-green"] .app-content-shell main button[class~="bg-amber-500/90"],
-html[data-theme="duolingo-dark"] .app-content-shell main button[class~="bg-amber-500"],
-html[data-theme="duolingo-dark"] .app-content-shell main button[class~="bg-amber-500/90"] {
+html[data-theme="polyhedron-green"] .app-content-shell main button.bg-amber-500,
+html[data-theme="polyhedron-green"] .app-content-shell main button.bg-amber-500\/90,
+html[data-theme="duolingo-dark"] .app-content-shell main button.bg-amber-500,
+html[data-theme="duolingo-dark"] .app-content-shell main button.bg-amber-500\/90 {
   box-shadow: 0 3px 0 #347a02;
   transition:
     transform 120ms ease,
     box-shadow 120ms ease,
     filter 120ms ease;
 }
-html[data-theme="polyhedron-green"] .app-content-shell main button[class~="bg-amber-500"]:hover,
-html[data-theme="polyhedron-green"] .app-content-shell main button[class~="bg-amber-500/90"]:hover,
-html[data-theme="duolingo-dark"] .app-content-shell main button[class~="bg-amber-500"]:hover,
-html[data-theme="duolingo-dark"] .app-content-shell main button[class~="bg-amber-500/90"]:hover {
+html[data-theme="polyhedron-green"] .app-content-shell main button.bg-amber-500:hover,
+html[data-theme="polyhedron-green"] .app-content-shell main button.bg-amber-500\/90:hover,
+html[data-theme="duolingo-dark"] .app-content-shell main button.bg-amber-500:hover,
+html[data-theme="duolingo-dark"] .app-content-shell main button.bg-amber-500\/90:hover {
   filter: brightness(1.08);
 }
-html[data-theme="polyhedron-green"] .app-content-shell main button[class~="bg-amber-500"]:active,
-html[data-theme="polyhedron-green"] .app-content-shell main button[class~="bg-amber-500/90"]:active,
-html[data-theme="duolingo-dark"] .app-content-shell main button[class~="bg-amber-500"]:active,
-html[data-theme="duolingo-dark"] .app-content-shell main button[class~="bg-amber-500/90"]:active {
+html[data-theme="polyhedron-green"] .app-content-shell main button.bg-amber-500:active,
+html[data-theme="polyhedron-green"] .app-content-shell main button.bg-amber-500\/90:active,
+html[data-theme="duolingo-dark"] .app-content-shell main button.bg-amber-500:active,
+html[data-theme="duolingo-dark"] .app-content-shell main button.bg-amber-500\/90:active {
   transform: none;
 }
 
@@ -927,11 +937,11 @@ html[data-theme="duolingo-dark"] .app-content-shell main button:not(:disabled) {
 html[data-theme="polyhedron-green"]
   .app-content-shell
   main
-  button:not(:disabled):not([class~="bg-amber-500"]):not([class~="bg-amber-500/90"]),
+  button:not(:disabled):not(.bg-amber-500):not(.bg-amber-500\/90),
 html[data-theme="duolingo-dark"]
   .app-content-shell
   main
-  button:not(:disabled):not([class~="bg-amber-500"]):not([class~="bg-amber-500/90"]) {
+  button:not(:disabled):not(.bg-amber-500):not(.bg-amber-500\/90) {
   box-shadow: 0 2px 0 #31557d;
 }
 html[data-theme="polyhedron-green"] .app-content-shell main button:not(:disabled):hover,
@@ -945,10 +955,10 @@ html[data-theme="duolingo-dark"] .app-content-shell main button:not(:disabled):a
 
 /* Slightly softer cards and fields complete the friendlier interface without
    changing the layout or making the translation grid less compact. */
-html[data-theme="polyhedron-green"] [class~="rounded-lg"],
-html[data-theme="polyhedron-green"] [class~="rounded-xl"],
-html[data-theme="duolingo-dark"] [class~="rounded-lg"],
-html[data-theme="duolingo-dark"] [class~="rounded-xl"] {
+html[data-theme="polyhedron-green"] .rounded-lg,
+html[data-theme="polyhedron-green"] .rounded-xl,
+html[data-theme="duolingo-dark"] .rounded-lg,
+html[data-theme="duolingo-dark"] .rounded-xl {
   border-color: color-mix(in srgb, var(--color-amber-500) 18%, #2a2f37);
 }
 
@@ -1045,32 +1055,32 @@ html[data-theme="duolingo-dark"] .translate-grid-header {
 
 /* Re-skin shared hard-coded surfaces used throughout the existing pages. */
 html[data-theme]:not([data-theme="classic"]) body,
-html[data-theme]:not([data-theme="classic"]) [class~="bg-neutral-950"] {
+html[data-theme]:not([data-theme="classic"]) .bg-neutral-950 {
   background-color: var(--color-background);
 }
-html[data-theme]:not([data-theme="classic"]) [class~="bg-[#0c0d0f]"],
-html[data-theme]:not([data-theme="classic"]) [class~="bg-[#0a0a0c]"] {
+html[data-theme]:not([data-theme="classic"]) .bg-\[\#0c0d0f\],
+html[data-theme]:not([data-theme="classic"]) .bg-\[\#0a0a0c\] {
   background-color: color-mix(in srgb, var(--color-background) 78%, black);
 }
-html[data-theme]:not([data-theme="classic"]) [class~="bg-[#0f1114]"],
-html[data-theme]:not([data-theme="classic"]) [class~="bg-[#131518]"],
-html[data-theme]:not([data-theme="classic"]) [class~="bg-[#131518]/70"],
-html[data-theme]:not([data-theme="classic"]) [class~="bg-[#141416]"] {
+html[data-theme]:not([data-theme="classic"]) .bg-\[\#0f1114\],
+html[data-theme]:not([data-theme="classic"]) .bg-\[\#131518\],
+html[data-theme]:not([data-theme="classic"]) .bg-\[\#131518\]\/70,
+html[data-theme]:not([data-theme="classic"]) .bg-\[\#141416\] {
   background-color: color-mix(in srgb, var(--color-background-soft) 80%, var(--color-background));
 }
-html[data-theme]:not([data-theme="classic"]) [class~="border-[#1f2329]"],
-html[data-theme]:not([data-theme="classic"]) [class~="border-[#2a2f37]"],
-html[data-theme]:not([data-theme="classic"]) [class~="border-neutral-800"],
-html[data-theme]:not([data-theme="classic"]) [class~="border-neutral-800/80"] {
+html[data-theme]:not([data-theme="classic"]) .border-\[\#1f2329\],
+html[data-theme]:not([data-theme="classic"]) .border-\[\#2a2f37\],
+html[data-theme]:not([data-theme="classic"]) .border-neutral-800,
+html[data-theme]:not([data-theme="classic"]) .border-neutral-800\/80 {
   border-color: color-mix(in srgb, var(--color-amber-500) 6%, #2a2f37);
 }
 
 /* Theme-aware hover surfaces for translation rows, lists and sidebar items. */
-html[data-theme]:not([data-theme="classic"]) [class~="hover:bg-[#131518]"]:hover,
-html[data-theme]:not([data-theme="classic"]) [class~="hover:bg-[#131518]/60"]:hover,
-html[data-theme]:not([data-theme="classic"]) [class~="hover:bg-[#181b1f]"]:hover,
-html[data-theme]:not([data-theme="classic"]) [class~="hover:bg-[#1c1f24]"]:hover,
-html[data-theme]:not([data-theme="classic"]) [class~="hover:bg-[#1f2329]"]:hover {
+html[data-theme]:not([data-theme="classic"]) .hover\:bg-\[\#131518\]:hover,
+html[data-theme]:not([data-theme="classic"]) .hover\:bg-\[\#131518\]\/60:hover,
+html[data-theme]:not([data-theme="classic"]) .hover\:bg-\[\#181b1f\]:hover,
+html[data-theme]:not([data-theme="classic"]) .hover\:bg-\[\#1c1f24\]:hover,
+html[data-theme]:not([data-theme="classic"]) .hover\:bg-\[\#1f2329\]:hover {
   background-color: color-mix(in srgb, var(--color-amber-500) 10%, var(--color-background-soft));
 }
 
@@ -1169,9 +1179,9 @@ html {
 
 /* Liquid Glass final surface overrides (kept last so shared theme rules do not
    flatten the translucent panels). */
-html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#141416]"],
-html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#131518]"],
-html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#0f1114]"] {
+html[data-theme="liquid-glass"] .app-content-shell .bg-\[\#141416\],
+html[data-theme="liquid-glass"] .app-content-shell .bg-\[\#131518\],
+html[data-theme="liquid-glass"] .app-content-shell .bg-\[\#0f1114\] {
   background-color: rgb(21 32 45 / 56%);
   border-color: rgb(var(--poly-accent-rgb, 237 28 36) / 18%);
   box-shadow:
@@ -1179,8 +1189,8 @@ html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#0f1114]"] {
     0 12px 30px rgb(0 0 0 / 18%);
   backdrop-filter: blur(18px) saturate(125%);
 }
-html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#0c0d0f]"],
-html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#0a0a0c]"] {
+html[data-theme="liquid-glass"] .app-content-shell .bg-\[\#0c0d0f\],
+html[data-theme="liquid-glass"] .app-content-shell .bg-\[\#0a0a0c\] {
   background-color: rgb(5 10 16 / 62%);
 }
 
@@ -1367,21 +1377,21 @@ html[data-theme="liquid-glass"] .app-content-shell main {
   background-color: var(--poly-bg, #050505);
   color: var(--poly-fg, #f1f1f1);
 }
-html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#0c0d0f]"],
-html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#0a0a0c]"] {
+html[data-theme="liquid-glass"] .app-content-shell .bg-\[\#0c0d0f\],
+html[data-theme="liquid-glass"] .app-content-shell .bg-\[\#0a0a0c\] {
   background-color: var(--poly-surface-deep, #090909);
   border-color: var(--poly-border, #252525);
 }
-html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#131518]"],
-html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#141416]"],
-html[data-theme="liquid-glass"] .app-content-shell [class~="bg-[#0f1114]"] {
+html[data-theme="liquid-glass"] .app-content-shell .bg-\[\#131518\],
+html[data-theme="liquid-glass"] .app-content-shell .bg-\[\#141416\],
+html[data-theme="liquid-glass"] .app-content-shell .bg-\[\#0f1114\] {
   background-color: var(--poly-surface, #101010);
   border-color: var(--poly-border-strong, #292929);
 }
-html[data-theme="liquid-glass"] .app-content-shell [class~="border-[#1f2329]"],
-html[data-theme="liquid-glass"] .app-content-shell [class~="border-[#2a2f37]"],
-html[data-theme="liquid-glass"] .app-content-shell [class~="border-neutral-800"],
-html[data-theme="liquid-glass"] .app-content-shell [class~="border-neutral-800/80"] {
+html[data-theme="liquid-glass"] .app-content-shell .border-\[\#1f2329\],
+html[data-theme="liquid-glass"] .app-content-shell .border-\[\#2a2f37\],
+html[data-theme="liquid-glass"] .app-content-shell .border-neutral-800,
+html[data-theme="liquid-glass"] .app-content-shell .border-neutral-800\/80 {
   border-color: var(--poly-border-strong, #292929);
 }
 html[data-theme="liquid-glass"] .app-content-shell main button:not(:disabled):not(.translate-row-ghost-btn):not(.translate-gender-btn):not(.translate-status-btn):not(.translate-batch-pill):not(.translate-uid-pill):not(.translate-pagination-btn) {
@@ -1399,16 +1409,16 @@ html[data-theme="liquid-glass"] .app-content-shell main button:not(:disabled):no
   color: var(--poly-fg, #ffffff);
   box-shadow: none;
 }
-html[data-theme="liquid-glass"] .app-content-shell main button[class~="bg-amber-500"],
-html[data-theme="liquid-glass"] .app-content-shell main button[class~="bg-amber-500/90"] {
+html[data-theme="liquid-glass"] .app-content-shell main button.bg-amber-500,
+html[data-theme="liquid-glass"] .app-content-shell main button.bg-amber-500\/90 {
   border-color: var(--poly-accent, #ed1c24);
   border-radius: 999px;
   background-color: var(--poly-accent, #ed1c24);
   color: #ffffff;
   box-shadow: none;
 }
-html[data-theme="liquid-glass"] .app-content-shell main button[class~="bg-amber-500"]:hover,
-html[data-theme="liquid-glass"] .app-content-shell main button[class~="bg-amber-500/90"]:hover {
+html[data-theme="liquid-glass"] .app-content-shell main button.bg-amber-500:hover,
+html[data-theme="liquid-glass"] .app-content-shell main button.bg-amber-500\/90:hover {
   background-color: var(--color-amber-400, #ff454c);
   border-color: var(--color-amber-400, #ff454c);
   box-shadow: none;
@@ -1430,18 +1440,18 @@ html[data-theme="liquid-glass"] .app-content-shell main input.settings-default-i
 html[data-theme="liquid-glass"] .app-content-shell main input.settings-accent-input {
   background-color: #101010;
 }
-html[data-theme="liquid-glass"] .app-content-shell [class~="text-neutral-500"] {
+html[data-theme="liquid-glass"] .app-content-shell .text-neutral-500 {
   color: #777777;
 }
-html[data-theme="liquid-glass"] .app-content-shell [class~="text-neutral-400"] {
+html[data-theme="liquid-glass"] .app-content-shell .text-neutral-400 {
   color: #a3a3a3;
 }
-html[data-theme="liquid-glass"] .app-content-shell [class~="text-neutral-300"],
-html[data-theme="liquid-glass"] .app-content-shell [class~="text-neutral-200"] {
+html[data-theme="liquid-glass"] .app-content-shell .text-neutral-300,
+html[data-theme="liquid-glass"] .app-content-shell .text-neutral-200 {
   color: #e7e7e7;
 }
-html[data-theme="liquid-glass"] .app-content-shell [class~="text-amber-400"],
-html[data-theme="liquid-glass"] .app-content-shell [class~="text-amber-500"] {
+html[data-theme="liquid-glass"] .app-content-shell .text-amber-400,
+html[data-theme="liquid-glass"] .app-content-shell .text-amber-500 {
   color: var(--poly-accent, #ed1c24);
 }
 
@@ -1683,7 +1693,7 @@ html[data-theme="liquid-glass"] .sidebar-shell:focus-within {
     inset 0 -1px 0 rgb(0 0 0 / 28%),
     0 18px 44px rgb(0 0 0 / 44%),
     0 0 28px rgb(var(--poly-accent-rgb, 237 28 36) / 10%) !important;
-  transform: translateX(-50%) translateY(0) !important;
+  transform: translateX(-50%) translateY(0);
 }
 
 /* The dock stays over the full-height scrollport, not in a separate footer band. */
@@ -2040,6 +2050,7 @@ html[data-theme="liquid-glass"] .mods-page-main {
 /* Embedded Mods cards do not need their own dock padding. */
 html[data-theme="liquid-glass"] .mods-embedded .mods-page-main {
   padding-bottom: 0 !important;
+  scrollbar-gutter: auto;
 }
 /* Maximum scroll aligns the final Settings card immediately above the dock. */
 html[data-theme="liquid-glass"] .settings-page-shell {
@@ -2052,10 +2063,14 @@ html[data-theme="liquid-glass"] .workspace-page-shell,
 html[data-theme="liquid-glass"] .app-dock-scroll {
   padding-bottom: var(--app-dock-clearance, 82px) !important;
 }
+html[data-theme="liquid-glass"] .poly-settings-modal .workspace-page-shell,
+html[data-theme="liquid-glass"] .poly-settings-modal .app-dock-scroll {
+  padding-bottom: 0 !important;
+}
 html[data-theme="liquid-glass"] .mods-embedded {
   scroll-margin-bottom: var(--app-dock-clearance, 82px);
 }
-html[data-theme="liquid-glass"] .translate-idle-content > [class~="p-8"] {
+html[data-theme="liquid-glass"] .translate-idle-content > .p-8 {
   padding-bottom: 0;
 }
 
@@ -3153,14 +3168,18 @@ html[data-theme="liquid-glass"] .translation-pagination-controls {
 /* Glossary pagination: hide duplicate range text. */
 
 
-/* The title-bar mark inherits the monochrome icon palette (#bcbdc5 -> #ffffff). */
+/* The title-bar mark inherits the monochrome icon palette (#bcbdc5 -> #ffffff),
+   unless the user enables accent tinting in Appearance → App Icon. */
 .titlebar-brand-logo {
   display: block;
+}
+html[data-titlebar-logo-accent="true"] .titlebar-brand-logo {
+  color: var(--poly-accent, #2F71E3) !important;
 }
 @keyframes polyDropdownIn {
   0% {
     opacity: 0;
-    transform: translate3d(0, -3px, 0) scale(0.97);
+    transform: translate3d(0, -5px, 0) scale(0.96);
   }
   100% {
     opacity: 1;
@@ -3170,7 +3189,7 @@ html[data-theme="liquid-glass"] .translation-pagination-controls {
 @keyframes polyDropdownInUp {
   0% {
     opacity: 0;
-    transform: translate3d(0, 3px, 0) scale(0.97);
+    transform: translate3d(0, 5px, 0) scale(0.96);
   }
   100% {
     opacity: 1;
@@ -3180,7 +3199,7 @@ html[data-theme="liquid-glass"] .translation-pagination-controls {
 @keyframes polySubmenuInRight {
   0% {
     opacity: 0;
-    transform: translate3d(-4px, 0, 0) scale(0.97);
+    transform: translate3d(-5px, 0, 0) scale(0.96);
   }
   100% {
     opacity: 1;
@@ -3190,28 +3209,57 @@ html[data-theme="liquid-glass"] .translation-pagination-controls {
 @keyframes polySubmenuInLeft {
   0% {
     opacity: 0;
-    transform: translate3d(4px, 0, 0) scale(0.97);
+    transform: translate3d(5px, 0, 0) scale(0.96);
   }
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
 }
-.poly-dropdown-in {
+.poly-dropdown-in,
+.poly-menu-animate-in {
   will-change: transform, opacity;
-  animation: polyDropdownIn 115ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: polyDropdownIn 145ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .poly-dropdown-in-up {
   will-change: transform, opacity;
-  animation: polyDropdownInUp 115ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: polyDropdownInUp 145ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .poly-submenu-in-right {
   will-change: transform, opacity;
-  animation: polySubmenuInRight 110ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: polySubmenuInRight 135ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .poly-submenu-in-left {
   will-change: transform, opacity;
-  animation: polySubmenuInLeft 110ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: polySubmenuInLeft 135ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes polyTooltipInTop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 3px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes polyTooltipInBottom {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -3px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+.poly-tooltip-in-top {
+  will-change: transform, opacity;
+  animation: polyTooltipInTop 145ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.poly-tooltip-in-bottom {
+  will-change: transform, opacity;
+  animation: polyTooltipInBottom 145ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Subtle Antigravity elevation on floating menus & dropdowns (dark mode) */
@@ -3222,8 +3270,8 @@ html[data-theme="liquid-glass"]:not([data-color-mode="light"]) :is([role="menu"]
 }
 
 /* Strong contrast mode: crisp borders and higher-contrast secondary labels. */
-html[data-contrast="strong"] .app-content-shell [class~="text-neutral-500"],
-html[data-contrast="strong"] .app-content-shell [class~="text-neutral-400"] {
+html[data-contrast="strong"] .app-content-shell .text-neutral-500,
+html[data-contrast="strong"] .app-content-shell .text-neutral-400 {
   color: #c2c4ce;
 }
 html[data-contrast="strong"] input:focus-visible,
@@ -3233,21 +3281,55 @@ html[data-contrast="strong"] button:focus-visible {
   outline-offset: 1px;
 }
 
-/* Compact translation rows mode */
-html[data-compact-rows="true"] .translate-entry-row {
+/* Compact translation rows mode — genuinely tighten vertical padding & gaps */
+html[data-compact-rows="true"] .translate-index-cell,
+html[data-compact-rows="true"] .translate-source-cell,
+html[data-compact-rows="true"] .translate-target-cell {
+  padding-top: 0.45rem !important;
+  padding-bottom: 0.45rem !important;
+  gap: 0.35rem !important;
+}
+html[data-compact-rows="true"] .translate-source-cell .translation-source-text {
+  line-height: 1.45 !important;
+}
+html[data-compact-rows="true"] .translate-target-cell .highlighted-textarea-shell textarea,
+html[data-compact-rows="true"] .translate-target-cell .highlighted-textarea-shell [aria-hidden="true"] {
+  padding-top: 0.3rem !important;
+  padding-bottom: 0.3rem !important;
+  line-height: 1.45 !important;
+}
+html[data-compact-rows="true"] .translate-entry-card .translate-card-header {
+  padding-top: 0.35rem !important;
+  padding-bottom: 0.35rem !important;
+}
+html[data-compact-rows="true"] .translate-entry-card .translate-card-body {
+  padding-top: 0.55rem !important;
+  padding-bottom: 0.55rem !important;
+  gap: 0.5rem !important;
+}
+html[data-compact-rows="true"] .translate-entry-card .translate-card-footer {
   padding-top: 0.35rem !important;
   padding-bottom: 0.35rem !important;
 }
 
 /* Editor layout width preference */
 html[data-editor-width="narrow"] .app-route-viewport > div {
-  max-width: 960px;
+  max-width: 1080px;
+  margin-inline: auto;
+  width: 100%;
+}
+html[data-editor-width="medium"] .app-route-viewport > div {
+  max-width: 1360px;
   margin-inline: auto;
   width: 100%;
 }
 html[data-editor-width="wide"] .app-route-viewport > div {
-  max-width: 1600px;
+  max-width: 1680px;
   margin-inline: auto;
+  width: 100%;
+}
+html[data-editor-width="fill"] .app-route-viewport > div {
+  max-width: none;
   width: 100%;
 }
 
@@ -3286,13 +3368,13 @@ html[data-seasonal="true"] .text-search-input-shell {
 .poly-settings-modal .app-panel-surface > div:nth-child(2) {
   padding: 1.15rem !important;
 }
-.poly-settings-modal :is([class~="bg-[#141416]"], [class~="bg-[#131518]"], [class~="bg-[#0f1114]"]) {
+.poly-settings-modal :is(.bg-\[\#141416\], .bg-\[\#131518\], .bg-\[\#0f1114\]) {
   background-color: var(--poly-surface-deep, #09090b);
 }
-.poly-settings-modal :is([class~="bg-[#0a0a0c]"], [class~="bg-[#0c0d0f]"]) {
+.poly-settings-modal :is(.bg-\[\#0a0a0c\], .bg-\[\#0c0d0f\]) {
   background-color: var(--poly-bg, #070708);
 }
-.poly-settings-modal :is([class~="border-[#1f2329]"], [class~="border-neutral-800"], [class~="border-neutral-800/80"], [class~="border-neutral-800/50"]) {
+.poly-settings-modal :is(.border-\[\#1f2329\], .border-neutral-800, .border-neutral-800\/80, .border-neutral-800\/50) {
   border-color: var(--poly-border, #19191f);
 }
 .poly-settings-modal .app-panel-surface :is(input[type="text"], input[type="password"], input[type="number"], textarea, select) {
@@ -3311,7 +3393,7 @@ html[data-seasonal="true"] .text-search-input-shell {
   border-color: var(--poly-border, #23232a);
   border-radius: 0.75rem;
 }
-.poly-settings-modal .mods-page-main button[class~="rounded-md"]:not(.manage-mod-search button) {
+.poly-settings-modal .mods-page-main button.rounded-md:not(.manage-mod-search button) {
   border-radius: 9999px;
 }
 /* User-configurable accent color. ThemeContext updates these variables at runtime. */
@@ -3322,14 +3404,14 @@ html[data-theme="liquid-glass"] .accent-solid-button {
 }
 
 /* Disabled actions must also keep clean flat state. */
-button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-button, .accent-solid-control):is(:disabled, [aria-disabled="true"], [class~="cursor-not-allowed"]) {
+button:is(.bg-amber-500, .bg-amber-500\/90, .accent-solid-button, .accent-solid-control):is(:disabled, [aria-disabled="true"], .cursor-not-allowed) {
   background-color: var(--poly-accent, var(--color-amber-500, #ed1c24)) !important;
   border-color: var(--poly-accent, var(--color-amber-500, #ed1c24)) !important;
   color: var(--poly-accent-foreground, #fff) !important;
   box-shadow: none !important;
   filter: none !important;
 }
-button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-button, .accent-solid-control):is(:disabled, [aria-disabled="true"], [class~="cursor-not-allowed"]):active {
+button:is(.bg-amber-500, .bg-amber-500\/90, .accent-solid-button, .accent-solid-control):is(:disabled, [aria-disabled="true"], .cursor-not-allowed):active {
   transform: none !important;
   translate: none !important;
 }
@@ -3346,14 +3428,14 @@ button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-but
 
 /* Selected accent-tinted controls keep their own tint on hover. Exact class
    tokens intentionally exclude hover-only backgrounds and solid actions. */
-button[class~="bg-amber-500/5"] { --selected-accent-surface: color-mix(in srgb, var(--color-amber-500) 5%, transparent); }
-button[class~="bg-amber-500/10"] { --selected-accent-surface: color-mix(in srgb, var(--color-amber-500) 10%, transparent); }
-button[class~="bg-amber-500/12"] { --selected-accent-surface: color-mix(in srgb, var(--color-amber-500) 12%, transparent); }
-button[class~="bg-amber-500/15"] { --selected-accent-surface: color-mix(in srgb, var(--color-amber-500) 15%, transparent); }
-button[class~="bg-amber-500/20"] { --selected-accent-surface: color-mix(in srgb, var(--color-amber-500) 20%, transparent); }
-button[class~="bg-amber-400/5"] { --selected-accent-surface: color-mix(in srgb, var(--color-amber-400) 5%, transparent); }
-button[class~="bg-amber-400/10"] { --selected-accent-surface: color-mix(in srgb, var(--color-amber-400) 10%, transparent); }
-html[data-theme] button:is([class~="bg-amber-500/5"], [class~="bg-amber-500/10"], [class~="bg-amber-500/12"], [class~="bg-amber-500/15"], [class~="bg-amber-500/20"], [class~="bg-amber-400/5"], [class~="bg-amber-400/10"]):not(:disabled):not([aria-disabled="true"]):hover {
+button.bg-amber-500\/5 { --selected-accent-surface: color-mix(in srgb, var(--color-amber-500) 5%, transparent); }
+button.bg-amber-500\/10 { --selected-accent-surface: color-mix(in srgb, var(--color-amber-500) 10%, transparent); }
+button.bg-amber-500\/12 { --selected-accent-surface: color-mix(in srgb, var(--color-amber-500) 12%, transparent); }
+button.bg-amber-500\/15 { --selected-accent-surface: color-mix(in srgb, var(--color-amber-500) 15%, transparent); }
+button.bg-amber-500\/20 { --selected-accent-surface: color-mix(in srgb, var(--color-amber-500) 20%, transparent); }
+button.bg-amber-400\/5 { --selected-accent-surface: color-mix(in srgb, var(--color-amber-400) 5%, transparent); }
+button.bg-amber-400\/10 { --selected-accent-surface: color-mix(in srgb, var(--color-amber-400) 10%, transparent); }
+html[data-theme] button:is(.bg-amber-500\/5, .bg-amber-500\/10, .bg-amber-500\/12, .bg-amber-500\/15, .bg-amber-500\/20, .bg-amber-400\/5, .bg-amber-400\/10):not(:disabled):not([aria-disabled="true"]):hover {
   background-color: var(--selected-accent-surface) !important;
   box-shadow: none !important;
 }
@@ -3539,7 +3621,7 @@ html[data-theme] .app-page-header > svg.lucide-list-checks {
   font-family: var(--poly-font-sans, ui-sans-serif, system-ui, sans-serif);
 }
 
-html[data-theme="liquid-glass"] .spells-edit-panel [class~="bg-[#11151b]"] {
+html[data-theme="liquid-glass"] .spells-edit-panel .bg-\[\#11151b\] {
   background: #090909 !important;
 }
 
@@ -3636,7 +3718,7 @@ html[data-theme] .translate-entry-selected {
    even under Liquid Glass's global main-button rules. */
 html[data-theme] .app-content-shell main button.translate-row-ghost-btn {
   border-color: transparent !important;
-  border-radius: 8px !important;
+  border-radius: 9999px !important;
   box-shadow: none !important;
 }
 html[data-theme] .app-content-shell main button.translate-gender-btn,
@@ -3686,8 +3768,8 @@ html[data-theme] .app-content-shell main button.translate-uid-pill {
 
 .spell-card .highlighted-textarea-shell textarea,
 .spells-edit-dialog .highlighted-textarea-shell textarea {
-  color: var(--color-neutral-200, #e5e5e5) !important;
-  -webkit-text-fill-color: var(--color-neutral-200, #e5e5e5) !important;
+  color: var(--poly-fg, #e5e5e5) !important;
+  -webkit-text-fill-color: var(--poly-fg, #e5e5e5) !important;
 }
 
 .spell-card input::placeholder,
@@ -3752,7 +3834,7 @@ html[data-theme="liquid-glass"] .sidebar-shell:focus-within {
     0 0 0 3px color-mix(in srgb, var(--poly-bg, #08090c) 76%, transparent),
     0 0 0 4px color-mix(in srgb, var(--poly-fg, #ffffff) 11%, transparent),
     0 18px 44px rgb(0 0 0 / 48%) !important;
-  transform: translateX(-50%) translateY(0) !important;
+  transform: translateX(-50%) translateY(0);
 }
 
 html[data-theme="liquid-glass"] .sidebar-shell > .poly-seasonal-frost-overlay,
@@ -3930,34 +4012,34 @@ html.polyhedron-scrollbars-auto-hide .polyhedron-scrollbars-visible::-webkit-scr
 }
 
 /* Legacy loading placeholders use neutral graphite, never a fixed accent. */
-html .animate-pulse [class~="bg-[#6d45d8]/50"] {
+html .animate-pulse .bg-\[\#6d45d8\]\/50 {
   background-color: #333333 !important;
 }
 
-html .animate-pulse [class~="bg-[#6d45d8]/45"] {
+html .animate-pulse .bg-\[\#6d45d8\]\/45 {
   background-color: #333333 !important;
 }
 
-html .animate-pulse [class~="bg-[#241b3b]"] {
+html .animate-pulse .bg-\[\#241b3b\] {
   background-color: #262626 !important;
 }
 
-html .animate-pulse [class~="border-[#6d45d8]/40"],
-html .animate-pulse [class~="border-[#241b3b]"] {
+html .animate-pulse .border-\[\#6d45d8\]\/40,
+html .animate-pulse .border-\[\#241b3b\] {
   border-color: #292929 !important;
 }
 
-html .animate-pulse [class~="bg-[#151122]"] {
+html .animate-pulse .bg-\[\#151122\] {
   background-color: #181818 !important;
 }
 
 /* Also cover the darker accent shades used by older route skeletons. */
-html .animate-pulse [class~="bg-[#1d1a2b]"],
-html .animate-pulse [class~="bg-[#2b2544]"],
-html .animate-pulse [class~="bg-[#201b32]"],
-html .animate-pulse [class~="bg-[#2b2119]"],
-html .animate-pulse [class~="bg-[#2b1d25]"],
-html .animate-pulse [class~="bg-[#2b2a1d]"] {
+html .animate-pulse .bg-\[\#1d1a2b\],
+html .animate-pulse .bg-\[\#2b2544\],
+html .animate-pulse .bg-\[\#201b32\],
+html .animate-pulse .bg-\[\#2b2119\],
+html .animate-pulse .bg-\[\#2b1d25\],
+html .animate-pulse .bg-\[\#2b2a1d\] {
   background-color: #262626 !important;
 }
 .whitespace-selection-highlight {
@@ -4004,7 +4086,7 @@ html body button.titlebar-close-button:focus-visible svg {
 /* One SAVE-style hover for solid accent actions, including body portals.
    Exact class tokens deliberately exclude tinted selections and switches. */
 /* Solid accent action icons, scoped to direct button children. */
-button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-button, .accent-solid-control):not([role="switch"]) > svg.lucide {
+button:is(.bg-amber-500, .bg-amber-500\/90, .accent-solid-button, .accent-solid-control):not([role="switch"]) > svg.lucide {
   width: 24px;
   height: 24px;
   flex-shrink: 0;
@@ -4014,13 +4096,13 @@ button.prompt-slot-save-action > svg.lucide {
   width: 13px !important;
   height: 13px !important;
 }
-html:root[data-theme] button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-button, .accent-solid-control):not([role="switch"]) {
+html:root[data-theme] button:is(.bg-amber-500, .bg-amber-500\/90, .accent-solid-button, .accent-solid-control):not([role="switch"]) {
   background-color: var(--poly-accent, var(--color-amber-500, #ed1c24)) !important;
   border-color: var(--poly-accent, var(--color-amber-500, #ed1c24)) !important;
   color: var(--poly-accent-foreground, #fff) !important;
   transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
-html:root[data-theme] button:is([class~="bg-amber-500"], [class~="bg-amber-500/90"], .accent-solid-button, .accent-solid-control):not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed):not([role="switch"]):hover {
+html:root[data-theme] button:is(.bg-amber-500, .bg-amber-500\/90, .accent-solid-button, .accent-solid-control):not(:disabled):not([aria-disabled="true"]):not(.cursor-not-allowed):not([role="switch"]):hover {
   background-color: var(--color-amber-400, #ff454c) !important;
   border-color: var(--color-amber-400, #ff454c) !important;
   box-shadow: none !important;
@@ -4075,7 +4157,7 @@ html:root .app-skeleton-card {
 html:root .app-loading-skeleton [class*="border-"] {
   border-color: var(--app-panel-border) !important;
 }
-html:root .app-loading-skeleton [class~="bg-[#1f2329]"] {
+html:root .app-loading-skeleton .bg-\[\#1f2329\] {
   background-color: var(--app-panel-border) !important;
 }
 html:root .app-skeleton-block {
@@ -4089,34 +4171,34 @@ html:root .app-skeleton-block.app-skeleton-action {
 /* Legacy blue-gray utility surfaces now use Liquid Glass's neutral palette.
    Exact tokens leave semantic blue statuses, theme accents and skeletons alone. */
 html:root[data-theme="liquid-glass"] :is(
-  [class~="bg-[#1f2329]"], [class~="bg-[#181b1f]"], [class~="bg-[#1c1f24]"],
-  [class~="bg-[#181c21]"], [class~="bg-[#20242a]"], [class~="bg-[#1d2127]"],
-  [class~="bg-[#2a2f37]"], [class~="bg-[#242830]"], [class~="bg-[#273238]"]
+  .bg-\[\#1f2329\], .bg-\[\#181b1f\], .bg-\[\#1c1f24\],
+  .bg-\[\#181c21\], .bg-\[\#20242a\], .bg-\[\#1d2127\],
+  .bg-\[\#2a2f37\], .bg-\[\#242830\], .bg-\[\#273238\]
 ):not(.app-skeleton-block):not(.app-loading-skeleton *):not(.app-loading-skeleton) {
   background-color: var(--poly-surface-elevated, #181818) !important;
 }
 html:root[data-theme="liquid-glass"] :is(
-  [class~="bg-[#131518]"], [class~="bg-[#0f1114]"], [class~="bg-[#141416]"],
-  [class~="bg-[#0f1013]"], [class~="bg-[#11151b]"], [class~="bg-[#101115]"],
-  [class~="bg-[#15161b]"], [class~="bg-[#111216]"], [class~="bg-[#121318]"],
-  [class~="bg-[#101214]"], [class~="bg-[#10151a]"]
+  .bg-\[\#131518\], .bg-\[\#0f1114\], .bg-\[\#141416\],
+  .bg-\[\#0f1013\], .bg-\[\#11151b\], .bg-\[\#101115\],
+  .bg-\[\#15161b\], .bg-\[\#111216\], .bg-\[\#121318\],
+  .bg-\[\#101214\], .bg-\[\#10151a\]
 ):not(.app-skeleton-block):not(.app-loading-skeleton *):not(.app-loading-skeleton):not(.app-modal-panel *) {
   background-color: var(--app-panel-bg) !important;
 }
 html:root[data-theme="liquid-glass"] :is(
-  [class~="bg-[#0c0d0f]"], [class~="bg-[#0a0a0c]"]
+  .bg-\[\#0c0d0f\], .bg-\[\#0a0a0c\]
 ):not(.app-skeleton-block):not(.app-loading-skeleton *):not(.app-loading-skeleton):not(.app-modal-panel *) {
   background-color: var(--poly-surface-deep, #090909) !important;
 }
 html:root[data-theme="liquid-glass"] :is(
-  [class~="hover:bg-[#1f2329]"], [class~="hover:bg-[#181b1f]"],
-  [class~="hover:bg-[#1c1f24]"], [class~="hover:bg-[#232326]"],
-  [class~="hover:bg-[#25252b]"], [class~="hover:bg-[#282832]"],
-  [class~="hover:bg-[#2a2a33]"]
+  .hover\:bg-\[\#1f2329\], .hover\:bg-\[\#181b1f\],
+  .hover\:bg-\[\#1c1f24\], .hover\:bg-\[\#232326\],
+  .hover\:bg-\[\#25252b\], .hover\:bg-\[\#282832\],
+  .hover\:bg-\[\#2a2a33\]
 ):not(.app-loading-skeleton *):not(.sidebar-shell *):hover {
   background-color: var(--poly-surface-elevated, #181818) !important;
 }
-html:root[data-theme="liquid-glass"] [class~="focus-visible:bg-[#181b1f]"]:focus-visible {
+html:root[data-theme="liquid-glass"] .focus-visible\:bg-\[\#181b1f\]:focus-visible {
   background-color: var(--poly-surface-elevated, #181818) !important;
 }
 
@@ -4400,40 +4482,40 @@ html[data-theme="liquid-glass"][data-color-mode="light"] .poly-titlebar .titleba
 
 /* Base dark surface utility remapping */
 html[data-theme="liquid-glass"][data-color-mode="light"] :is(
-  [class~="bg-neutral-950"],
-  [class~="bg-[#050505]"],
-  [class~="bg-[#070708]"],
-  [class~="bg-[#070709]"],
-  [class~="bg-[#08090c]"],
-  [class~="bg-[#09090b]"],
-  [class~="bg-[#09090c]"],
-  [class~="bg-[#0a0a0c]"],
-  [class~="bg-[#0b0b0e]"],
-  [class~="bg-[#0c0d0f]"]
+  .bg-neutral-950,
+  .bg-\[\#050505\],
+  .bg-\[\#070708\],
+  .bg-\[\#070709\],
+  .bg-\[\#08090c\],
+  .bg-\[\#09090b\],
+  .bg-\[\#09090c\],
+  .bg-\[\#0a0a0c\],
+  .bg-\[\#0b0b0e\],
+  .bg-\[\#0c0d0f\]
 ):not(.app-skeleton-block):not(.sidebar-shell):not(.translation-pagination-controls):not(.translation-pagination-size) {
   background-color: var(--poly-bg, #ffffff) !important;
 }
 
 html[data-theme="liquid-glass"][data-color-mode="light"] :is(
-  [class~="bg-[#0f1114]"],
-  [class~="bg-[#0f1013]"],
-  [class~="bg-[#101010]"],
-  [class~="bg-[#101115]"],
-  [class~="bg-[#101214]"],
-  [class~="bg-[#10151a]"],
-  [class~="bg-[#111216]"],
-  [class~="bg-[#11151b]"],
-  [class~="bg-[#121318]"],
-  [class~="bg-[#131518]"],
-  [class~="bg-[#131518]/70"],
-  [class~="bg-[#141416]"],
-  [class~="bg-[#141418]"],
-  [class~="bg-[#15161b]"],
-  [class~="bg-neutral-900"],
-  [class~="bg-neutral-900/80"],
-  [class~="bg-neutral-900/70"],
-  [class~="bg-neutral-900/60"],
-  [class~="bg-neutral-900/50"]
+  .bg-\[\#0f1114\],
+  .bg-\[\#0f1013\],
+  .bg-\[\#101010\],
+  .bg-\[\#101115\],
+  .bg-\[\#101214\],
+  .bg-\[\#10151a\],
+  .bg-\[\#111216\],
+  .bg-\[\#11151b\],
+  .bg-\[\#121318\],
+  .bg-\[\#131518\],
+  .bg-\[\#131518\]\/70,
+  .bg-\[\#141416\],
+  .bg-\[\#141418\],
+  .bg-\[\#15161b\],
+  .bg-neutral-900,
+  .bg-neutral-900\/80,
+  .bg-neutral-900\/70,
+  .bg-neutral-900\/60,
+  .bg-neutral-900\/50
 ):not(.app-skeleton-block):not(.sidebar-shell):not(.sidebar-shell *):not(.translation-pagination-controls):not(.translation-pagination-size) {
   background-color: var(--poly-surface-deep, #f8f9fb) !important;
   box-shadow: none !important;
@@ -4442,215 +4524,222 @@ html[data-theme="liquid-glass"][data-color-mode="light"] :is(
 }
 
 html[data-theme="liquid-glass"][data-color-mode="light"] :is(
-  [class~="bg-[#181818]"],
-  [class~="bg-[#181b1f]"],
-  [class~="bg-[#181c21]"],
-  [class~="bg-[#1a1a20]"],
-  [class~="bg-[#1b1c21]"],
-  [class~="bg-[#1c1f24]"],
-  [class~="bg-[#1d2127]"],
-  [class~="bg-[#1f2329]"],
-  [class~="bg-[#20242a]"],
-  [class~="bg-[#212128]"],
-  [class~="bg-[#232326]"],
-  [class~="bg-[#242830]"],
-  [class~="bg-[#262626]"],
-  [class~="bg-[#273238]"],
-  [class~="bg-[#2a2f37]"],
-  [class~="bg-neutral-800"],
-  [class~="bg-neutral-800/80"],
-  [class~="bg-neutral-800/60"],
-  [class~="bg-neutral-800/50"],
-  [class~="bg-neutral-800/40"],
-  [class~="bg-neutral-700"]
+  .bg-\[\#181818\],
+  .bg-\[\#181b1f\],
+  .bg-\[\#181c21\],
+  .bg-\[\#1a1a20\],
+  .bg-\[\#1b1c21\],
+  .bg-\[\#1c1f24\],
+  .bg-\[\#1d2127\],
+  .bg-\[\#1f2329\],
+  .bg-\[\#20242a\],
+  .bg-\[\#212128\],
+  .bg-\[\#232326\],
+  .bg-\[\#242830\],
+  .bg-\[\#262626\],
+  .bg-\[\#273238\],
+  .bg-\[\#2a2f37\],
+  .bg-neutral-800,
+  .bg-neutral-800\/80,
+  .bg-neutral-800\/60,
+  .bg-neutral-800\/50,
+  .bg-neutral-800\/40,
+  .bg-neutral-700
 ):not(.app-skeleton-block):not([role="switch"]):not(.sidebar-shell):not(.translation-pagination-controls) {
   background-color: var(--poly-surface, #f2f4f7) !important;
 }
 
 /* Soft translucent white fills become subtle cool slate tints on white */
 html[data-theme="liquid-glass"][data-color-mode="light"] :is(
-  [class~="bg-white/[0.02]"],
-  [class~="bg-white/[0.025]"],
-  [class~="bg-white/[0.03]"],
-  [class~="bg-white/[0.035]"],
-  [class~="bg-white/[0.04]"],
-  [class~="bg-white/[0.045]"],
-  [class~="bg-white/[0.05]"],
-  [class~="bg-white/5"]
+  .bg-white\/\[0\.02\],
+  .bg-white\/\[0\.025\],
+  .bg-white\/\[0\.03\],
+  .bg-white\/\[0\.035\],
+  .bg-white\/\[0\.04\],
+  .bg-white\/\[0\.045\],
+  .bg-white\/\[0\.05\],
+  .bg-white\/5
 ) {
   background-color: rgb(15 23 42 / 3.5%) !important;
 }
 
 html[data-theme="liquid-glass"][data-color-mode="light"] :is(
-  [class~="bg-white/[0.06]"],
-  [class~="bg-white/[0.08]"],
-  [class~="bg-white/10"],
-  [class~="bg-white/[0.11]"],
-  [class~="bg-white/15"],
-  [class~="bg-white/20"]
+  .bg-white\/\[0\.06\],
+  .bg-white\/\[0\.08\],
+  .bg-white\/10,
+  .bg-white\/\[0\.11\],
+  .bg-white\/15,
+  .bg-white\/20
 ):not(.poly-overlay-scroll-thumb) {
   background-color: rgb(15 23 42 / 7%) !important;
 }
 
 /* Hover surface remapping */
 html[data-theme="liquid-glass"][data-color-mode="light"] :is(
-  [class~="hover:bg-[#131518]"],
-  [class~="hover:bg-[#131518]/60"],
-  [class~="hover:bg-[#181b1f]"],
-  [class~="hover:bg-[#1c1f24]"],
-  [class~="hover:bg-[#1f2329]"],
-  [class~="hover:bg-[#232326]"],
-  [class~="hover:bg-[#25252b]"],
-  [class~="hover:bg-[#262626]"],
-  [class~="hover:bg-[#282832]"],
-  [class~="hover:bg-[#2a2a33]"],
-  [class~="hover:bg-neutral-800"],
-  [class~="hover:bg-neutral-700"],
-  [class~="hover:bg-white/[0.02]"],
-  [class~="hover:bg-white/[0.05]"],
-  [class~="hover:bg-white/[0.06]"],
-  [class~="hover:bg-white/[0.07]"],
-  [class~="hover:bg-white/[0.08]"],
-  [class~="hover:bg-white/10"],
-  [class~="hover:bg-white/15"]
+  .hover\:bg-\[\#131518\],
+  .hover\:bg-\[\#131518\]\/60,
+  .hover\:bg-\[\#181b1f\],
+  .hover\:bg-\[\#1c1f24\],
+  .hover\:bg-\[\#1f2329\],
+  .hover\:bg-\[\#232326\],
+  .hover\:bg-\[\#25252b\],
+  .hover\:bg-\[\#262626\],
+  .hover\:bg-\[\#282832\],
+  .hover\:bg-\[\#2a2a33\],
+  .hover\:bg-neutral-800,
+  .hover\:bg-neutral-700,
+  .hover\:bg-white\/\[0\.02\],
+  .hover\:bg-white\/\[0\.05\],
+  .hover\:bg-white\/\[0\.06\],
+  .hover\:bg-white\/\[0\.07\],
+  .hover\:bg-white\/\[0\.08\],
+  .hover\:bg-white\/10,
+  .hover\:bg-white\/15
 ):not(:disabled):not(.titlebar-close-button):not(.poly-overlay-scroll-thumb):not(.sidebar-shell *):hover {
   background-color: var(--poly-surface-elevated, #eaecf0) !important;
 }
 
 /* Border remapping */
 html[data-theme="liquid-glass"][data-color-mode="light"] :is(
-  [class~="border-[#1f2329]"],
-  [class~="border-[#24242b]"],
-  [class~="border-[#24282f]"],
-  [class~="border-[#2a2c34]"],
-  [class~="border-[#2a2f37]"],
-  [class~="border-[#2b2e36]"],
-  [class~="border-[#2c2e37]"],
-  [class~="border-[#34343e]"],
-  [class~="border-[#343a33]"],
-  [class~="border-[#4a4d58]"],
-  [class~="border-neutral-800"],
-  [class~="border-neutral-800/80"],
-  [class~="border-neutral-800/50"],
-  [class~="border-white/[0.06]"],
-  [class~="border-white/[0.07]"],
-  [class~="border-white/[0.09]"],
-  [class~="border-white/[0.1]"],
-  [class~="border-white/10"]
+  .border-\[\#1f2329\],
+  .border-\[\#24242b\],
+  .border-\[\#24282f\],
+  .border-\[\#2a2c34\],
+  .border-\[\#2a2f37\],
+  .border-\[\#2b2e36\],
+  .border-\[\#2c2e37\],
+  .border-\[\#34343e\],
+  .border-\[\#343a33\],
+  .border-\[\#4a4d58\],
+  .border-neutral-800,
+  .border-neutral-800\/80,
+  .border-neutral-800\/50,
+  .border-white\/\[0\.06\],
+  .border-white\/\[0\.07\],
+  .border-white\/\[0\.09\],
+  .border-white\/\[0\.1\],
+  .border-white\/10
 ) {
   border-color: var(--poly-border, #e4e7ec) !important;
 }
 
 html[data-theme="liquid-glass"][data-color-mode="light"] :is(
-  [class~="border-[#30303a]"],
-  [class~="border-neutral-700"],
-  [class~="border-neutral-600"],
-  [class~="border-white/[0.15]"],
-  [class~="border-white/15"],
-  [class~="border-white/20"],
-  [class~="border-white/[0.22]"],
-  [class~="border-white/25"]
+  .border-\[\#30303a\],
+  .border-neutral-700,
+  .border-neutral-600,
+  .border-white\/\[0\.15\],
+  .border-white\/15,
+  .border-white\/20,
+  .border-white\/\[0\.22\],
+  .border-white\/25
 ):not([role="switch"]) {
   border-color: var(--poly-border-strong, #d5dae3) !important;
 }
 
 /* Text color remapping (preserving white text on solid accent/status buttons) */
 html[data-theme="liquid-glass"][data-color-mode="light"] :is(
-  [class~="text-white"],
-  [class~="text-neutral-100"],
-  [class~="text-neutral-200"],
-  [class~="text-[#f3f4f6]"],
-  [class~="text-[#e8eaef]"],
-  [class~="text-[#d4d5dc]"]
-):not(.accent-solid-button):not(.accent-solid-control):not([class~="bg-amber-500"]):not([class~="bg-amber-500/90"]):not([class~="bg-red-500"]):not([class~="bg-red-600"]):not([class~="bg-emerald-500"]):not([class~="bg-emerald-600"]):not([class~="bg-blue-500"]):not([class~="bg-blue-600"]):not(.titlebar-close-button):not([style*="background-color"]) {
+  .text-white,
+  .text-neutral-100,
+  .text-neutral-200,
+  .text-\[\#f3f4f6\],
+  .text-\[\#e8eaef\],
+  .text-\[\#d4d5dc\]
+):not(.accent-solid-button):not(.accent-solid-control):not(.bg-amber-500):not(.bg-amber-500\/90):not(.bg-red-500):not(.bg-red-600):not(.bg-emerald-500):not(.bg-emerald-600):not(.bg-blue-500):not(.bg-blue-600):not(.titlebar-close-button):not([style*="background-color"]) {
   color: var(--poly-fg, #111318) !important;
 }
 
 html[data-theme="liquid-glass"][data-color-mode="light"] :is(
-  [class~="text-neutral-300"],
-  [class~="text-neutral-300/85"],
-  [class~="text-[#bcbdc5]"],
-  [class~="text-[#b4b5be]"],
-  [class~="text-[#b4b6c4]"]
+  .text-neutral-300,
+  .text-neutral-300\/85,
+  .text-\[\#bcbdc5\],
+  .text-\[\#b4b5be\],
+  .text-\[\#b4b6c4\]
 ) {
   color: var(--poly-fg-soft, #374151) !important;
 }
 
 html[data-theme="liquid-glass"][data-color-mode="light"] :is(
-  [class~="text-neutral-400"],
-  [class~="text-[#9a9ba6]"],
-  [class~="text-[#9a9ca8]"],
-  [class~="text-[#9fa3b2]"],
-  [class~="text-[#9ea3b0]"],
-  [class~="text-[#9b9da7]"],
-  [class~="text-[#8f919c]"],
-  [class~="text-[#8e929e]"],
-  [class~="text-[#8d909c]"],
-  [class~="text-[#8b8d98]"]
+  .text-neutral-400,
+  .text-\[\#9a9ba6\],
+  .text-\[\#9a9ca8\],
+  .text-\[\#9fa3b2\],
+  .text-\[\#9ea3b0\],
+  .text-\[\#9b9da7\],
+  .text-\[\#8f919c\],
+  .text-\[\#8e929e\],
+  .text-\[\#8d909c\],
+  .text-\[\#8b8d98\]
 ) {
   color: var(--poly-muted, #5c6270) !important;
 }
 
 html[data-theme="liquid-glass"][data-color-mode="light"] :is(
-  [class~="text-neutral-500"],
-  [class~="text-[#83858f]"],
-  [class~="text-[#838592]"],
-  [class~="text-[#7c7d85]"],
-  [class~="text-[#7c7e8a]"],
-  [class~="text-[#7c808e]"]
+  .text-neutral-500,
+  .text-\[\#83858f\],
+  .text-\[\#838592\],
+  .text-\[\#7c7d85\],
+  .text-\[\#7c7e8a\],
+  .text-\[\#7c808e\]
 ) {
   color: #646b7a !important;
 }
 
 html[data-theme="liquid-glass"][data-color-mode="light"] :is(
-  [class~="text-neutral-600"],
-  [class~="text-[#6f7079]"],
-  [class~="text-[#6f717c]"],
-  [class~="text-[#6f717d]"],
-  [class~="text-[#6d6f79]"],
-  [class~="text-[#6d6f7b]"],
-  [class~="text-[#676974]"],
-  [class~="text-[#656772]"],
-  [class~="text-[#62646f]"],
-  [class~="text-[#5c5e69]"]
+  .text-neutral-600,
+  .text-\[\#6f7079\],
+  .text-\[\#6f717c\],
+  .text-\[\#6f717d\],
+  .text-\[\#6d6f79\],
+  .text-\[\#6d6f7b\],
+  .text-\[\#676974\],
+  .text-\[\#656772\],
+  .text-\[\#62646f\],
+  .text-\[\#5c5e69\]
 ) {
   color: #747b8a !important;
 }
 
-html[data-theme="liquid-glass"][data-color-mode="light"] [class~="hover:text-white"]:not(.accent-solid-button):not(.accent-solid-control):not([class~="bg-amber-500"]):not([class~="bg-amber-500/90"]):not(.titlebar-close-button):hover {
+html[data-theme="liquid-glass"][data-color-mode="light"] .hover\:text-white:not(.accent-solid-button):not(.accent-solid-control):not(.bg-amber-500):not(.bg-amber-500\/90):not(.titlebar-close-button):hover {
   color: var(--poly-fg, #111318) !important;
 }
 
 /* Readable semantic status & badge colors on light surfaces */
-html[data-color-mode="light"] [class~="text-emerald-300"],
-html[data-color-mode="light"] [class~="text-emerald-400"] {
+html[data-color-mode="light"] .text-emerald-300,
+html[data-color-mode="light"] .text-emerald-400,
+html[data-color-mode="light"] .text-emerald-400\/90,
+html[data-color-mode="light"] .text-emerald-400\/85 {
   color: #047857 !important;
 }
-html[data-color-mode="light"] [class~="text-red-300"],
-html[data-color-mode="light"] [class~="text-red-400"] {
+html[data-color-mode="light"] .text-red-300,
+html[data-color-mode="light"] .text-red-400,
+html[data-color-mode="light"] .text-red-400\/85,
+html[data-color-mode="light"] .hover\:text-red-300:hover,
+html[data-color-mode="light"] .hover\:text-red-400:hover {
   color: #b91c1c !important;
 }
-html[data-color-mode="light"] [class~="text-rose-300"],
-html[data-color-mode="light"] [class~="text-rose-400"] {
+html[data-color-mode="light"] .text-rose-300,
+html[data-color-mode="light"] .text-rose-400,
+html[data-color-mode="light"] .text-rose-400\/85,
+html[data-color-mode="light"] .hover\:text-rose-300:hover,
+html[data-color-mode="light"] .hover\:text-rose-400:hover {
   color: #be123c !important;
 }
-html[data-color-mode="light"] [class~="text-yellow-300"],
-html[data-color-mode="light"] [class~="text-yellow-400"] {
+html[data-color-mode="light"] .text-yellow-300,
+html[data-color-mode="light"] .text-yellow-400,
+html[data-color-mode="light"] .text-yellow-400\/85 {
   color: #a16207 !important;
 }
-html[data-color-mode="light"] [class~="text-amber-300"],
-html[data-color-mode="light"] [class~="text-amber-400"] {
-  color: #b45309 !important;
-}
-html[data-color-mode="light"] [class~="text-sky-300"],
-html[data-color-mode="light"] [class~="text-blue-300"] {
+html[data-color-mode="light"] .text-sky-300,
+html[data-color-mode="light"] .text-sky-400\/85,
+html[data-color-mode="light"] .text-sky-400\/80,
+html[data-color-mode="light"] .text-blue-300 {
   color: #0369a1 !important;
 }
-html[data-color-mode="light"] [class~="text-cyan-300"] {
+html[data-color-mode="light"] .text-cyan-300 {
   color: #0e7490 !important;
 }
-html[data-color-mode="light"] [class~="text-violet-300"],
-html[data-color-mode="light"] [class~="text-purple-300"] {
+html[data-color-mode="light"] .text-violet-300,
+html[data-color-mode="light"] .text-purple-300 {
   color: #6d28d9 !important;
 }
 
@@ -4664,20 +4753,20 @@ html[data-color-mode="light"] button[role="switch"] > span {
   box-shadow: 0 1px 2px rgb(15 23 42 / 22%) !important;
 }
 
-html[data-theme="liquid-glass"][data-color-mode="light"] [class~="hover:before:bg-[#262626]"]:hover::before {
+html[data-theme="liquid-glass"][data-color-mode="light"] .hover\:before\:bg-\[\#262626\]:hover::before {
   background-color: var(--poly-surface-elevated, #eaecf0) !important;
 }
 
 /* Main workspace inputs, selects, buttons, cards */
-html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([class~="bg-transparent"]),
-html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main textarea:not([class~="bg-transparent"]),
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.bg-transparent),
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main textarea:not(.bg-transparent),
 html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main select {
   background-color: #ffffff !important;
   border-color: var(--poly-border, #dfe3eb) !important;
   color: var(--poly-fg, #111318) !important;
 }
 
-html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main :is(input, textarea)[class~="bg-transparent"],
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main :is(input, textarea).bg-transparent,
 html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .translation-search-bar input,
 html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .text-search-input-shell input,
 html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main .translation-search-input,
@@ -4739,10 +4828,42 @@ html[data-color-mode="light"] .spells-edit-dialog .highlighted-textarea-shell te
   -webkit-text-fill-color: #8a91a0 !important;
 }
 
-html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main button:not(:disabled):not(.translate-row-ghost-btn):not(.translate-gender-btn):not(.translate-status-btn):not(.translate-batch-pill):not(.translate-uid-pill):not(.translate-pagination-btn):not(.game-data-quest-title):not(.game-data-objective-title):not(.game-data-alchemy-title):not(.game-data-character-title):not(.game-data-folder-toggle):not(.accent-solid-button):not(.accent-solid-control):not([class~="bg-amber-500"]):not([class~="bg-amber-500/90"]):not([role="switch"]):hover {
+html[data-theme="liquid-glass"][data-color-mode="light"] .app-content-shell main button:not(:disabled):not(.translate-row-ghost-btn):not(.translate-gender-btn):not(.translate-status-btn):not(.translate-batch-pill):not(.translate-uid-pill):not(.translate-pagination-btn):not(.dialogue-tree-item):not(.dialogue-tree-choice):not(.game-data-list-entry):not(.game-data-list-row):not(.spell-list-entry):not(.spell-group-header):not(.game-data-quest-title):not(.game-data-objective-title):not(.game-data-alchemy-title):not(.game-data-character-title):not(.game-data-folder-toggle):not(.accent-solid-button):not(.accent-solid-control):not(.bg-amber-500):not(.bg-amber-500\/90):not([role="switch"]):hover {
   background-color: var(--poly-surface-elevated, #eaecf0) !important;
   border-color: var(--poly-border-strong, #cbd2de) !important;
   color: var(--poly-fg, #111318) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme] .app-content-shell main button.spell-list-entry,
+html[data-theme] .app-content-shell main button.spell-group-header {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme] .app-content-shell main button.spell-list-entry:not([data-spell-selected="true"]),
+html[data-theme] .app-content-shell main button.spell-group-header:not([aria-expanded="true"]) {
+  background-color: transparent !important;
+}
+
+html[data-theme] .app-content-shell main button.spell-group-header[aria-expanded="true"] {
+  background-color: color-mix(in srgb, var(--poly-surface, #15151b) 85%, transparent) !important;
+  color: var(--poly-fg, #f1f1f1) !important;
+}
+
+html[data-theme] .app-content-shell main button.spell-list-entry:not([data-spell-selected="true"]):hover,
+html[data-theme] .app-content-shell main button.spell-group-header:hover {
+  background-color: var(--poly-surface-hover, #1d1d24) !important;
+  border: 0 !important;
+  color: var(--poly-fg, #f1f1f1) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme] .app-content-shell main button.spell-list-entry[data-spell-selected="true"],
+html[data-theme] .app-content-shell main button.spell-list-entry[data-spell-selected="true"]:hover {
+  background-color: var(--poly-surface-elevated, #22222b) !important;
+  border: 0 !important;
+  color: var(--poly-fg, #ffffff) !important;
   box-shadow: none !important;
 }
 
@@ -4784,7 +4905,7 @@ html[data-color-mode="light"] .spells-edit-dialog .highlighted-textarea-shell te
   color: var(--poly-fg, #111318) !important;
   -webkit-text-fill-color: var(--poly-fg, #111318) !important;
 }
-html[data-theme="liquid-glass"][data-color-mode="light"] .spells-edit-panel [class~="bg-[#11151b]"] {
+html[data-theme="liquid-glass"][data-color-mode="light"] .spells-edit-panel .bg-\[\#11151b\] {
   background: var(--poly-surface-deep, #f8f9fb) !important;
 }
 
@@ -4801,12 +4922,12 @@ html[data-color-mode="light"] .poly-settings-modal > aside {
   border-right-color: var(--poly-border, #e4e7ec) !important;
 }
 
-html[data-color-mode="light"] .poly-settings-modal [role="group"] {
+html[data-color-mode="light"] .poly-settings-modal [role="group"].rounded-full {
   background-color: var(--poly-surface, #eef0f4) !important;
   border-color: var(--poly-border, #dfe3eb) !important;
 }
 
-html[data-color-mode="light"] .poly-settings-modal [role="group"] button[aria-pressed="true"] {
+html[data-color-mode="light"] .poly-settings-modal [role="group"].rounded-full button[aria-pressed="true"] {
   background-color: #ffffff !important;
   border-color: var(--poly-border-strong, #d5dae3) !important;
   color: var(--poly-fg, #111318) !important;
@@ -4825,8 +4946,8 @@ html[data-color-mode="light"] .poly-settings-modal textarea::placeholder {
 }
 
 html[data-color-mode="light"] .app-modal-overlay,
-html[data-color-mode="light"] [class~="bg-black/70"],
-html[data-color-mode="light"] [class~="bg-black/60"] {
+html[data-color-mode="light"] .bg-black\/70,
+html[data-color-mode="light"] .bg-black\/60 {
   background-color: rgb(15 23 42 / 28%) !important;
 }
 
@@ -4837,14 +4958,20 @@ html[data-color-mode="light"] .app-modal-panel {
   box-shadow: 0 24px 68px rgb(15 23 42 / 18%), 0 2px 8px rgb(15 23 42 / 6%) !important;
 }
 
-html[data-color-mode="light"] .app-modal-panel :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([class~="bg-transparent"]), textarea:not([class~="bg-transparent"]), select),
+html[data-color-mode="light"] .translate-loading-card {
+  background: #ffffff !important;
+  border-color: var(--poly-border, #e2e6ee) !important;
+  box-shadow: 0 10px 28px rgb(15 23 42 / 7%), 0 1px 3px rgb(15 23 42 / 4%) !important;
+}
+
+html[data-color-mode="light"] .app-modal-panel :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.bg-transparent), textarea:not(.bg-transparent), select),
 html[data-color-mode="light"] .app-modal-panel .highlighted-textarea-shell {
   background: #ffffff !important;
   border-color: var(--poly-border, #dfe3eb) !important;
   color: var(--poly-fg, #111318) !important;
 }
 
-html[data-color-mode="light"] .app-modal-panel :is(input, textarea)[class~="bg-transparent"] {
+html[data-color-mode="light"] .app-modal-panel :is(input, textarea).bg-transparent {
   background: transparent !important;
   border-color: transparent !important;
   color: var(--poly-fg, #111318) !important;
@@ -4856,6 +4983,45 @@ html[data-color-mode="light"] .app-modal-panel .highlighted-textarea-shell texta
   caret-color: var(--poly-fg, #111318) !important;
 }
 
+html[data-color-mode="light"] .prompt-editor-shell {
+  background: #ffffff !important;
+  border-color: var(--poly-border, #dfe3eb) !important;
+}
+
+html[data-color-mode="light"] .prompt-editor-shell:focus-within {
+  border-color: var(--poly-border-strong, #c5ccd8) !important;
+}
+
+html[data-color-mode="light"] .prompt-editor-shell textarea,
+html[data-color-mode="light"] .poly-settings-modal .prompt-editor-shell textarea,
+html[data-color-mode="light"] .app-modal-panel .prompt-editor-shell textarea {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  caret-color: var(--poly-fg, #111318) !important;
+}
+
+html[data-color-mode="light"] .prompt-editor-shell pre {
+  color: var(--poly-fg, #111318) !important;
+}
+
+html[data-color-mode="light"] .prompt-editor-shell .prompt-md-token {
+  color: #0284c7 !important;
+}
+
+html[data-color-mode="light"] .prompt-editor-shell .prompt-var-required {
+  background: rgba(217, 119, 6, 0.12) !important;
+  color: #b45309 !important;
+  box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.35) !important;
+}
+
+html[data-color-mode="light"] .prompt-editor-shell .prompt-var-optional {
+  background: rgba(5, 150, 105, 0.12) !important;
+  color: #047857 !important;
+  box-shadow: inset 0 0 0 1px rgba(5, 150, 105, 0.35) !important;
+}
+
 /* Menus, Listboxes, Tooltips, Toasts */
 html[data-theme="liquid-glass"][data-color-mode="light"] :is([role="menu"], [role="listbox"]) {
   background-color: var(--poly-bg, #ffffff) !important;
@@ -4865,11 +5031,23 @@ html[data-theme="liquid-glass"][data-color-mode="light"] :is([role="menu"], [rol
     0 1px 3px rgb(15 23 42 / 4%) !important;
 }
 
-html[data-color-mode="light"] [role="tooltip"] {
+html[data-color-mode="light"] [role="tooltip"]:not(.floating-glossary-tooltip) {
   background-color: #ffffff !important;
   border-color: var(--poly-border-strong, #d5dae3) !important;
   color: var(--poly-fg, #111318) !important;
   box-shadow: 0 6px 20px rgb(15 23 42 / 12%) !important;
+}
+
+html[data-color-mode="light"] .floating-glossary-tooltip {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-color-mode="light"] .floating-glossary-tooltip > .term-glossary-tooltip {
+  background: #ffffff;
+  border-color: var(--poly-border-strong, #cfd5e0);
+  box-shadow: none !important;
 }
 
 html[data-color-mode="light"] .app-message,
@@ -5041,111 +5219,95 @@ html[data-theme="liquid-glass"][data-color-mode="light"] .translation-batch-circ
   opacity: 0.92;
 }
 
-/* Authentic BG3-inspired live Spell Tooltip Card (Dark + Light Mode) */
-.bg3-spell-card {
-  border-color: rgb(156 125 84 / 58%);
-  background: #161311;
+/* Authentic BG3-inspired live Spell Tooltip Card — always stays dark in-game
+   fantasy parchment/obsidian in BOTH Dark and Light Mode. */
+.bg3-spell-card,
+html[data-color-mode="light"] .bg3-spell-card {
+  border-color: rgb(156 125 84 / 58%) !important;
+  background: #161311 !important;
   box-shadow:
     inset 0 1px 0 rgb(255 232 198 / 12%),
-    0 14px 36px rgb(0 0 0 / 42%);
+    0 18px 44px rgb(0 0 0 / 55%) !important;
 }
-.bg3-spell-card-inner {
+.bg3-spell-card-inner,
+html[data-color-mode="light"] .bg3-spell-card-inner {
   background: linear-gradient(
     180deg,
     #1c1714 0%,
     #161210 58%,
     #1c141d 86%,
     #281b2d 100%
-  );
+  ) !important;
 }
-.bg3-spell-card-glow {
-  background: radial-gradient(circle, rgb(214 166 108 / 26%) 0%, transparent 70%);
+.bg3-spell-card-glow,
+html[data-color-mode="light"] .bg3-spell-card-glow {
+  background: radial-gradient(circle, rgb(214 166 108 / 26%) 0%, transparent 70%) !important;
 }
-.bg3-spell-card-title {
+.bg3-spell-card-title,
+html[data-color-mode="light"] .bg3-spell-card-title {
   font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
-  color: #f4eee4;
+  color: #f4eee4 !important;
 }
-.bg3-spell-card-subtitle {
+.bg3-spell-card-subtitle,
+html[data-color-mode="light"] .bg3-spell-card-subtitle {
   font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
-  color: #b79c7d;
+  color: #b79c7d !important;
 }
-.bg3-spell-card-damage {
+.bg3-spell-card-damage,
+html[data-color-mode="light"] .bg3-spell-card-damage {
   font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
-  color: #f1e9dd;
+  color: #f1e9dd !important;
 }
-.bg3-spell-card-body {
+.bg3-spell-card-body,
+html[data-color-mode="light"] .bg3-spell-card-body {
   font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
-  color: #cbb9a2;
+  color: #cbb9a2 !important;
 }
-.bg3-spell-card-meta {
+.bg3-spell-card-meta,
+html[data-color-mode="light"] .bg3-spell-card-meta {
   font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
-  color: #c8bcb0;
+  color: #c8bcb0 !important;
 }
-.bg3-spell-card-extra {
+.bg3-spell-card-extra,
+html[data-color-mode="light"] .bg3-spell-card-extra {
   font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
-  color: #d2c5b6;
+  color: #d2c5b6 !important;
 }
-.bg3-spell-card-icon {
-  filter: drop-shadow(0 0 14px rgb(255 220 175 / 22%)) drop-shadow(0 6px 14px rgb(0 0 0 / 65%));
+.bg3-spell-card-icon,
+html[data-color-mode="light"] .bg3-spell-card-icon {
+  filter: drop-shadow(0 0 14px rgb(255 220 175 / 22%)) drop-shadow(0 6px 14px rgb(0 0 0 / 65%)) !important;
 }
-.bg3-spell-card-footer {
+.bg3-spell-card-footer,
+html[data-color-mode="light"] .bg3-spell-card-footer {
   font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
-  border-top: 1px solid rgb(156 125 84 / 16%);
+  border-top: 1px solid rgb(156 125 84 / 18%) !important;
   background: linear-gradient(
     90deg,
     rgb(66 38 84 / 45%) 0%,
     rgb(104 54 122 / 52%) 55%,
     rgb(72 42 92 / 42%) 100%
-  );
-  color: #e6dbe9;
-}
-
-html[data-color-mode="light"] .bg3-spell-card {
-  border-color: rgb(156 125 84 / 46%) !important;
-  background: #faf7f2 !important;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 92%),
-    0 10px 26px rgb(15 23 42 / 9%) !important;
-}
-html[data-color-mode="light"] .bg3-spell-card-inner {
-  background: linear-gradient(
-    180deg,
-    #fdfbf7 0%,
-    #f7f3ec 64%,
-    #f0ebf5 100%
   ) !important;
+  color: #e6dbe9 !important;
 }
-html[data-color-mode="light"] .bg3-spell-card-glow {
-  background: radial-gradient(circle, rgb(186 146 88 / 22%) 0%, transparent 70%);
+.bg3-spell-card-keyword,
+html[data-color-mode="light"] .bg3-spell-card-keyword {
+  color: #e8c991 !important;
+  border-bottom: 1px dotted rgb(232 201 145 / 55%);
 }
-html[data-color-mode="light"] .bg3-spell-card-title {
-  color: #1f1914 !important;
+.bg3-preview-label,
+html[data-color-mode="light"] .bg3-preview-label {
+  color: rgb(255 255 255 / 82%) !important;
 }
-html[data-color-mode="light"] .bg3-spell-card-subtitle {
-  color: #82623c !important;
+.bg3-preview-close,
+html[data-color-mode="light"] .bg3-preview-close {
+  border-color: rgb(255 255 255 / 16%) !important;
+  background-color: rgb(18 16 15 / 78%) !important;
+  color: rgb(255 255 255 / 82%) !important;
 }
-html[data-color-mode="light"] .bg3-spell-card-damage {
-  color: #241d17 !important;
-}
-html[data-color-mode="light"] .bg3-spell-card-body {
-  color: #3a322a !important;
-}
-html[data-color-mode="light"] .bg3-spell-card-meta,
-html[data-color-mode="light"] .bg3-spell-card-extra {
-  color: #4a4138 !important;
-}
-html[data-color-mode="light"] .bg3-spell-card-icon {
-  filter: drop-shadow(0 4px 10px rgb(15 23 42 / 24%));
-}
-html[data-color-mode="light"] .bg3-spell-card-footer {
-  border-top-color: rgb(134 94 166 / 18%) !important;
-  background: linear-gradient(
-    90deg,
-    rgb(112 72 152 / 11%) 0%,
-    rgb(138 86 168 / 15%) 55%,
-    rgb(112 72 152 / 11%) 100%
-  ) !important;
-  color: #3c284e !important;
+.bg3-preview-close:hover,
+html[data-color-mode="light"] .bg3-preview-close:hover {
+  background-color: rgb(36 32 30 / 92%) !important;
+  color: #ffffff !important;
 }
 
 html[data-color-mode="light"] .glossary-in-pill {
@@ -5183,6 +5345,15 @@ html[data-color-mode="light"] .poly-overlay-scroll-thumb:hover,
 html[data-color-mode="light"] .poly-overlay-scroll-thumb.is-dragging {
   background-color: rgb(15 23 42 / 36%) !important;
 }
+html[data-color-mode="light"] .poly-shimmer {
+  background-color: color-mix(in srgb, var(--poly-fg, #111318) 7%, var(--poly-surface, #f5f6f8));
+  background-image: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgb(255 255 255 / 72%) 50%,
+    transparent 80%
+  );
+}
 html[data-color-mode="light"] .app-skeleton-block {
   background-color: #e5e7eb !important;
 }
@@ -5192,32 +5363,32 @@ html[data-color-mode="light"] .app-skeleton-block.app-skeleton-action {
 
 /* Global Light Mode safety net for dark hover states on dropdowns, modals, and lists */
 html[data-color-mode="light"] :is(
-  [class~="hover:bg-[#232326]"],
-  [class~="hover:bg-[#1c1f24]"],
-  [class~="hover:bg-[#181b1f]"],
-  [class~="hover:bg-[#282832]"],
-  [class~="hover:bg-neutral-800"],
-  [class~="hover:bg-neutral-700"],
-  [class~="hover:bg-neutral-900/50"],
-  [class~="hover:bg-neutral-800/40"],
-  [class~="hover:bg-white/[0.06]"],
-  [class~="hover:bg-white/[0.07]"],
-  [class~="hover:bg-white/[0.08]"],
-  [class~="hover:bg-white/10"],
-  [class~="hover:bg-white/15"]
+  .hover\:bg-\[\#232326\],
+  .hover\:bg-\[\#1c1f24\],
+  .hover\:bg-\[\#181b1f\],
+  .hover\:bg-\[\#282832\],
+  .hover\:bg-neutral-800,
+  .hover\:bg-neutral-700,
+  .hover\:bg-neutral-900\/50,
+  .hover\:bg-neutral-800\/40,
+  .hover\:bg-white\/\[0\.06\],
+  .hover\:bg-white\/\[0\.07\],
+  .hover\:bg-white\/\[0\.08\],
+  .hover\:bg-white\/10,
+  .hover\:bg-white\/15
 ):not(:disabled):not(.accent-solid-button):not(.accent-solid-control):not(.titlebar-close-button):not(.sidebar-shell *):hover {
   background-color: var(--poly-surface-hover, #eceff4) !important;
   color: var(--poly-fg, #111318) !important;
 }
 
-html[data-color-mode="light"] [role="menu"] [class~="bg-white/[0.04]"],
-html[data-color-mode="light"] [role="listbox"] [class~="bg-white/[0.04]"] {
+html[data-color-mode="light"] [role="menu"] .bg-white\/\[0\.04\],
+html[data-color-mode="light"] [role="listbox"] .bg-white\/\[0\.04\] {
   background-color: var(--poly-surface, #f1f3f7) !important;
   color: var(--poly-muted, #5c6270) !important;
 }
 
-html[data-color-mode="light"] [role="menu"] [class~="bg-white/15"],
-html[data-color-mode="light"] [role="listbox"] [class~="bg-white/15"] {
+html[data-color-mode="light"] [role="menu"] .bg-white\/15,
+html[data-color-mode="light"] [role="listbox"] .bg-white\/15 {
   background-color: var(--poly-surface-elevated, #e4e8f0) !important;
   color: var(--poly-fg, #111318) !important;
 }
@@ -5226,4 +5397,14 @@ html[data-color-mode="light"] .poly-dropdown-menu {
   background-color: var(--poly-bg, #ffffff) !important;
   border-color: var(--poly-border-strong, #d5dae3) !important;
   box-shadow: 0 10px 30px rgb(15 23 42 / 14%), 0 2px 6px rgb(15 23 42 / 6%) !important;
+}
+
+/* Atomic 1-frame theme switch: disable CSS transitions while flipping dark <-> light
+   so all surfaces snap together with zero staggered flicker. */
+html.poly-theme-switching,
+html.poly-theme-switching *,
+html.poly-theme-switching *::before,
+html.poly-theme-switching *::after {
+  transition: none !important;
+  animation-duration: 0s !important;
 }

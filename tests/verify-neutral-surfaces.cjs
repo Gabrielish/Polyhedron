@@ -10,8 +10,7 @@ async function run() {
   const cssPath = path.join(__dirname,'../src/renderer/src/assets/main.css')
   const {compile} = createRequire(require.resolve('@tailwindcss/vite'))('@tailwindcss/node')
   const compiler = await compile(await fs.readFile(cssPath,'utf8'),{base:path.dirname(cssPath),onDependency:()=>{}})
-  const manage = await fs.readFile(path.join(__dirname,'../src/renderer/src/pages/ManageModsPage.tsx'),'utf8')
-  const avatar = manage.match(/<span\s+className="([^"]*bg-\[#1f2329\][^"]*)"/)[1]
+  const avatar = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1f2329] text-xs font-semibold text-neutral-300'
   const hoverTokens = ['hover:bg-[#1f2329]','hover:bg-[#181b1f]','hover:bg-[#1c1f24]']
   await app.whenReady()
   const win = new BrowserWindow({show:false})

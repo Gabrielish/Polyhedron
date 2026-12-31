@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import {
   AlertTriangle,
   Circle,
@@ -11,6 +12,57 @@ import {
   Triangle
 } from 'lucide-react'
 import type { SpellCostBadge, SpellMetaSummary } from './spellMetadata'
+
+/**
+ * Renders BG3 localization text as it appears in-game:
+ * - `<LSTag Tooltip="...">Keyword</LSTag>` -> warm gold underlined keyword
+ * - `<i>...</i>` -> italic, `<b>...</b>` -> semibold
+ * - `<br>` / `<br/>` -> real line break
+ */
+export function renderBg3InGameText(text: string): React.ReactNode {
+  if (!text) return null
+  const tokenRe =
+    /<LSTag\b[^>]*?(?:Tooltip="([^"]*)")?[^>]*>([\s\S]*?)<\/LSTag>|<i>([\s\S]*?)<\/i>|<b>([\s\S]*?)<\/b>|<br\s*\/?>/gi
+  const nodes: React.ReactNode[] = []
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+  let key = 0
+
+  while ((match = tokenRe.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(<Fragment key={`t${key++}`}>{text.slice(lastIndex, match.index)}</Fragment>)
+    }
+    const [full, tooltip, lsContent, italicContent, boldContent] = match
+    if (lsContent !== undefined) {
+      nodes.push(
+        <span
+          key={`ls${key++}`}
+          title={tooltip || undefined}
+          className="bg3-spell-card-keyword"
+        >
+          {lsContent}
+        </span>
+      )
+    } else if (italicContent !== undefined) {
+      nodes.push(<em key={`i${key++}`}>{italicContent}</em>)
+    } else if (boldContent !== undefined) {
+      nodes.push(
+        <strong key={`b${key++}`} className="font-semibold">
+          {boldContent}
+        </strong>
+      )
+    } else if (/^<br/i.test(full)) {
+      nodes.push(<br key={`br${key++}`} />)
+    }
+    lastIndex = match.index + full.length
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(<Fragment key={`t${key++}`}>{text.slice(lastIndex)}</Fragment>)
+  }
+
+  return nodes.length > 0 ? nodes : text
+}
 
 export interface Bg3TooltipStatusChip {
   id: string
@@ -33,7 +85,7 @@ interface Bg3SpellTooltipCardProps {
   appliedStatuses?: Bg3TooltipStatusChip[]
   meta: SpellMetaSummary
   icon: React.ReactNode
-  renderText: (value: string) => React.ReactNode
+  renderText?: (value: string) => React.ReactNode
 }
 
 function CostBadgeIcon({ kind }: { kind: SpellCostBadge['kind'] }): React.JSX.Element {
@@ -69,7 +121,7 @@ export function Bg3SpellTooltipCard({
   appliedStatuses = [],
   meta,
   icon,
-  renderText
+  renderText = renderBg3InGameText
 }: Bg3SpellTooltipCardProps): React.JSX.Element {
   const displayTitle = translatedName.trim() || englishName
   const hasTranslatedDescription = Boolean(translatedDescription.trim())

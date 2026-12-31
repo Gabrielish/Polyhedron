@@ -33,6 +33,7 @@ export function getDb(): AppDb {
     _db = drizzle(_sqlite, { schema })
     migrate(_db, { migrationsFolder: getMigrationsFolder() })
     ensureModGameProfileColumn(_sqlite)
+    ensureTranslationRunModelColumn(_sqlite)
     backfillDictionaryTextKeys(_sqlite)
     seedLanguages(_db)
     seedPromptSlots(_db)
@@ -102,6 +103,12 @@ function ensureModGameProfileColumn(sqlite: Database.Database): void {
     const profile = row.key === 'last_project_dos1' ? 'dos1' : 'dos2'
     update.run(profile, row.value)
   }
+}
+
+function ensureTranslationRunModelColumn(sqlite: Database.Database): void {
+  const columns = sqlite.prepare('PRAGMA table_info(translation_run)').all() as Array<{ name: string }>
+  if (columns.some((col) => col.name === 'model')) return
+  sqlite.exec('ALTER TABLE translation_run ADD COLUMN model TEXT')
 }
 
 function getMigrationsFolder(): string {

@@ -63,10 +63,17 @@ async function refreshAppIcon(forceRefresh = false): Promise<void> {
     return
   }
   const db = getDb()
-  const accent = db.select().from(config).where(eq(config.key, 'theme_accent')).get()?.value
+  const colorMode = db.select().from(config).where(eq(config.key, 'theme_color_mode')).get()?.value
+  const isLightMode =
+    colorMode === 'light' || (colorMode === 'system' && !nativeTheme.shouldUseDarkColors)
+  const accent = isLightMode
+    ? db.select().from(config).where(eq(config.key, 'theme_light_accent')).get()?.value ?? '#2F71E3'
+    : db.select().from(config).where(eq(config.key, 'theme_accent')).get()?.value ?? '#8C52FF'
   const style = db.select().from(config).where(eq(config.key, 'theme_app_icon_style')).get()?.value
-  const foreground = db.select().from(config).where(eq(config.key, 'theme_accent_foreground')).get()?.value
-  await updateAppIcon(mainWindow, accent ?? '#8C52FF', style ?? 'monochrome', foreground === 'black' ? 'black' : 'white', forceRefresh)
+  const foreground = isLightMode
+    ? db.select().from(config).where(eq(config.key, 'theme_light_accent_foreground')).get()?.value
+    : db.select().from(config).where(eq(config.key, 'theme_accent_foreground')).get()?.value
+  await updateAppIcon(mainWindow, accent, style ?? 'monochrome', foreground === 'black' ? 'black' : 'white', forceRefresh)
 }
 
 function createWindow(): void {

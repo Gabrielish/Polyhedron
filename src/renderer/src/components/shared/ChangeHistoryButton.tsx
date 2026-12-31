@@ -20,7 +20,7 @@ import {
   Trash2,
   X
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -83,7 +83,19 @@ interface FlattenedChange {
   change: TranslationHistoryEntry
 }
 
+const INITIAL_BATCH = 10
 const PAGE_BATCH = 40
+
+const flattenedChangesCache = new WeakMap<TranslationSessionEntry[], FlattenedChange[]>()
+const wordDiffCache = new WeakMap<TranslationHistoryEntry, ReturnType<typeof computeWordDiff>>()
+
+function getCachedWordDiff(change: TranslationHistoryEntry): ReturnType<typeof computeWordDiff> {
+  const cached = wordDiffCache.get(change)
+  if (cached) return cached
+  const computed = computeWordDiff(change.previousValue ?? '', change.value ?? '')
+  wordDiffCache.set(change, computed)
+  return computed
+}
 
 function formatRelativeTime(timestamp: number): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - timestamp) / 1000))
@@ -222,18 +234,25 @@ function renderSideSegments(
   })
 }
 
-export function ChangeHistoryButton(): React.JSX.Element {
+export const ChangeHistoryButton = memo(function ChangeHistoryButton(): React.JSX.Element {
   const session = useTranslationSession()
   const [open, setOpen] = useState(false)
 
-  const totalChanges = useMemo(() => {
-    if (session.phase !== 'loaded') return 0
-    let count = 0
-    for (let i = 0; i < session.entries.length; i += 1) {
-      const history = session.entries[i]?.history
-      if (history && history.length > 0) count += history.length
+  const { totalChanges, entriesWithHistory } = useMemo(() => {
+    if (session.phase !== 'loaded') {
+      return { totalChanges: 0, entriesWithHistory: [] as TranslationSessionEntry[] }
     }
-    return count
+    let count = 0
+    const withHistory: TranslationSessionEntry[] = []
+    for (let i = 0; i < session.entries.length; i += 1) {
+      const entry = session.entries[i]
+      const history = entry?.history
+      if (history && history.length > 0) {
+        count += history.length
+        withHistory.push(entry)
+      }
+    }
+    return { totalChanges: count, entriesWithHistory: withHistory }
   }, [session.phase, session.entries])
 
   const button = (
@@ -266,53 +285,371 @@ export function ChangeHistoryButton(): React.JSX.Element {
       >
         {button}
       </AppTooltip>
-      {open && <ChangeHistoryModal onClose={() => setOpen(false)} />}
+      {open && (
+        <ChangeHistoryModal
+          entriesWithHistory={entriesWithHistory}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </>
   )
-}
+})
 
-function ChangeHistoryModal({ onClose }: { onClose: () => void }): React.JSX.Element {
+const ChangeHistoryCard = memo(function ChangeHistoryCard({
+  item,
+  isCollapsed,
+  viewMode,
+  isCopied,
+  onToggleCollapse,
+  onCopyUid,
+  onRevert,
+  onJumpToRow,
+  onDelete
+}: {
+  item: FlattenedChange
+  isCollapsed: boolean
+  viewMode: DiffViewMode
+  isCopied: boolean
+  onToggleCollapse: (id: string) => void
+  onCopyUid: (uid: string) => void
+  onRevert: (item: FlattenedChange) => void
+  onJumpToRow: (uid: string) => void
+  onDelete: (rowId: string, historyId: string) => void
+}): React.JSX.Element {
+  const isTextEdit = item.change.kind === 'translation' || item.change.kind === 'gender'
+  const beforeText = item.change.previousValue ?? ''
+  const afterText = item.change.value ?? ''
+  const diff = isTextEdit ? getCachedWordDiff(item.change) : null
+  const squares = diff ? computeDiffSquares(diff.addedWords, diff.removedWords) : null
+  const badge = getChangeBadge(item.change)
+
+  return (
+    <article className="group overflow-hidden rounded-xl border border-[var(--poly-border,#22252e)] bg-[var(--poly-surface-deep,#0e1015)]">
+      {/* GitHub-style Diff Card Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--poly-border,#1e212a)] bg-[var(--poly-surface-sidebar,#14161c)] px-3 py-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onToggleCollapse(item.id)}
+            aria-label={isCollapsed ? 'Expand change' : 'Collapse change'}
+            className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#8b8d98] transition-colors hover:bg-[var(--poly-surface-elevated,#23252f)] hover:text-[var(--poly-fg,#ffffff)]"
+          >
+            {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onCopyUid(item.uid)}
+            title="Copy UID"
+            className="inline-flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 font-mono text-[11.5px] text-[var(--poly-fg,#e5e7eb)] transition-colors hover:bg-[var(--poly-surface-elevated,#23252f)]"
+          >
+            <span className="max-w-[240px] truncate">{item.uid}</span>
+            {isCopied ? (
+              <Check size={11.5} className="shrink-0 text-emerald-400" />
+            ) : (
+              <Copy size={11.5} className="shrink-0 text-[#7c7e8a]" />
+            )}
+          </button>
+
+          <span
+            className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10.5px] font-medium ${badge.tone}`}
+          >
+            {badge.label}
+          </span>
+
+          <span className="shrink-0 text-[11px] text-[#7c7e8a]">
+            {formatRelativeTime(item.change.changedAt)}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          {diff && squares && (
+            <div
+              className="flex items-center gap-1.5 font-mono text-[11px] tabular-nums"
+              title={`+${diff.addedWords} added, -${diff.removedWords} removed`}
+            >
+              {diff.addedWords > 0 && (
+                <span className="font-semibold text-emerald-400">+{diff.addedWords}</span>
+              )}
+              {diff.removedWords > 0 && (
+                <span className="font-semibold text-red-400">-{diff.removedWords}</span>
+              )}
+              <span className="inline-flex items-center gap-[2px]" aria-hidden="true">
+                {squares.map((sq, idx) => (
+                  <span
+                    key={idx}
+                    className={`h-[8px] w-[8px] rounded-[2px] ${
+                      sq === 'added'
+                        ? 'bg-emerald-500'
+                        : sq === 'removed'
+                          ? 'bg-red-500'
+                          : 'bg-neutral-600/45'
+                    }`}
+                  />
+                ))}
+              </span>
+            </div>
+          )}
+
+          {isTextEdit && (
+            <button
+              type="button"
+              onClick={() => onRevert(item)}
+              title={
+                beforeText
+                  ? 'Revert translation to the previous version'
+                  : 'Clear translation back to empty'
+              }
+              className="inline-flex h-6.5 cursor-pointer items-center gap-1 rounded-full border border-[var(--poly-border,#282b36)] bg-[var(--poly-surface,#191b22)] px-2.5 text-[11px] font-medium text-[var(--poly-fg,#e5e7eb)] transition-colors hover:bg-[var(--poly-surface-elevated,#252833)]"
+            >
+              <RotateCcw size={11} />
+              Revert
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onJumpToRow(item.uid)}
+            title="Jump to this row in Translate"
+            className="inline-flex h-6.5 cursor-pointer items-center gap-1 rounded-full border border-[var(--poly-border,#282b36)] bg-[var(--poly-surface,#191b22)] px-2.5 text-[11px] font-medium text-[var(--poly-fg,#e5e7eb)] transition-colors hover:bg-[var(--poly-surface-elevated,#252833)]"
+          >
+            Open
+            <ArrowUpRight size={11.5} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onDelete(item.rowId, item.change.id)}
+            title="Remove from history"
+            aria-label="Remove from history"
+            className="flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] opacity-0 transition-all hover:bg-red-500/15 hover:text-red-400 group-hover:opacity-100 focus:opacity-100"
+          >
+            <Trash2 size={12} />
+          </button>
+        </div>
+      </div>
+
+      {!isCollapsed && (
+        <>
+          {/* GitHub-style @@ Source Hunk Bar @@ */}
+          <div className="border-b border-[var(--poly-border,#1c1f28)] bg-sky-500/[0.06] px-3.5 py-1.5 text-[11.5px] leading-relaxed text-[#8d96a8]">
+            <span className="mr-2 font-mono text-[10.5px] font-semibold text-sky-400/80 select-none">
+              @@ Source
+            </span>
+            <span className="break-words">{renderSource(item.source, { searchHighlight: 'off' })}</span>
+          </div>
+
+          {isTextEdit && diff ? (
+            viewMode === 'split' ? (
+              <div className="grid grid-cols-1 divide-y divide-[var(--poly-border,#1e212a)] md:grid-cols-2 md:divide-x md:divide-y-0">
+                {/* Left: Before (-) */}
+                <div
+                  className={`flex min-w-0 items-stretch text-[12.5px] leading-[1.6] ${
+                    beforeText ? 'bg-red-500/[0.08]' : 'bg-transparent'
+                  }`}
+                >
+                  <div className="flex w-8 shrink-0 select-none items-start justify-center border-r border-red-500/15 bg-red-500/[0.06] pt-2.5 font-mono text-[12px] font-semibold text-red-400/85">
+                    {beforeText ? '−' : ''}
+                  </div>
+                  <div className="min-w-0 flex-1 whitespace-pre-wrap break-words px-3.5 py-2.5 text-[var(--poly-fg,#eceef4)]">
+                    {beforeText ? (
+                      renderSideSegments(diff.segments, 'before', Boolean(afterText))
+                    ) : (
+                      <span className="italic text-[#6f7280]">(empty — new translation)</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Right: After (+) */}
+                <div
+                  className={`flex min-w-0 items-stretch text-[12.5px] leading-[1.6] ${
+                    afterText ? 'bg-emerald-500/[0.08]' : 'bg-transparent'
+                  }`}
+                >
+                  <div className="flex w-8 shrink-0 select-none items-start justify-center border-r border-emerald-500/15 bg-emerald-500/[0.06] pt-2.5 font-mono text-[12px] font-semibold text-emerald-400/85">
+                    {afterText ? '+' : ''}
+                  </div>
+                  <div className="min-w-0 flex-1 whitespace-pre-wrap break-words px-3.5 py-2.5 text-[var(--poly-fg,#eceef4)]">
+                    {afterText ? (
+                      renderSideSegments(diff.segments, 'after', Boolean(beforeText))
+                    ) : (
+                      <span className="italic text-[#6f7280]">(cleared)</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="divide-y divide-[var(--poly-border,#1c1f28)] text-[12.5px] leading-[1.6]">
+                {beforeText && (
+                  <div className="flex min-w-0 items-stretch bg-red-500/[0.08]">
+                    <div className="flex w-8 shrink-0 select-none items-start justify-center border-r border-red-500/15 bg-red-500/[0.06] pt-2 font-mono text-[12px] font-semibold text-red-400/85">
+                      −
+                    </div>
+                    <div className="min-w-0 flex-1 whitespace-pre-wrap break-words px-3.5 py-2 text-[var(--poly-fg,#eceef4)]">
+                      {renderSideSegments(diff.segments, 'before', Boolean(afterText))}
+                    </div>
+                  </div>
+                )}
+                <div className="flex min-w-0 items-stretch bg-emerald-500/[0.08]">
+                  <div className="flex w-8 shrink-0 select-none items-start justify-center border-r border-emerald-500/15 bg-emerald-500/[0.06] pt-2 font-mono text-[12px] font-semibold text-emerald-400/85">
+                    +
+                  </div>
+                  <div className="min-w-0 flex-1 whitespace-pre-wrap break-words px-3.5 py-2 text-[var(--poly-fg,#eceef4)]">
+                    {afterText ? (
+                      renderSideSegments(diff.segments, 'after', Boolean(beforeText))
+                    ) : (
+                      <span className="italic text-[#6f7280]">(cleared)</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )
+          ) : (
+            renderReviewEvent(item.change)
+          )}
+        </>
+      )}
+    </article>
+  )
+})
+
+const HistoryTimeRangeMenu = memo(function HistoryTimeRangeMenu({
+  timeRange,
+  timeRangeCounts,
+  onSelect
+}: {
+  timeRange: TimeRangeFilter
+  timeRangeCounts: Record<TimeRangeFilter, number>
+  onSelect: (range: TimeRangeFilter) => void
+}): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopImmediatePropagation()
+        setOpen(false)
+      }
+    }
+    window.addEventListener('mousedown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown, true)
+    }
+  }, [open])
+
+  return (
+    <div ref={menuRef} className="relative">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition-colors ${
+          open || timeRange !== 'all'
+            ? 'border-[var(--poly-border-strong,#323440)] bg-[var(--poly-surface-elevated,#23252f)] text-[var(--poly-fg,#ffffff)]'
+            : 'border-[var(--poly-border,#242630)] bg-[var(--poly-surface,#16171d)] text-[var(--poly-fg,#e5e7eb)] hover:bg-[var(--poly-surface-elevated,#22242d)]'
+        }`}
+      >
+        <Calendar size={12.5} className="shrink-0 opacity-75" />
+        <span>{TIME_RANGE_OPTIONS.find((o) => o.id === timeRange)?.label ?? 'All time'}</span>
+        <ChevronDown
+          size={11}
+          className={`opacity-70 transition-transform duration-100 ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="poly-dropdown-menu poly-dropdown-in origin-top-right absolute right-0 top-[calc(100%+6px)] z-30 min-w-[186px] rounded-[14px] border border-[var(--poly-border-strong,#2a2a33)] bg-[var(--poly-surface,#141418)] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)]"
+        >
+          {TIME_RANGE_OPTIONS.map((option) => {
+            const active = timeRange === option.id
+            const count = timeRangeCounts[option.id]
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={active}
+                onClick={() => {
+                  setOpen(false)
+                  onSelect(option.id)
+                }}
+                className={`flex h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 text-left text-[12px] transition-colors ${
+                  active
+                    ? 'bg-[var(--poly-surface-elevated,#23232b)] font-medium text-[var(--poly-fg,#ffffff)]'
+                    : 'text-[var(--poly-fg-soft,#bcbdc5)] hover:bg-[var(--poly-surface-hover,#1d1d24)] hover:text-[var(--poly-fg,#ffffff)]'
+                }`}
+              >
+                <span>{option.label}</span>
+                <span className="flex items-center gap-1.5 font-mono text-[10.5px] text-[#7c7e8a] tabular-nums">
+                  {count.toLocaleString()}
+                  {active && <Check size={12} className="shrink-0 text-[var(--poly-fg,#f1f1f1)]" />}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+})
+
+function ChangeHistoryModal({
+  entriesWithHistory,
+  onClose
+}: {
+  entriesWithHistory: TranslationSessionEntry[]
+  onClose: () => void
+}): React.JSX.Element {
   const session = useTranslationSession()
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
   const [filter, setFilter] = useState<HistoryFilter>('all')
   const [timeRange, setTimeRange] = useState<TimeRangeFilter>('all')
-  const [timeMenuOpen, setTimeMenuOpen] = useState(false)
-  const timeMenuRef = useRef<HTMLDivElement>(null)
   const [viewMode, setViewMode] = useState<DiffViewMode>('split')
-  const [visibleLimit, setVisibleLimit] = useState(PAGE_BATCH)
+  const [visibleLimit, setVisibleLimit] = useState(INITIAL_BATCH)
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() => new Set())
   const [copiedUid, setCopiedUid] = useState<string | null>(null)
 
+  // Paint the first 10 cards immediately (<10ms open), then expand to PAGE_BATCH on the next frame
   useEffect(() => {
-    if (!timeMenuOpen) return
-    const onPointerDown = (event: MouseEvent) => {
-      if (timeMenuRef.current && !timeMenuRef.current.contains(event.target as Node)) {
-        setTimeMenuOpen(false)
-      }
-    }
-    window.addEventListener('mousedown', onPointerDown)
-    return () => window.removeEventListener('mousedown', onPointerDown)
-  }, [timeMenuOpen])
+    const raf = window.requestAnimationFrame(() => {
+      setVisibleLimit((cur) => (cur < PAGE_BATCH ? PAGE_BATCH : cur))
+    })
+    return () => window.cancelAnimationFrame(raf)
+  }, [])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        if (timeMenuOpen) {
-          setTimeMenuOpen(false)
-          return
-        }
         onClose()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose, timeMenuOpen])
+  }, [onClose])
+
+  const handleSelectTimeRange = useCallback((next: TimeRangeFilter) => {
+    setTimeRange(next)
+    setVisibleLimit(PAGE_BATCH)
+  }, [])
 
   const allChanges = useMemo<FlattenedChange[]>(() => {
+    const cached = flattenedChangesCache.get(session.entries)
+    if (cached) return cached
     const list: FlattenedChange[] = []
-    for (let i = 0; i < session.entries.length; i += 1) {
-      const entry = session.entries[i]
+    for (let i = 0; i < entriesWithHistory.length; i += 1) {
+      const entry = entriesWithHistory[i]
       if (!entry?.history?.length) continue
       for (let j = 0; j < entry.history.length; j += 1) {
         const change = entry.history[j]
@@ -329,8 +666,9 @@ function ChangeHistoryModal({ onClose }: { onClose: () => void }): React.JSX.Ele
       }
     }
     list.sort((a, b) => b.change.changedAt - a.change.changedAt)
+    flattenedChangesCache.set(session.entries, list)
     return list
-  }, [session.entries])
+  }, [entriesWithHistory, session.entries])
 
   const timeBounds = useMemo(() => getTimeBounds(), [allChanges])
 
@@ -380,40 +718,53 @@ function ChangeHistoryModal({ onClose }: { onClose: () => void }): React.JSX.Ele
     return set.size
   }, [filteredChanges])
 
-  const toggleCollapse = (id: string) => {
+  const toggleCollapse = useCallback((id: string) => {
     setCollapsedIds((prev) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
       else next.add(id)
       return next
     })
-  }
+  }, [])
 
-  const handleCopyUid = (uid: string) => {
+  const handleCopyUid = useCallback((uid: string) => {
     void navigator.clipboard.writeText(uid)
     setCopiedUid(uid)
     window.setTimeout(() => setCopiedUid((cur) => (cur === uid ? null : cur)), 1400)
-  }
+  }, [])
 
-  const handleJumpToRow = (uid: string) => {
-    window.sessionStorage.setItem('polyhedron:reveal-uid', uid)
-    navigate('/translate')
-    window.dispatchEvent(new CustomEvent('polyhedron:reveal-translation', { detail: { uid } }))
-    onClose()
-  }
+  const handleJumpToRow = useCallback(
+    (uid: string) => {
+      window.sessionStorage.setItem('polyhedron:reveal-uid', uid)
+      navigate('/translate')
+      window.dispatchEvent(new CustomEvent('polyhedron:reveal-translation', { detail: { uid } }))
+      onClose()
+    },
+    [navigate, onClose]
+  )
 
-  const handleRevert = (item: FlattenedChange) => {
-    const prev = item.change.previousValue ?? ''
-    if (item.change.kind === 'gender' && item.change.variant) {
-      session.updateGenderVariant(item.rowId, item.change.variant, prev)
-      toast.success(`Reverted ${item.change.variant} translation for ${item.uid}`)
-      return
-    }
-    if (item.change.kind === 'translation') {
-      session.updateEntry(item.rowId, prev)
-      toast.success(`Reverted translation for ${item.uid}`)
-    }
-  }
+  const handleRevert = useCallback(
+    (item: FlattenedChange) => {
+      const prev = item.change.previousValue ?? ''
+      if (item.change.kind === 'gender' && item.change.variant) {
+        session.updateGenderVariant(item.rowId, item.change.variant, prev)
+        toast.success(`Reverted ${item.change.variant} translation for ${item.uid}`)
+        return
+      }
+      if (item.change.kind === 'translation') {
+        session.updateEntry(item.rowId, prev)
+        toast.success(`Reverted translation for ${item.uid}`)
+      }
+    },
+    [session]
+  )
+
+  const handleDeleteHistory = useCallback(
+    (rowId: string, historyId: string) => {
+      session.deleteHistoryEntry(rowId, historyId)
+    },
+    [session]
+  )
 
   const allCollapsed = visibleChanges.length > 0 && visibleChanges.every((item) => collapsedIds.has(item.id))
 
@@ -446,11 +797,11 @@ function ChangeHistoryModal({ onClose }: { onClose: () => void }): React.JSX.Ele
               Project History
             </h2>
             {session.modName && (
-              <span className="hidden truncate rounded-full border border-[var(--poly-border,#242630)] bg-[var(--poly-surface,#181920)] px-2.5 py-0.5 text-[11px] font-medium text-[#9a9ca8] sm:inline-block">
+              <span className="hidden max-w-[220px] shrink-0 truncate rounded-full border border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131318)] px-2.5 py-0.5 text-[11px] font-medium text-[#8b8d98] sm:inline-block">
                 {session.modName}
               </span>
             )}
-            <span className="text-[11.5px] text-[#7c7e8a] tabular-nums">
+            <span className="shrink-0 rounded-full border border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131318)] px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-[#8b8d98]">
               {filteredChanges.length.toLocaleString()}{' '}
               {filteredChanges.length === 1 ? 'change' : 'changes'}
               {uniqueStringsCount > 0 ? ` · ${uniqueStringsCount.toLocaleString()} strings` : ''}
@@ -496,62 +847,11 @@ function ChangeHistoryModal({ onClose }: { onClose: () => void }): React.JSX.Ele
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Time range dropdown */}
-            <div ref={timeMenuRef} className="relative">
-              <button
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded={timeMenuOpen}
-                onClick={() => setTimeMenuOpen((prev) => !prev)}
-                className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition-colors ${
-                  timeMenuOpen || timeRange !== 'all'
-                    ? 'border-[var(--poly-border-strong,#323440)] bg-[var(--poly-surface-elevated,#23252f)] text-[var(--poly-fg,#ffffff)]'
-                    : 'border-[var(--poly-border,#242630)] bg-[var(--poly-surface,#16171d)] text-[var(--poly-fg,#e5e7eb)] hover:bg-[var(--poly-surface-elevated,#22242d)]'
-                }`}
-              >
-                <Calendar size={12.5} className="shrink-0 opacity-75" />
-                <span>{TIME_RANGE_OPTIONS.find((o) => o.id === timeRange)?.label ?? 'All time'}</span>
-                <ChevronDown
-                  size={11}
-                  className={`opacity-70 transition-transform duration-100 ${timeMenuOpen ? 'rotate-180' : ''}`}
-                />
-              </button>
-              {timeMenuOpen && (
-                <div
-                  role="menu"
-                  className="poly-dropdown-menu poly-menu-animate-in absolute right-0 top-[calc(100%+6px)] z-30 min-w-[186px] rounded-[14px] border border-[var(--poly-border-strong,#2a2a33)] bg-[var(--poly-surface,#141418)] p-1.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)]"
-                >
-                  {TIME_RANGE_OPTIONS.map((option) => {
-                    const active = timeRange === option.id
-                    const count = timeRangeCounts[option.id]
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={active}
-                        onClick={() => {
-                          setTimeRange(option.id)
-                          setVisibleLimit(PAGE_BATCH)
-                          setTimeMenuOpen(false)
-                        }}
-                        className={`flex h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 text-left text-[12px] transition-colors ${
-                          active
-                            ? 'bg-[var(--poly-surface-elevated,#23232b)] font-medium text-[var(--poly-fg,#ffffff)]'
-                            : 'text-[var(--poly-fg-soft,#bcbdc5)] hover:bg-[var(--poly-surface-hover,#1d1d24)] hover:text-[var(--poly-fg,#ffffff)]'
-                        }`}
-                      >
-                        <span>{option.label}</span>
-                        <span className="flex items-center gap-1.5 font-mono text-[10.5px] text-[#7c7e8a] tabular-nums">
-                          {count.toLocaleString()}
-                          {active && <Check size={12} className="shrink-0 text-[var(--poly-fg,#f1f1f1)]" />}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
+            <HistoryTimeRangeMenu
+              timeRange={timeRange}
+              timeRangeCounts={timeRangeCounts}
+              onSelect={handleSelectTimeRange}
+            />
 
             {/* Filter segmented pill */}
             <div
@@ -659,208 +959,20 @@ function ChangeHistoryModal({ onClose }: { onClose: () => void }): React.JSX.Ele
             </div>
           ) : (
             <div className="space-y-3.5">
-              {visibleChanges.map((item) => {
-                const isCollapsed = collapsedIds.has(item.id)
-                const isTextEdit =
-                  item.change.kind === 'translation' || item.change.kind === 'gender'
-                const beforeText = item.change.previousValue ?? ''
-                const afterText = item.change.value ?? ''
-                const diff = isTextEdit ? computeWordDiff(beforeText, afterText) : null
-                const squares = diff ? computeDiffSquares(diff.addedWords, diff.removedWords) : null
-                const badge = getChangeBadge(item.change)
-
-                return (
-                  <article
-                    key={item.id}
-                    className="overflow-hidden rounded-xl border border-[var(--poly-border,#22252e)] bg-[var(--poly-surface-deep,#0e1015)]"
-                  >
-                    {/* GitHub-style Diff Card Header */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--poly-border,#1e212a)] bg-[var(--poly-surface-sidebar,#14161c)] px-3 py-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => toggleCollapse(item.id)}
-                          aria-label={isCollapsed ? 'Expand change' : 'Collapse change'}
-                          className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#8b8d98] transition-colors hover:bg-[var(--poly-surface-elevated,#23252f)] hover:text-[var(--poly-fg,#ffffff)]"
-                        >
-                          {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleCopyUid(item.uid)}
-                          title="Copy UID"
-                          className="inline-flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 font-mono text-[11.5px] text-[var(--poly-fg,#e5e7eb)] transition-colors hover:bg-[var(--poly-surface-elevated,#23252f)]"
-                        >
-                          <span className="max-w-[240px] truncate">{item.uid}</span>
-                          {copiedUid === item.uid ? (
-                            <Check size={11.5} className="shrink-0 text-emerald-400" />
-                          ) : (
-                            <Copy size={11.5} className="shrink-0 text-[#7c7e8a]" />
-                          )}
-                        </button>
-
-                        <span
-                          className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10.5px] font-medium ${badge.tone}`}
-                        >
-                          {badge.label}
-                        </span>
-
-                        <span className="shrink-0 text-[11px] text-[#7c7e8a]">
-                          {formatRelativeTime(item.change.changedAt)}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2.5">
-                        {diff && squares && (
-                          <div
-                            className="flex items-center gap-1.5 font-mono text-[11px] tabular-nums"
-                            title={`+${diff.addedWords} added, -${diff.removedWords} removed`}
-                          >
-                            {diff.addedWords > 0 && (
-                              <span className="font-semibold text-emerald-400">+{diff.addedWords}</span>
-                            )}
-                            {diff.removedWords > 0 && (
-                              <span className="font-semibold text-red-400">-{diff.removedWords}</span>
-                            )}
-                            <span className="inline-flex items-center gap-[2px]" aria-hidden="true">
-                              {squares.map((sq, idx) => (
-                                <span
-                                  key={idx}
-                                  className={`h-[8px] w-[8px] rounded-[2px] ${
-                                    sq === 'added'
-                                      ? 'bg-emerald-500'
-                                      : sq === 'removed'
-                                        ? 'bg-red-500'
-                                        : 'bg-neutral-600/45'
-                                  }`}
-                                />
-                              ))}
-                            </span>
-                          </div>
-                        )}
-
-                        {isTextEdit && (
-                          <button
-                            type="button"
-                            onClick={() => handleRevert(item)}
-                            title={
-                              beforeText
-                                ? 'Revert translation to the previous version'
-                                : 'Clear translation back to empty'
-                            }
-                            className="inline-flex h-6.5 cursor-pointer items-center gap-1 rounded-full border border-[var(--poly-border,#282b36)] bg-[var(--poly-surface,#191b22)] px-2.5 text-[11px] font-medium text-[var(--poly-fg,#e5e7eb)] transition-colors hover:bg-[var(--poly-surface-elevated,#252833)]"
-                          >
-                            <RotateCcw size={11} />
-                            Revert
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() => handleJumpToRow(item.uid)}
-                          title="Jump to this row in Translate"
-                          className="inline-flex h-6.5 cursor-pointer items-center gap-1 rounded-full border border-[var(--poly-border,#282b36)] bg-[var(--poly-surface,#191b22)] px-2.5 text-[11px] font-medium text-[var(--poly-fg,#e5e7eb)] transition-colors hover:bg-[var(--poly-surface-elevated,#252833)]"
-                        >
-                          Open
-                          <ArrowUpRight size={11.5} />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => session.deleteHistoryEntry(item.rowId, item.change.id)}
-                          title="Remove from history"
-                          aria-label="Remove from history"
-                          className="flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-red-500/15 hover:text-red-400"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
-                    </div>
-
-                    {!isCollapsed && (
-                      <>
-                        {/* GitHub-style @@ Source Hunk Bar @@ */}
-                        <div className="border-b border-[var(--poly-border,#1c1f28)] bg-sky-500/[0.06] px-3.5 py-1.5 text-[11.5px] leading-relaxed text-[#8d96a8]">
-                          <span className="mr-2 font-mono text-[10.5px] font-semibold text-sky-400/80 select-none">
-                            @@ Source
-                          </span>
-                          <span className="break-words">{renderSource(item.source, { searchHighlight: 'off' })}</span>
-                        </div>
-
-                        {isTextEdit && diff ? (
-                          viewMode === 'split' ? (
-                            <div className="grid grid-cols-1 divide-y divide-[var(--poly-border,#1e212a)] md:grid-cols-2 md:divide-x md:divide-y-0">
-                              {/* Left: Before (-) */}
-                              <div
-                                className={`flex min-w-0 items-stretch text-[12.5px] leading-[1.6] ${
-                                  beforeText ? 'bg-red-500/[0.08]' : 'bg-transparent'
-                                }`}
-                              >
-                                <div className="flex w-8 shrink-0 select-none items-start justify-center border-r border-red-500/15 bg-red-500/[0.06] pt-2.5 font-mono text-[12px] font-semibold text-red-400/85">
-                                  {beforeText ? '−' : ''}
-                                </div>
-                                <div className="min-w-0 flex-1 whitespace-pre-wrap break-words px-3.5 py-2.5 text-[var(--poly-fg,#eceef4)]">
-                                  {beforeText ? (
-                                    renderSideSegments(diff.segments, 'before', Boolean(afterText))
-                                  ) : (
-                                    <span className="italic text-[#6f7280]">(empty — new translation)</span>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Right: After (+) */}
-                              <div
-                                className={`flex min-w-0 items-stretch text-[12.5px] leading-[1.6] ${
-                                  afterText ? 'bg-emerald-500/[0.08]' : 'bg-transparent'
-                                }`}
-                              >
-                                <div className="flex w-8 shrink-0 select-none items-start justify-center border-r border-emerald-500/15 bg-emerald-500/[0.06] pt-2.5 font-mono text-[12px] font-semibold text-emerald-400/85">
-                                  {afterText ? '+' : ''}
-                                </div>
-                                <div className="min-w-0 flex-1 whitespace-pre-wrap break-words px-3.5 py-2.5 text-[var(--poly-fg,#eceef4)]">
-                                  {afterText ? (
-                                    renderSideSegments(diff.segments, 'after', Boolean(beforeText))
-                                  ) : (
-                                    <span className="italic text-[#6f7280]">(cleared)</span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="divide-y divide-[var(--poly-border,#1c1f28)] text-[12.5px] leading-[1.6]">
-                              {beforeText && (
-                                <div className="flex min-w-0 items-stretch bg-red-500/[0.08]">
-                                  <div className="flex w-8 shrink-0 select-none items-start justify-center border-r border-red-500/15 bg-red-500/[0.06] pt-2 font-mono text-[12px] font-semibold text-red-400/85">
-                                    −
-                                  </div>
-                                  <div className="min-w-0 flex-1 whitespace-pre-wrap break-words px-3.5 py-2 text-[var(--poly-fg,#eceef4)]">
-                                    {renderSideSegments(diff.segments, 'before', Boolean(afterText))}
-                                  </div>
-                                </div>
-                              )}
-                              <div className="flex min-w-0 items-stretch bg-emerald-500/[0.08]">
-                                <div className="flex w-8 shrink-0 select-none items-start justify-center border-r border-emerald-500/15 bg-emerald-500/[0.06] pt-2 font-mono text-[12px] font-semibold text-emerald-400/85">
-                                  +
-                                </div>
-                                <div className="min-w-0 flex-1 whitespace-pre-wrap break-words px-3.5 py-2 text-[var(--poly-fg,#eceef4)]">
-                                  {afterText ? (
-                                    renderSideSegments(diff.segments, 'after', Boolean(beforeText))
-                                  ) : (
-                                    <span className="italic text-[#6f7280]">(cleared)</span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          )
-                        ) : (
-                          renderReviewEvent(item.change)
-                        )}
-                      </>
-                    )}
-                  </article>
-                )
-              })}
+              {visibleChanges.map((item) => (
+                <ChangeHistoryCard
+                  key={item.id}
+                  item={item}
+                  isCollapsed={collapsedIds.has(item.id)}
+                  viewMode={viewMode}
+                  isCopied={copiedUid === item.uid}
+                  onToggleCollapse={toggleCollapse}
+                  onCopyUid={handleCopyUid}
+                  onRevert={handleRevert}
+                  onJumpToRow={handleJumpToRow}
+                  onDelete={handleDeleteHistory}
+                />
+              ))}
 
               {filteredChanges.length > visibleLimit && (
                 <div className="flex justify-center pt-2">

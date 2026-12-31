@@ -10,13 +10,14 @@ export const SEARCH_TOOLBAR_ITEMS = [
   { id: 'length', label: 'String length' },
   { id: 'edge-spaces', label: 'Edge spaces' },
   { id: 'content-id', label: 'Content ID' },
+  { id: 'context-tags', label: 'Context tags' },
   { id: 'highlight', label: 'Match highlighting' },
   { id: 'suggestions', label: 'Translation suggestions' },
   { id: 'replace', label: 'Find and replace' }
 ] as const
 
 export const ROW_TOOLBAR_ITEMS = [
-  { id: 'reveal-in-translate', label: 'Reveal in Translate (Game Data only)' },
+  { id: 'reveal-in-translate', label: 'Open in Translate' },
   { id: 'gender-default', label: 'Default variant' },
   { id: 'gender-female', label: 'Female variant' },
   { id: 'gender-neutral', label: 'Neutral variant' },

@@ -131,11 +131,15 @@ function NavItem({
       {tooltipVisible &&
         createPortal(
           <span
-            role="tooltip"
-            className="pointer-events-none fixed z-[10000] -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-full border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface-elevated,#1a1a22)] px-2.5 py-1 text-[11px] font-medium leading-tight text-[var(--poly-fg,#f1f1f1)] opacity-100 shadow-[0_4px_12px_rgba(0,0,0,0.28)]"
+            className="pointer-events-none fixed z-[10000] -translate-x-1/2 -translate-y-full"
             style={{ top: tooltipPosition.top, left: tooltipPosition.left }}
           >
-            {label}
+            <span
+              role="tooltip"
+              className="poly-tooltip-in-top inline-block whitespace-nowrap rounded-full border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface-elevated,#1a1a22)] px-2.5 py-1 text-[11px] font-medium leading-tight text-[var(--poly-fg,#f1f1f1)] shadow-[0_4px_12px_rgba(0,0,0,0.28)]"
+            >
+              {label}
+            </span>
           </span>,
           document.body
         )}
@@ -181,6 +185,8 @@ export function Sidebar({
   const navigate = useNavigate()
   const [shouldRenderDock, setShouldRenderDock] = useState(!hidden)
   const dockRef = useRef<HTMLElement | null>(null)
+  const prevHiddenRef = useRef(hidden)
+  const pendingShowAnimRef = useRef(false)
   const hasActiveProject = phase === 'loaded' && modName.trim().length > 0
   // Reference tools are meaningful only while a translation project is open.
   // Keep them out of the navigation on the setup screen, where no project has
@@ -207,60 +213,62 @@ export function Sidebar({
     }
   }, [hasActiveProject, location.pathname, navigate, orderedNavItems])
   useLayoutEffect(() => {
-    if (hidden && !shouldRenderDock) return
-
-    let frame = 0
-    let animation: Animation | undefined
     const isFloatingDock = document.documentElement.dataset.theme === 'liquid-glass'
-    const dock = dockRef.current
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     if (!isFloatingDock || reduceMotion) {
-      if (hidden) setShouldRenderDock(false)
-      else setShouldRenderDock(true)
+      pendingShowAnimRef.current = false
+      prevHiddenRef.current = hidden
+      setShouldRenderDock(!hidden)
       return
     }
 
     if (hidden) {
+      prevHiddenRef.current = true
+      pendingShowAnimRef.current = false
+      const dock = dockRef.current
       if (!dock) {
         setShouldRenderDock(false)
         return
       }
-      const dockHeight = dock.getBoundingClientRect().height
-      const visibleBottom = getComputedStyle(dock).bottom
-      animation = dock.animate(
+      const dockHeight = Math.ceil(dock.getBoundingClientRect().height) || 56
+      const animation = dock.animate(
         [
-          { bottom: visibleBottom, opacity: 1, offset: 0 },
-          { bottom: `calc(${visibleBottom} - 8px)`, opacity: 0.9, offset: 0.18 },
-          { bottom: `-${dockHeight + 8}px`, opacity: 0, offset: 1 }
+          { transform: 'translate3d(-50%, 0, 0)', opacity: 1 },
+          { transform: `translate3d(-50%, ${dockHeight + 36}px, 0)`, opacity: 0 }
         ],
-        { duration: 360, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
+        { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
       )
       animation.onfinish = () => setShouldRenderDock(false)
-    } else {
-      setShouldRenderDock(true)
-      frame = window.requestAnimationFrame(() => {
-        const visibleDock = dockRef.current
-        if (!visibleDock) return
-        const dockHeight = visibleDock.getBoundingClientRect().height
-        const visibleBottom = getComputedStyle(visibleDock).bottom
-        animation = visibleDock.animate(
-          [
-            { bottom: `-${dockHeight + 8}px`, opacity: 0, offset: 0 },
-            { bottom: `calc(${visibleBottom} + 6px)`, opacity: 1, offset: 0.76 },
-            { bottom: visibleBottom, opacity: 1, offset: 1 }
-          ],
-          { duration: 480, easing: 'cubic-bezier(0.22, 0.8, 0.24, 1)', fill: 'forwards' }
-        )
-        animation.onfinish = () => window.dispatchEvent(new Event('polyhedron:dock-settled'))
-      })
+      return () => animation.cancel()
     }
 
-    return () => {
-      window.cancelAnimationFrame(frame)
-      animation?.cancel()
+    if (prevHiddenRef.current) {
+      prevHiddenRef.current = false
+      pendingShowAnimRef.current = true
+      setShouldRenderDock(true)
     }
-  }, [hidden, shouldRenderDock])
+    return undefined
+  }, [hidden])
+
+  useLayoutEffect(() => {
+    if (!shouldRenderDock || hidden || !pendingShowAnimRef.current) return
+    const dock = dockRef.current
+    if (!dock) return
+    const dockHeight = Math.ceil(dock.getBoundingClientRect().height) || 56
+    const animation = dock.animate(
+      [
+        { transform: `translate3d(-50%, ${dockHeight + 36}px, 0)`, opacity: 0 },
+        { transform: 'translate3d(-50%, 0, 0)', opacity: 1 }
+      ],
+      { duration: 210, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'none' }
+    )
+    animation.onfinish = () => {
+      pendingShowAnimRef.current = false
+      window.dispatchEvent(new Event('polyhedron:dock-settled'))
+    }
+    return () => animation.cancel()
+  }, [shouldRenderDock, hidden])
 
   if (!shouldRenderDock) return null
   return (

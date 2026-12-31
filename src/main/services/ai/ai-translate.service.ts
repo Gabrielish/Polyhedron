@@ -1,4 +1,4 @@
-import type { AiProviderId, AiSimilarityExample } from '../../../preload/api-types'
+import type { AiGlossaryTerm, AiProviderId, AiSimilarityExample } from '../../../preload/api-types'
 import { type BatchGroupEntry, GROUP_REQUEST_MAX_TOKENS } from './batch-grouping'
 import { parseGroupResponse } from './group-format'
 import { renderGroupPrompt, renderPrompt, renderVariantsPrompt } from './prompt-builder'
@@ -14,12 +14,14 @@ export interface AiTranslateParams {
   sourceLangName: string
   targetLangName: string
   examples?: AiSimilarityExample[]
+  glossaryTerms?: AiGlossaryTerm[]
   signal?: AbortSignal
 }
 
 // Shared by every AI entry point (single line, grid batch, .pak pipeline): render the
-// template with the four variables + reference examples, then hand the finished prompt to
-// the provider adapter. The wrapper is the only thing that knows how to talk to each API.
+// template with the four variables + matched glossary terms + reference examples, then
+// hand the finished prompt to the provider adapter. The wrapper is the only thing that
+// knows how to talk to each API.
 export async function aiTranslate(params: AiTranslateParams): Promise<string> {
   const prompt = renderPrompt({
     template: params.template,
@@ -27,7 +29,8 @@ export async function aiTranslate(params: AiTranslateParams): Promise<string> {
     targetText: params.targetText,
     sourceLangName: params.sourceLangName,
     targetLangName: params.targetLangName,
-    examples: params.examples
+    examples: params.examples,
+    glossaryTerms: params.glossaryTerms
   })
 
   const provider = createAiProvider(params.providerId, params.apiKey)
@@ -83,7 +86,8 @@ export async function aiTranslateVariants(params: AiVariantsParams): Promise<AiV
     targetText: params.targetText,
     sourceLangName: params.sourceLangName,
     targetLangName: params.targetLangName,
-    examples: params.examples
+    examples: params.examples,
+    glossaryTerms: params.glossaryTerms
   }, params.variantCount ?? 3)
   const provider = createAiProvider(params.providerId, params.apiKey)
   const raw = await provider.chat({ model: params.model, prompt, signal: params.signal, maxTokens: 1200 })
@@ -99,6 +103,7 @@ export interface AiTranslateGroupParams {
   sourceLangName: string
   targetLangName: string
   examples: AiSimilarityExample[]
+  glossaryTerms?: AiGlossaryTerm[]
   signal?: AbortSignal
 }
 
@@ -120,7 +125,8 @@ export async function aiTranslateGroup(
     sources: params.entries.map((entry) => entry.source),
     sourceLangName: params.sourceLangName,
     targetLangName: params.targetLangName,
-    examples: params.examples
+    examples: params.examples,
+    glossaryTerms: params.glossaryTerms
   })
 
   const provider = createAiProvider(params.providerId, params.apiKey)

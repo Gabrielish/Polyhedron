@@ -7654,7 +7654,7 @@
     },
     {
       "name": "Photo Mode (Controller)",
-      "sourceName": "Photo Mode (Controller)",
+      "sourceName": "Photo Mode",
       "sourceUid": "h77ad7fc9ga21bg4d61g970bg216619a030fa",
       "description": "Photo Mode lets you capture customised in-game photos. You can adjust the camera position, zoom, add effects and stickers, set character poses, and much more.<br><br>Enable Photo Mode by pressing [IE_UITogglePhotoMode] + [IE_UITogglePhotoModeSecondary].",
       "descriptionSourceName": "Photo Mode lets you capture customised in-game photos. You can adjust the camera position, zoom, add effects and stickers, set character poses, and much more.<br><br>Enable Photo Mode by pressing [IE_UITogglePhotoMode] + [IE_UITogglePhotoModeSecondary].",

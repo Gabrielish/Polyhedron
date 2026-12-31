@@ -13,7 +13,7 @@ import { useAISettings } from '@/hooks/useAISettings'
 import { useConfig } from '@/hooks/useConfig'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
 import type { Language } from '@/types'
-import { useTheme } from '@/context/ThemeContext'
+import { useTranslateLayout } from '@/context/ThemeContext'
 import {
   getTermGlossaryStorageKey,
   loadTermGlossary,
@@ -34,7 +34,7 @@ interface TranslateLoadedScreenProps {
 
 export function TranslateLoadedScreen({ session }: TranslateLoadedScreenProps): React.JSX.Element {
   const { t } = useAppTranslation('translate')
-  const { translateLayout } = useTheme()
+  const translateLayout = useTranslateLayout()
   const [isCompactViewport, setIsCompactViewport] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 899px)').matches
   )

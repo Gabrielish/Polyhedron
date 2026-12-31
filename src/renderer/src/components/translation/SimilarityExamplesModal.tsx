@@ -94,7 +94,7 @@ export function SimilarityExamplesModal({
             <h2 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[var(--poly-fg,#f1f1f1)]">
               Similarity examples
             </h2>
-            <span className="shrink-0 rounded-full border border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131318)] px-2 py-0.5 text-[11px] text-[#8b8d98]">
+            <span className="shrink-0 rounded-full border border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131318)] px-2.5 py-0.5 text-[11px] font-medium text-[#8b8d98]">
               {sourceLang} → {targetLang}
             </span>
           </div>

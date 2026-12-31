@@ -1,107 +1,183 @@
-name: Build, Release & Upload to Nexus Mods
+name: Upload Release to Nexus Mods
 
 on:
-  push:
-    tags:
-      - "v*"
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
-      build_windows:
-        description: "Build & publish Windows (x64)"
+      tag:
+        description: "GitHub Release tag to upload (e.g. v1.0.5; leave empty for latest)"
+        type: string
+        required: false
+        default: ""
+      upload_macos:
+        description: "Zip the uploaded macOS .dmg from the GitHub Release and publish to Nexus Mods"
         type: boolean
         default: true
-      build_macos:
-        description: "Build & publish macOS (Apple Silicon)"
+      upload_windows:
+        description: "Zip the uploaded Windows setup .exe from the GitHub Release and publish to Nexus Mods (paused until Nexus quarantine is resolved)"
         type: boolean
-        default: true
-      upload_nexus:
-        description: "Upload built .zip packages to Nexus Mods"
-        type: boolean
-        default: true
+        default: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-windows:
-    name: Build Windows (x64)
-    if: github.event_name != 'workflow_dispatch' || inputs.build_windows
-    runs-on: windows-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Prepare optional Google Desktop OAuth metadata
-        shell: pwsh
-        env:
-          OAUTH_JSON: ${{ secrets.POLYHEDRON_GOOGLE_OAUTH_JSON }}
-        run: |
-          if (-not [string]::IsNullOrWhiteSpace($env:OAUTH_JSON)) {
-            $oauthPath = Join-Path $env:RUNNER_TEMP "google-drive-credentials.json"
-            [System.IO.File]::WriteAllText($oauthPath, $env:OAUTH_JSON)
-            "POLYHEDRON_GOOGLE_OAUTH_FILE=$oauthPath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          }
-
-      - name: Build application
-        run: pnpm run build
-
-      - name: Package Windows artifacts
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
-        run: pnpm exec electron-builder --win --publish never
-
-      - name: Upload Windows build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-artifacts
-          path: |
-            dist/*-windows-x64-setup.exe
-            dist/*-windows-x64-setup.exe.blockmap
-            dist/*-windows-x64.exe
-            dist/latest.yml
-          if-no-files-found: error
-
-  publish-windows:
-    name: Publish Windows (Release & Nexus)
-    needs: [build-windows]
+  publish-macos-nexus:
+    name: Upload macOS (.dmg → .zip) to Nexus Mods
+    if: github.event_name != 'workflow_dispatch' || inputs.upload_macos
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout (for CHANGELOG.md)
         uses: actions/checkout@v4
 
-      - name: Download Windows artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: windows-artifacts
-          path: release-assets/windows
-
-      - name: Resolve version, filename and changelog
-        id: meta
+      - name: Check Nexus Mods API key
+        id: nexus_gate
         shell: bash
+        env:
+          NEXUS_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VERSION="${GITHUB_REF#refs/tags/v}"
+          if [ -z "$NEXUS_KEY" ]; then
+            echo "::warning::NEXUSMODS_API_KEY secret is not configured; skipping Nexus Mods upload."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
           else
-            VERSION="$(node -p "require('./package.json').version")"
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
 
-          WIN_EXE="$(basename "$(ls release-assets/windows/*-windows-x64-setup.exe | head -n 1)")"
+      - name: Wait for .dmg on GitHub Release, download and archive as .zip
+        if: steps.nexus_gate.outputs.enabled == 'true'
+        id: meta
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+
+          TAG="${EVENT_TAG:-$INPUT_TAG}"
+          if [ -z "$TAG" ]; then
+            TAG="$(gh release list --limit 1 --json tagName --jq '.[0].tagName')"
+          fi
+          if [ -z "$TAG" ]; then
+            echo "::error::No GitHub Release tag found."
+            exit 1
+          fi
+
+          VERSION="${TAG#v}"
+          echo "Target release tag: $TAG (version $VERSION)"
+
+          # Wait up to 5 minutes for the .dmg asset to appear on the GitHub Release
+          DMG_NAME=""
+          for attempt in $(seq 1 20); do
+            DMG_NAME="$(gh release view "$TAG" --json assets --jq '.assets[].name | select(endswith(".dmg"))' | head -n 1 || true)"
+            if [ -n "$DMG_NAME" ]; then
+              break
+            fi
+            echo "Attempt $attempt/20: .dmg asset not yet attached to $TAG; waiting 15s..."
+            sleep 15
+          done
+
+          if [ -z "$DMG_NAME" ]; then
+            echo "::warning::No .dmg asset found on release $TAG after waiting. Upload the .dmg to the GitHub Release and re-run this workflow."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          mkdir -p release-assets/macos
+          gh release download "$TAG" --pattern "$DMG_NAME" --dir release-assets/macos
+
+          MAC_ZIP="${DMG_NAME%.dmg}-dmg.zip"
+          (cd release-assets/macos && zip -0 -j "../../$MAC_ZIP" "$DMG_NAME")
+          ls -lh "$MAC_ZIP"
+
+          CHANGELOG="$(node -e '
+            const fs = require("node:fs");
+            const version = process.argv[1];
+            const path = fs.existsSync("CHANGELOG.md") ? "CHANGELOG.md" : "docs/CHANGELOG.md";
+            if (!fs.existsSync(path)) process.exit(0);
+            const text = fs.readFileSync(path, "utf8");
+            const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const match = text.match(new RegExp(`^##\\s+\\[?v?${escaped}\\]?[^\\n]*\\n([\\s\\S]*?)(?=^##\\s+|(?![\\s\\S]))`, "m"));
+            if (match) process.stdout.write(match[1].trim());
+          ' "$VERSION")"
+
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "mac_zip=$MAC_ZIP" >> "$GITHUB_OUTPUT"
+          {
+            echo "changelog<<EOF_CHANGELOG"
+            echo "${CHANGELOG:-Polyhedron v${VERSION} release.}"
+            echo "EOF_CHANGELOG"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload macOS .dmg archive (.zip) to Nexus Mods
+        if: steps.nexus_gate.outputs.enabled == 'true' && steps.meta.outputs.found == 'true'
+        uses: Nexus-Mods/upload-action@v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          mod_id: "14920716411917"
+          file_id: "8108130"
+          filename: ${{ steps.meta.outputs.mac_zip }}
+          display_name: Polyhedron ${{ steps.meta.outputs.version }} macOS Apple Silicon
+          description: macOS Apple Silicon (arm64) installer — extract the archive and open the .dmg to install Polyhedron.
+          version: ${{ steps.meta.outputs.version }}
+          category: main
+          archive_existing_version: "true"
+          allow_mod_manager_download: "false"
+          primary_mod_manager_download: "false"
+          update_mod_version: "true"
+          changelog: ${{ steps.meta.outputs.changelog }}
+
+  publish-windows-nexus:
+    name: Upload Windows (.exe → .zip) to Nexus Mods (manual only)
+    if: github.event_name == 'workflow_dispatch' && inputs.upload_windows
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (for CHANGELOG.md)
+        uses: actions/checkout@v4
+
+      - name: Check Nexus Mods API key
+        id: nexus_gate
+        shell: bash
+        env:
+          NEXUS_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
+        run: |
+          if [ -z "$NEXUS_KEY" ]; then
+            echo "::warning::NEXUSMODS_API_KEY secret is not configured; skipping Nexus Mods upload."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download Windows setup .exe from GitHub Release and archive as .zip
+        if: steps.nexus_gate.outputs.enabled == 'true'
+        id: meta
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          TAG="${INPUT_TAG}"
+          if [ -z "$TAG" ]; then
+            TAG="$(gh release list --limit 1 --json tagName --jq '.[0].tagName')"
+          fi
+          VERSION="${TAG#v}"
+
+          WIN_EXE="$(gh release view "$TAG" --json assets --jq '.assets[].name | select(endswith("-windows-x64-setup.exe"))' | head -n 1 || true)"
+          if [ -z "$WIN_EXE" ]; then
+            echo "::error::No *-windows-x64-setup.exe asset found on release $TAG."
+            exit 1
+          fi
+
+          mkdir -p release-assets/windows
+          gh release download "$TAG" --pattern "$WIN_EXE" --dir release-assets/windows
+
           WIN_ZIP="${WIN_EXE%.exe}.zip"
           (cd release-assets/windows && zip -0 -j "../../$WIN_ZIP" "$WIN_EXE")
+          ls -lh "$WIN_ZIP"
 
           CHANGELOG="$(node -e '
             const fs = require("node:fs");
@@ -122,30 +198,6 @@ jobs:
             echo "EOF_CHANGELOG"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Attach Windows assets to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          files: release-assets/windows/*
-
-      - name: Check Nexus Mods upload eligibility
-        id: nexus_gate
-        shell: bash
-        env:
-          NEXUS_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
-          DISPATCH_UPLOAD: ${{ inputs.upload_nexus }}
-        run: |
-          SHOULD_UPLOAD="true"
-          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && [ "${DISPATCH_UPLOAD}" != "true" ]; then
-            SHOULD_UPLOAD="false"
-          fi
-          if [ -z "$NEXUS_KEY" ]; then
-            echo "::warning::NEXUSMODS_API_KEY secret is not configured; skipping Nexus Mods upload."
-            SHOULD_UPLOAD="false"
-          fi
-          echo "enabled=$SHOULD_UPLOAD" >> "$GITHUB_OUTPUT"
-
       - name: Upload Windows installer (.zip) to Nexus Mods
         if: steps.nexus_gate.outputs.enabled == 'true'
         uses: Nexus-Mods/upload-action@v1.0.0-beta.11
@@ -163,127 +215,3 @@ jobs:
           primary_mod_manager_download: "false"
           update_mod_version: "true"
           changelog: ${{ steps.meta.outputs.changelog }}
-
-  build-macos:
-    name: Build macOS (Apple Silicon)
-    if: github.event_name != 'workflow_dispatch' || inputs.build_macos
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Prepare optional Google Desktop OAuth metadata
-        shell: bash
-        env:
-          OAUTH_JSON: ${{ secrets.POLYHEDRON_GOOGLE_OAUTH_JSON }}
-        run: |
-          if [ -n "$OAUTH_JSON" ]; then
-            oauth_path="$RUNNER_TEMP/google-drive-credentials.json"
-            printf '%s' "$OAUTH_JSON" > "$oauth_path"
-            echo "POLYHEDRON_GOOGLE_OAUTH_FILE=$oauth_path" >> "$GITHUB_ENV"
-          fi
-
-      - name: Build application
-        run: pnpm run build
-
-      - name: Package macOS artifacts
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
-        run: pnpm exec electron-builder --mac --publish never
-
-      - name: Upload macOS build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: macos-artifacts
-          path: |
-            dist/*-arm64.dmg
-            dist/*-arm64.dmg.blockmap
-            dist/*-arm64.zip
-            dist/*-arm64.zip.blockmap
-            dist/latest-mac.yml
-          if-no-files-found: error
-
-  publish-macos:
-    name: Publish macOS (Release & Nexus)
-    needs: [build-macos]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Download macOS artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: macos-artifacts
-          path: release-assets/macos
-
-      - name: Resolve version and filename
-        id: meta
-        shell: bash
-        run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VERSION="${GITHUB_REF#refs/tags/v}"
-          else
-            VERSION="$(node -p "require('./package.json').version")"
-          fi
-
-          MAC_ZIP="$(basename "$(ls release-assets/macos/*-arm64.zip | head -n 1)")"
-          cp "release-assets/macos/$MAC_ZIP" "./$MAC_ZIP"
-
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "mac_zip=$MAC_ZIP" >> "$GITHUB_OUTPUT"
-
-      - name: Attach macOS assets to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          files: release-assets/macos/*
-
-      - name: Check Nexus Mods upload eligibility
-        id: nexus_gate
-        shell: bash
-        env:
-          NEXUS_KEY: ${{ secrets.NEXUSMODS_API_KEY }}
-          DISPATCH_UPLOAD: ${{ inputs.upload_nexus }}
-        run: |
-          SHOULD_UPLOAD="true"
-          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ] && [ "${DISPATCH_UPLOAD}" != "true" ]; then
-            SHOULD_UPLOAD="false"
-          fi
-          if [ -z "$NEXUS_KEY" ]; then
-            echo "::warning::NEXUSMODS_API_KEY secret is not configured; skipping Nexus Mods upload."
-            SHOULD_UPLOAD="false"
-          fi
-          echo "enabled=$SHOULD_UPLOAD" >> "$GITHUB_OUTPUT"
-
-      - name: Upload macOS .zip to Nexus Mods
-        if: steps.nexus_gate.outputs.enabled == 'true'
-        uses: Nexus-Mods/upload-action@v1.0.0-beta.11
-        with:
-          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
-          mod_id: "14920716411917"
-          file_id: "8108130"
-          filename: ${{ steps.meta.outputs.mac_zip }}
-          display_name: Polyhedron ${{ steps.meta.outputs.version }} macOS Apple Silicon
-          description: macOS Apple Silicon (arm64) build — extract and move Polyhedron.app to Applications.
-          version: ${{ steps.meta.outputs.version }}
-          category: main
-          archive_existing_version: "true"
-          allow_mod_manager_download: "false"
-          primary_mod_manager_download: "false"
-          update_mod_version: "false"

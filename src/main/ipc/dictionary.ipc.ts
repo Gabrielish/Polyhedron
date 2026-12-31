@@ -5,6 +5,7 @@ import type { RepositoryRegistry } from '../database/repositories/registry'
 import { runImport } from '../services/import.service'
 import { SimilarityIndex } from '../services/similarity.service'
 import { getDatabaseRevision } from '../database/connection'
+import { bumpExternalDictionaryStamp } from './session.ipc'
 import { flushDictionarySaves, saveDictionaryEntries } from '../services/dictionary-save.service'
 import { csvCell } from '../utils/csv'
 import { readImportCsv } from '../utils/dictionaryCsv'
@@ -171,6 +172,7 @@ export function registerDictionaryHandlers(repos: RepositoryRegistry): void {
         filePath,
         onProgress: (p) => event.sender.send('dictionary:import:progress', p)
       })
+      if (count > 0) bumpExternalDictionaryStamp()
       return { count }
     }
   )

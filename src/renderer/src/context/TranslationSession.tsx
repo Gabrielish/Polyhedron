@@ -28,6 +28,7 @@ import {
 } from '@/features/translate/utils/englishResidue'
 import type { GameProfileId } from '@/features/translate/gameProfiles'
 import { prepareSessionEntries } from '@/features/translate/utils/prepareSessionEntries'
+import { isDeveloperNote } from '../../../shared/developer-notes'
 import { useLocation } from 'react-router-dom'
 
 export interface TranslationSessionEntry extends XmlEntry {
@@ -158,12 +159,7 @@ function scheduleSearchCacheWarmup(entries: readonly TranslationSessionEntry[]):
   }
 }
 
-export function isDeveloperNote(source: string): boolean {
-  const value = source.trim()
-  // Larian notes can have XML markup after the closing pipe (for example
-  // `|internal note|<br>`), so do not require the string to end with `|`.
-  return value.startsWith('%%%') || (value.startsWith('|') && value.indexOf('|', 1) > 0)
-}
+export { isDeveloperNote }
 
 export function createEntrySearchMatcher(
   query: string,
@@ -366,9 +362,20 @@ export interface TranslationSessionState {
 export function materializeSelectedEntries(
   state: TranslationSessionState
 ): TranslationSessionEntry[] {
-  const { selection, entries } = state
+  const { selection, entries, rowIndexById } = state
   if (selection.kind === 'explicit') {
-    return entries.filter((e) => selection.uids.has(e.rowId))
+    if (selection.uids.size === 0) return []
+    const indices: number[] = []
+    for (const uid of selection.uids) {
+      const idx = rowIndexById.get(uid)
+      if (idx !== undefined) indices.push(idx)
+    }
+    indices.sort((a, b) => a - b)
+    const result = new Array<TranslationSessionEntry>(indices.length)
+    for (let i = 0; i < indices.length; i += 1) {
+      result[i] = entries[indices[i]]
+    }
+    return result
   }
   return entries.filter(
     (e) => entryMatchesFilter(e, selection.filter) && !selection.excluded.has(e.rowId)
@@ -402,6 +409,7 @@ type Action =
   | { type: 'DELETE_HISTORY_ENTRY'; rowId: string; historyId: string }
   | { type: 'SELECT_ALL_MATCHING'; filter: FilterSpec }
   | { type: 'SELECT_ROWS'; rowIds: string[] }
+  | { type: 'SET_ROWS_SELECTED'; rowIds: string[]; selected: boolean }
   | { type: 'TOGGLE_ENTRY'; rowId: string }
   | { type: 'CLEAR_SELECTION' }
   | { type: 'SET_MOD_NAME'; name: string }
@@ -575,6 +583,35 @@ function reducer(state: TranslationSessionState, action: Action): TranslationSes
       }
     case 'SELECT_ROWS':
       return { ...state, selection: { kind: 'explicit', uids: new Set(action.rowIds) } }
+    case 'SET_ROWS_SELECTED': {
+      const { selection } = state
+      if (selection.kind === 'explicit') {
+        const uids = new Set(selection.uids)
+        let changed = false
+        for (const rowId of action.rowIds) {
+          if (action.selected) {
+            if (!uids.has(rowId)) {
+              uids.add(rowId)
+              changed = true
+            }
+          } else if (uids.delete(rowId)) {
+            changed = true
+          }
+        }
+        return changed ? { ...state, selection: { kind: 'explicit', uids } } : state
+      }
+      const excluded = new Set(selection.excluded)
+      let changed = false
+      for (const rowId of action.rowIds) {
+        if (action.selected) {
+          if (excluded.delete(rowId)) changed = true
+        } else if (!excluded.has(rowId)) {
+          excluded.add(rowId)
+          changed = true
+        }
+      }
+      return changed ? { ...state, selection: { ...selection, excluded } } : state
+    }
     case 'TOGGLE_ENTRY': {
       const { selection } = state
       if (selection.kind === 'explicit') {
@@ -590,6 +627,7 @@ function reducer(state: TranslationSessionState, action: Action): TranslationSes
       return { ...state, selection: { ...selection, excluded } }
     }
     case 'CLEAR_SELECTION':
+      if (state.selection.kind === 'explicit' && state.selection.uids.size === 0) return state
       return { ...state, selection: EMPTY_EXPLICIT }
     case 'SET_MOD_NAME':
       return { ...state, modName: action.name }
@@ -879,8 +917,10 @@ export function TranslationSessionProvider({
       const key = `${latest.storedPath ?? latest.inputPath ?? latest.modName}|${latest.sourceLang}|${latest.targetLang}`
       const dirtyEntries: Array<{
         uid: string
+        version?: string
         source?: string
         target: string
+        genderVariant?: 'default' | 'female' | 'neutral'
         genderTargets?: Partial<Record<'default' | 'female' | 'neutral', string>>
         matchType: TranslationSessionEntry['matchType']
         needsReview: boolean
@@ -894,8 +934,10 @@ export function TranslationSessionProvider({
         if (!entry) continue
         dirtyEntries.push({
           uid: entry.uid,
+          version: entry.version,
           source: entry.source,
           target: entry.target,
+          genderVariant: entry.genderVariant,
           genderTargets: entry.genderTargets,
           matchType: entry.matchType,
           needsReview: entry.needsReview,
@@ -937,23 +979,79 @@ export function TranslationSessionProvider({
         phase: 'loading',
         loadingLabel: i18n.t('setup.loadingEntries', { ns: 'translate' })
       })
+      const sessionKey = `${storedPath}|${sourceLang}|${targetLang}`
       const unsub = window.api.xml.onLoadProgress((p) => {
         dispatch({ type: 'SET_LOADING_PROGRESS', progress: p })
       })
       let entries: TranslationSessionEntry[]
+      let usedFastPath = false
       try {
-        const loaded = await window.api.xml.load({ inputPath: storedPath, sourceLang, targetLang, modName })
-        unsub()
-        dispatch({
-          type: 'SET_PHASE',
-          phase: 'loading',
-          loadingLabel: i18n.t('setup.loadingModData', { ns: 'translate' })
+        const fastResult = await window.api.session.loadFast({
+          key: sessionKey,
+          sourcePath: storedPath
         })
-        const saved = await window.api.session.load({ key: `${storedPath}|${sourceLang}|${targetLang}` })
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-        entries = prepareSessionEntries(loaded, saved)
+        if (fastResult.fast && fastResult.entries) {
+          usedFastPath = true
+          unsub()
+          entries = fastResult.entries.map((savedEntry, index) => {
+            const target = savedEntry.target ?? ''
+            const hasSavedTarget = target.trim() !== ''
+            return {
+              uid: savedEntry.uid,
+              version: savedEntry.version ?? '1',
+              source: savedEntry.source ?? '',
+              target,
+              genderVariant: savedEntry.genderVariant,
+              genderTargets: savedEntry.genderTargets,
+              matchType: savedEntry.matchType ?? 'none',
+              needsReview: savedEntry.needsReview === true,
+              needsReviewReason: savedEntry.needsReviewReason,
+              reviewStatus:
+                savedEntry.reviewStatus ?? (hasSavedTarget ? 'needs-review' : 'untranslated'),
+              history: savedEntry.history,
+              rowId: `row-${index}`
+            }
+          })
+        } else {
+          const loaded = await window.api.xml.load({
+            inputPath: storedPath,
+            sourceLang,
+            targetLang,
+            modName
+          })
+          unsub()
+          dispatch({
+            type: 'SET_PHASE',
+            phase: 'loading',
+            loadingLabel: i18n.t('setup.loadingModData', { ns: 'translate' })
+          })
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+          entries = prepareSessionEntries(loaded, fastResult.entries)
+        }
       } finally {
         unsub()
+      }
+      if (!usedFastPath && entries.length > 0) {
+        // Persist a stamped snapshot in the background so subsequent opens hit the fast path.
+        void window.api.session
+          .save({
+            key: sessionKey,
+            sourcePath: storedPath,
+            entries: entries.map((entry) => ({
+              uid: entry.uid,
+              version: entry.version,
+              source: entry.source,
+              target: entry.target,
+              genderVariant: entry.genderVariant,
+              genderTargets: entry.genderTargets,
+              matchType: entry.matchType,
+              needsReview: entry.needsReview,
+              needsReviewReason: entry.needsReviewReason,
+              reviewStatus: entry.reviewStatus,
+              history: entry.history
+            }))
+          })
+          .catch(() => undefined)
       }
       if (modName) {
         const activeProfile = options?.gameProfile ?? sessionRef.current.gameProfile ?? 'bg3'
@@ -1022,6 +1120,8 @@ export function TranslationSessionProvider({
         dispatch({ type: 'SET_SOURCE_LANG', lang: sourceLang })
         dispatch({ type: 'SET_TARGET_LANG', lang: targetLang })
         dispatch({ type: 'SET_GAME_PROFILE', profile: gameProfile })
+
+        if (cfg.auto_open_last_project === 'false') return
 
         // Fast SQLite-only lookup (no lang params = skips counting session files)
         const mods = await window.api.mod.getAll()
@@ -1174,9 +1274,10 @@ export function TranslationSessionProvider({
 
   const isSelected = useCallback(
     (rowId: string): boolean => {
-      const { selection, entries } = state
+      const { selection, entries, rowIndexById } = state
       if (selection.kind === 'explicit') return selection.uids.has(rowId)
-      const entry = entries.find((e) => e.rowId === rowId)
+      const idx = rowIndexById.get(rowId)
+      const entry = idx !== undefined ? entries[idx] : undefined
       if (!entry) return false
       return entryMatchesFilter(entry, selection.filter) && !selection.excluded.has(rowId)
     },
@@ -1193,7 +1294,7 @@ export function TranslationSessionProvider({
       }
     }
     return count
-  }, [state])
+  }, [state.selection, state.entries])
 
   // compat shim: materializes Set<string> for legacy consumers (task 05 removes)
   const selectedUids = useMemo(() => {
@@ -1206,24 +1307,23 @@ export function TranslationSessionProvider({
       }
     }
     return result
-  }, [state])
+  }, [state.selection, state.entries])
 
   // compat shim: maps old per-row select to toggleEntry (task 05 removes)
   const selectEntry = useCallback(
     (rowId: string, selected: boolean) => {
-      if (isSelected(rowId) !== selected) dispatch({ type: 'TOGGLE_ENTRY', rowId })
+      dispatch({ type: 'SET_ROWS_SELECTED', rowIds: [rowId], selected })
     },
-    [isSelected]
+    []
   )
 
-  // compat shim: maps old bulk select to individual toggles (task 05 removes)
+  // compat shim: maps old bulk select to single batch dispatch
   const selectEntries = useCallback(
     (rowIds: string[], selected: boolean) => {
-      for (const rowId of rowIds) {
-        if (isSelected(rowId) !== selected) dispatch({ type: 'TOGGLE_ENTRY', rowId })
-      }
+      if (rowIds.length === 0) return
+      dispatch({ type: 'SET_ROWS_SELECTED', rowIds, selected })
     },
-    [isSelected]
+    []
   )
 
   const setModName = useCallback((name: string) => {

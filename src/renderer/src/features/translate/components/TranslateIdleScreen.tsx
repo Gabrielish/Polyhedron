@@ -1,4 +1,4 @@
-import { FolderOpen, FolderPlus, Loader2 } from 'lucide-react'
+import { ChevronRight, FolderOpen, FolderPlus, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import logoSvg from '@/assets/polyhedron-logo.svg?raw'
@@ -84,7 +84,7 @@ export function TranslateIdleScreen({ session }: TranslateIdleScreenProps): Reac
 
     return (
       <div className="flex h-full min-h-0 flex-1 items-center justify-center bg-[var(--poly-bg,#0c0c0f)] p-6">
-        <div className="w-full max-w-sm rounded-[20px] border border-[var(--poly-border-strong,#25252e)] bg-[var(--poly-surface,#121216)] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.45)]">
+        <div className="translate-loading-card w-full max-w-sm rounded-[20px] border border-[var(--poly-border-strong,#25252e)] bg-[var(--poly-surface,#121216)] p-6 shadow-[0_24px_64px_rgba(0,0,0,0.45)]">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--poly-border,#23232b)] bg-[var(--poly-surface-deep,#0c0c10)] text-[var(--poly-accent)]">
               <Loader2 size={17} className="animate-spin" />
@@ -116,22 +116,32 @@ export function TranslateIdleScreen({ session }: TranslateIdleScreenProps): Reac
   return (
     <div className="flex h-full min-h-0 flex-1 items-center justify-center bg-[var(--poly-bg,#0c0c0f)] p-6">
       <div className="flex w-full max-w-md flex-col items-center text-center">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--poly-border,#23232b)] bg-[var(--poly-surface,#121216)] text-[#bcbdc5]">
-          <svg
-            aria-hidden="true"
-            className="h-5 w-5"
-            viewBox="0 0 1551 1814"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path fill="currentColor" d={LOGO_PATH} />
-          </svg>
+        <div
+          className="mb-7 select-none text-[64px] leading-none tracking-[0.02em] text-[#bcbdc5]"
+          style={{ fontFamily: '"Breathe Fire III", serif' }}
+        >
+          Polyhedron
         </div>
 
         <h1 className="text-[17px] font-semibold tracking-[-0.01em] text-[var(--poly-fg,#f1f1f1)]">
           No project open
         </h1>
-        <p className="mt-1.5 text-[13px] text-[#83858f]">
-          Create a new translation project or open one from File.
+        <p className="mt-1.5 flex flex-wrap items-center justify-center gap-1 text-[13px] text-[#83858f]">
+          <span>Create a new translation project or open one from</span>
+          <span className="inline-flex h-[20px] w-[20px] select-none items-center justify-center rounded-md border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface,#16161c)] text-[var(--poly-fg,#e5e5e8)]">
+            <svg
+              aria-hidden="true"
+              className="h-3 w-3 shrink-0"
+              viewBox="0 0 1551 1814"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path fill="currentColor" d={LOGO_PATH} />
+            </svg>
+          </span>
+          <ChevronRight size={12} className="shrink-0 opacity-60" aria-hidden="true" />
+          <span>
+            <span className="font-medium text-[var(--poly-fg,#e5e5e8)]">File</span>.
+          </span>
         </p>
 
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2">

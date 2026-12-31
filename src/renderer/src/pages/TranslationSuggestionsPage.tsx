@@ -139,7 +139,7 @@ export function TranslationSuggestionsPage({
                     title={`Remove ${source.name}`}
                     aria-label={`Remove ${source.name}`}
                     onClick={() => setPendingRemoval(source)}
-                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-transparent text-[#7c7d85] transition-colors hover:border-red-500/25 hover:bg-red-500/10 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-45"
+                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-red-500/12 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     <Trash2 size={13} />
                   </button>
@@ -192,7 +192,7 @@ export function TranslationSuggestionsPage({
             </button>
             <button type="button" disabled={busy} title={`Remove ${source.name}`} aria-label={`Remove ${source.name}`}
               onClick={() => setPendingRemoval(source)}
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-neutral-500 transition-colors hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-45"><Trash2 size={15} /></button>
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-red-500/12 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-45"><Trash2 size={15} /></button>
           </div>
         ))}</div>}
       </div>

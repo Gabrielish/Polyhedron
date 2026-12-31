@@ -27,6 +27,7 @@ import { findPakFiles } from '../utils/findPakFiles'
 import { normalizeLangs, toBg3LanguageFolder } from '../utils/languages'
 import { compactSessionFileSync, sessionDeltaPath } from '../utils/session-files'
 import { runFileTask } from '../services/file-task.service'
+import { isDeveloperNote } from '../../shared/developer-notes'
 
 interface ExtractPayload {
   inputPath: string
@@ -92,11 +93,6 @@ function languageFolder(repos: RepositoryRegistry, languageCode: string): string
   return toBg3LanguageFolder(languageCode, language?.name)
 }
 
-function isDeveloperNote(source: string): boolean {
-  const value = source.trim()
-  return value.startsWith('%%%') || (value.startsWith('|') && value.indexOf('|', 1) > 0)
-}
-
 const savedProgressCache = new Map<
   string,
   { stamp: string; progress: { total: number; translated: number } | null }
@@ -136,6 +132,11 @@ async function getSavedSessionProgress(
   }
 }
 
+const visibleProgressCache = new Map<
+  string,
+  { stamp: string; progress: { total: number; translated: number } | null }
+>()
+
 function getVisibleProgressFromStoredFile(
   modName: string,
   storedPath: string | null,
@@ -145,25 +146,35 @@ function getVisibleProgressFromStoredFile(
 ): { total: number; translated: number } | null {
   if (!storedPath || !fs.existsSync(storedPath)) return null
   try {
+    const stat = fs.statSync(storedPath)
+    const dictCount = repos.dictionary.countByMod(modName, sourceLang, targetLang)
+    const cacheKey = `${modName}|${storedPath}|${sourceLang}|${targetLang}`
+    const stamp = `${stat.mtimeMs}:${stat.size}|${dictCount}`
+    const cached = visibleProgressCache.get(cacheKey)
+    if (cached && cached.stamp === stamp) return cached.progress
+
     const visibleTotal = parseLocalizationXml(storedPath).filter(
       (entry) => !isDeveloperNote(entry.text)
     ).length
-    if (visibleTotal === 0) return null
+    if (visibleTotal === 0) {
+      visibleProgressCache.set(cacheKey, { stamp, progress: null })
+      return null
+    }
 
     const [language1, language2, swapped] = normalizeLangs(sourceLang, targetLang)
+    const sourceField = swapped ? 'textLanguage2' : 'textLanguage1'
     const targetField = swapped ? 'textLanguage1' : 'textLanguage2'
     const translatedNotes = repos.dictionary.getByMod(modName).filter((entry) => {
       if (entry.language1 !== language1 || entry.language2 !== language2) return false
-      return isDeveloperNote(entry[targetField])
+      return isDeveloperNote(entry[sourceField]) || isDeveloperNote(entry[targetField])
     }).length
 
-    return {
+    const progress = {
       total: visibleTotal,
-      translated: Math.max(
-        0,
-        repos.dictionary.countByMod(modName, sourceLang, targetLang) - translatedNotes
-      )
+      translated: Math.max(0, dictCount - translatedNotes)
     }
+    visibleProgressCache.set(cacheKey, { stamp, progress })
+    return progress
   } catch {
     return null
   }

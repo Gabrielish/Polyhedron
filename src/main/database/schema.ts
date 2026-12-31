@@ -136,6 +136,7 @@ export const translationRun = sqliteTable(
     id: integer('id').primaryKey({ autoIncrement: true }),
     jobId: text('job_id'),
     service: text('service').notNull(),
+    model: text('model'),
     modName: text('mod_name').references(() => mod.name),
     sourceLang: text('source_lang').notNull(),
     targetLang: text('target_lang').notNull(),

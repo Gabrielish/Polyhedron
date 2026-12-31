@@ -13,8 +13,10 @@ type SessionEntryItem = TranslationSession['entries'][number]
 function toSessionPayload(entry: SessionEntryItem) {
   return {
     uid: entry.uid,
+    version: entry.version,
     source: entry.source,
     target: entry.target,
+    genderVariant: entry.genderVariant,
     genderTargets: entry.genderTargets,
     matchType: entry.matchType,
     needsReview: entry.needsReview,
@@ -53,6 +55,7 @@ export async function saveTranslations(
     if (patchResult.needsFullSave) {
       await window.api.session.save({
         key,
+        sourcePath: session.storedPath ?? session.inputPath ?? undefined,
         entries: entries.map(toSessionPayload)
       })
     }
@@ -81,6 +84,7 @@ export async function saveTranslations(
   // Fallback full-session save (used only if caller explicitly omits dirtyRowIds).
   await window.api.session.save({
     key,
+    sourcePath: session.storedPath ?? session.inputPath ?? undefined,
     entries: entries.map(toSessionPayload)
   })
   const translated = entries.filter((entry) => entry.target.trim() !== '')

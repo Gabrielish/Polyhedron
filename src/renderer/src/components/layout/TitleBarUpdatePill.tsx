@@ -1,4 +1,4 @@
-import { ArrowRight, Download } from 'lucide-react'
+import { ArrowRight, Download, ExternalLink, LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { UpdateState } from '../../../../preload/api-types'
@@ -54,24 +54,34 @@ export function TitleBarUpdatePill(): React.JSX.Element | null {
   }
 
   if (updateState.status === 'available') {
-    const label = isMacOS && version ? `Update v${version}` : 'New version available'
+    const tooltip = version
+      ? `Polyhedron v${version} is available — click to ${isMacOS ? 'open GitHub Releases' : 'download'}`
+      : 'An update is available'
     return (
       <button
         type="button"
         onClick={handleClick}
+        title={tooltip}
         style={{
-          borderColor: 'color-mix(in srgb, var(--poly-accent, #2F71E3) 48%, var(--poly-border-strong, #2c2c35))',
-          backgroundColor: 'color-mix(in srgb, var(--poly-accent, #2F71E3) 14%, var(--poly-surface, #15151a))'
+          backgroundColor: 'var(--poly-accent, #2F71E3)',
+          color: 'var(--poly-accent-contrast, #ffffff)'
         }}
-        className="poly-dropdown-in group flex h-[30px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[12.5px] leading-none font-medium text-[var(--poly-fg,#f1f1f1)] transition-all duration-200 hover:brightness-115"
+        className="poly-dropdown-in group flex h-[30px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[12.5px] leading-none font-semibold transition-all duration-200 hover:brightness-110 active:scale-[0.98]"
       >
-        <Download
-          size={13}
-          strokeWidth={2}
-          className="shrink-0 transition-transform duration-200 group-hover:translate-y-0.5"
-          style={{ color: 'var(--poly-accent, #2F71E3)' }}
-        />
-        <span>{label}</span>
+        {isMacOS ? (
+          <ExternalLink
+            size={12.5}
+            strokeWidth={2.2}
+            className="shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+          />
+        ) : (
+          <Download
+            size={13}
+            strokeWidth={2.2}
+            className="shrink-0 transition-transform duration-200 group-hover:translate-y-0.5"
+          />
+        )}
+        <span>Update available</span>
       </button>
     )
   }
@@ -98,7 +108,7 @@ export function TitleBarUpdatePill(): React.JSX.Element | null {
           style={{ clipPath: `inset(0 0 0 ${percent}%)` }}
         >
           <span className="flex items-center gap-1.5">
-            <Download size={12} strokeWidth={2} />
+            <LoaderCircle size={12} strokeWidth={2} className="animate-spin" />
             <span>Downloading…</span>
           </span>
           <span className="tabular-nums">{rounded}%</span>
@@ -108,11 +118,11 @@ export function TitleBarUpdatePill(): React.JSX.Element | null {
           className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between px-3.5 font-semibold"
           style={{
             clipPath: `inset(0 ${100 - percent}% 0 0)`,
-            color: 'var(--poly-accent-foreground, #ffffff)'
+            color: 'var(--poly-accent-contrast, #ffffff)'
           }}
         >
           <span className="flex items-center gap-1.5">
-            <Download size={12} strokeWidth={2.2} />
+            <LoaderCircle size={12} strokeWidth={2.2} className="animate-spin" />
             <span>Downloading…</span>
           </span>
           <span className="tabular-nums">{rounded}%</span>
@@ -127,12 +137,11 @@ export function TitleBarUpdatePill(): React.JSX.Element | null {
       onClick={handleClick}
       style={{
         backgroundColor: 'var(--poly-accent, #2F71E3)',
-        color: 'var(--poly-accent-foreground, #ffffff)',
-        boxShadow: '0 2px 10px color-mix(in srgb, var(--poly-accent, #2F71E3) 34%, transparent)'
+        color: 'var(--poly-accent-contrast, #ffffff)'
       }}
       className="poly-dropdown-in group flex h-[30px] cursor-pointer items-center gap-1.5 rounded-full border border-transparent px-3.5 text-[12.5px] leading-none font-medium transition-all duration-150 hover:brightness-110"
     >
-      <span>Restart to Update</span>
+      <span>Restart to update</span>
       <ArrowRight
         size={13.5}
         strokeWidth={2.1}

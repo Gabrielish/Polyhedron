@@ -77,8 +77,9 @@ export function MetricsCharts({
   const { t } = useAppTranslation('metrics')
 
   const filledDaily = useMemo(() => fillDailyGaps(daily, from, to), [daily, from, to])
+  const namedMods = useMemo(() => byMod.filter((row) => Boolean(row.modName)), [byMod])
 
-  const hasData = daily.length > 0 || byMod.length > 0
+  const hasData = daily.length > 0 || namedMods.length > 0
 
   if (loading) {
     return (
@@ -106,7 +107,7 @@ export function MetricsCharts({
       <ChartCard title={t('charts.dailyChars.title')}>
         <ResponsiveContainer width="100%" height={180}>
           <LineChart data={filledDaily} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--app-panel-border, #292929)" />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--poly-border, #22222a)" />
             <XAxis
               dataKey="date"
               tick={{ fontSize: 10, fill: '#71717a' }}
@@ -115,7 +116,7 @@ export function MetricsCharts({
               tickFormatter={(v: string) => v.slice(5)}
             />
             <YAxis tick={{ fontSize: 10, fill: '#71717a' }} tickLine={false} axisLine={false} />
-            <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ stroke: 'var(--app-panel-border, #292929)' }} />
+            <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ stroke: 'var(--poly-border-strong, #32323b)' }} />
             <Line
               type="monotone"
               dataKey="chars"
@@ -131,7 +132,7 @@ export function MetricsCharts({
       <ChartCard title={t('charts.dailyEntries.title')}>
         <ResponsiveContainer width="100%" height={180}>
           <LineChart data={filledDaily} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--app-panel-border, #292929)" />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--poly-border, #22222a)" />
             <XAxis
               dataKey="date"
               tick={{ fontSize: 10, fill: '#71717a' }}
@@ -140,7 +141,7 @@ export function MetricsCharts({
               tickFormatter={(v: string) => v.slice(5)}
             />
             <YAxis tick={{ fontSize: 10, fill: '#71717a' }} tickLine={false} axisLine={false} />
-            <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ stroke: 'var(--app-panel-border, #292929)' }} />
+            <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ stroke: 'var(--poly-border-strong, #32323b)' }} />
             <Line
               type="monotone"
               dataKey="entries"
@@ -153,36 +154,41 @@ export function MetricsCharts({
         </ResponsiveContainer>
       </ChartCard>
 
-      <div className="lg:col-span-2">
-        <ChartCard title={t('charts.modsTranslated.title')}>
-          <ResponsiveContainer width="100%" height={180}>
-            <BarChart
-              data={byMod}
-              margin={{ top: 4, right: 8, left: -16, bottom: 0 }}
-              layout="vertical"
-            >
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--app-panel-border, #292929)" horizontal={false} />
-              <XAxis
-                type="number"
-                tick={{ fontSize: 10, fill: '#71717a' }}
-                tickLine={false}
-                axisLine={false}
-              />
-              <YAxis
-                type="category"
-                dataKey="modName"
-                tick={{ fontSize: 10, fill: '#71717a' }}
-                tickLine={false}
-                axisLine={false}
-                width={100}
-                tickFormatter={(v: string | null) => v ?? '(unknown)'}
-              />
-              <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ fill: '#181818' }} />
-              <Bar dataKey="entries" fill="var(--poly-accent, #2F71E3)" radius={[0, 6, 6, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-      </div>
+      {namedMods.length > 0 && (
+        <div className="lg:col-span-2">
+          <ChartCard title={t('charts.modsTranslated.title')}>
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart
+                data={namedMods}
+                margin={{ top: 4, right: 8, left: -16, bottom: 0 }}
+                layout="vertical"
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--poly-border, #22222a)" horizontal={false} />
+                <XAxis
+                  type="number"
+                  tick={{ fontSize: 10, fill: '#71717a' }}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="modName"
+                  tick={{ fontSize: 10, fill: '#71717a' }}
+                  tickLine={false}
+                  axisLine={false}
+                  width={120}
+                  tickFormatter={(v: string | null) => v ?? '(unknown)'}
+                />
+                <Tooltip
+                  contentStyle={CHART_TOOLTIP_STYLE}
+                  cursor={{ fill: 'var(--poly-surface-elevated, #23232a)', opacity: 0.4 }}
+                />
+                <Bar dataKey="entries" fill="var(--poly-accent, #2F71E3)" radius={[0, 6, 6, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartCard>
+        </div>
+      )}
     </div>
   )
 }

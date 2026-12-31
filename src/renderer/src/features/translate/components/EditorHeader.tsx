@@ -48,7 +48,7 @@ export function EditorHeader({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Left: Compact filter segmented pill + Filters popover portal */}
-        <div id="translation-status-tabs" className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" />
+        <div id="translation-status-tabs" className="flex min-h-7.5 min-w-0 flex-1 flex-wrap items-center gap-1.5" />
 
         {/* Right: Language diacritics + quiet auto-save + progress bar on far right */}
         <div className="flex shrink-0 items-center gap-2">

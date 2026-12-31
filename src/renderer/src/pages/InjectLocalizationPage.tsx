@@ -22,10 +22,10 @@ const INJECTION_GAMES: Array<{
   {
     id: 'bg3',
     label: "Baldur's Gate 3",
-    baseTitle: 'Base Game (English.pak)',
+    baseTitle: 'Base Game',
     baseButton: 'Inject English.pak',
-    baseWinDesc: "Installs the current translation into Baldur's Gate 3 English.pak on Windows.",
-    baseMacDesc: "Installs the current translation into Baldur's Gate 3 English.pak on macOS.",
+    baseWinDesc: "Installs the current translation into Baldur's Gate 3 English.pak (backs up the original first).",
+    baseMacDesc: "Installs the current translation into Baldur's Gate 3 English.pak (backs up the original first).",
     modWinPath: "AppData\\Local\\Larian Studios\\Baldur's Gate 3\\Mods",
     modMacPath: "~/Documents/Larian Studios/Baldur's Gate 3/Mods",
     supportsModSettings: true
@@ -33,10 +33,10 @@ const INJECTION_GAMES: Array<{
   {
     id: 'dos2',
     label: 'Divinity: Original Sin 2',
-    baseTitle: 'Base Game (Localization)',
+    baseTitle: 'Base Game',
     baseButton: 'Inject Localization',
-    baseWinDesc: 'Installs english.xml & english.loca into Divinity: Original Sin 2 DefEd\\Data\\Localization\\English.',
-    baseMacDesc: 'Installs english.xml & english.loca into Divinity: Original Sin 2 Data/Localization/English.',
+    baseWinDesc: 'Installs english.xml & english.loca into DefEd\\Data\\Localization\\English (backs up the original first).',
+    baseMacDesc: 'Installs english.xml & english.loca into Data/Localization/English (backs up the original first).',
     modWinPath: 'Documents\\Larian Studios\\Divinity Original Sin 2 Definitive Edition\\Mods',
     modMacPath: '~/Documents/Larian Studios/Divinity Original Sin 2 Definitive Edition/Mods',
     supportsModSettings: true
@@ -44,10 +44,10 @@ const INJECTION_GAMES: Array<{
   {
     id: 'dos1',
     label: 'Divinity: Original Sin',
-    baseTitle: 'Base Game (Localization)',
+    baseTitle: 'Base Game',
     baseButton: 'Inject Localization',
-    baseWinDesc: 'Installs english.xml into Divinity: Original Sin Enhanced Edition Data\\Localization\\English.',
-    baseMacDesc: 'Installs english.xml into Divinity: Original Sin Enhanced Edition Data/Localization/English.',
+    baseWinDesc: 'Installs english.xml into Data\\Localization\\English (backs up the original first).',
+    baseMacDesc: 'Installs english.xml into Data/Localization/English (backs up the original first).',
     modWinPath: 'Documents\\Larian Studios\\Divinity Original Sin Enhanced Edition\\Mods',
     modMacPath: '~/Documents/Larian Studios/Divinity Original Sin Enhanced Edition/Mods',
     supportsModSettings: false
@@ -147,8 +147,9 @@ export function InjectLocalizationPage({
   }
 
   if (embedded) {
-    const winEnabled = !isMacOS
-    const macEnabled = isMacOS
+    const platform: 'macos' | 'windows' = isMacOS ? 'macos' : 'windows'
+    const baseDesc = isMacOS ? game.baseMacDesc : game.baseWinDesc
+    const modPath = isMacOS ? game.modMacPath : game.modWinPath
 
     return (
       <div className="inject-localization-page-embedded space-y-7">
@@ -186,44 +187,25 @@ export function InjectLocalizationPage({
             </div>
           ) : (
             <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
-              <div className={`flex flex-wrap items-center justify-between gap-4 px-4 py-3.5 ${!winEnabled ? 'opacity-50' : ''}`}>
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <Monitor size={16} className="shrink-0 text-[#9a9ba6]" />
-                  <div className="min-w-0">
-                    <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">Inject for Windows</div>
-                    <p className="mt-0.5 text-[12px] text-[#83858f]">{game.baseWinDesc}</p>
+              <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                    Inject base localization
                   </div>
+                  <p className="mt-0.5 text-[12px] text-[#83858f]">{baseDesc}</p>
                 </div>
                 <button
                   type="button"
-                  disabled={running !== null || !winEnabled}
-                  onClick={() => {
-                    if (winEnabled) void inject('windows')
-                  }}
+                  disabled={running !== null}
+                  onClick={() => void inject(platform)}
                   className="inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  {running === 'base:windows' ? <Loader2 size={13} className="animate-spin" /> : <HardDriveDownload size={13} aria-hidden="true" />}
-                  {running === 'base:windows' ? 'Injecting…' : isMacOS ? 'Windows only' : game.baseButton}
-                </button>
-              </div>
-              <div className={`flex flex-wrap items-center justify-between gap-4 px-4 py-3.5 ${!macEnabled ? 'opacity-50' : ''}`}>
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <Apple size={16} className="shrink-0 text-[#9a9ba6]" />
-                  <div className="min-w-0">
-                    <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">Inject for macOS</div>
-                    <p className="mt-0.5 text-[12px] text-[#83858f]">{game.baseMacDesc}</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={running !== null || !macEnabled}
-                  onClick={() => {
-                    if (macEnabled) void inject('macos')
-                  }}
-                  className="inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  {running === 'base:macos' ? <Loader2 size={13} className="animate-spin" /> : <HardDriveDownload size={13} aria-hidden="true" />}
-                  {running === 'base:macos' ? 'Injecting…' : !isMacOS ? 'macOS only' : game.baseButton}
+                  {running === `base:${platform}` ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : (
+                    <HardDriveDownload size={13} aria-hidden="true" />
+                  )}
+                  {running === `base:${platform}` ? 'Injecting…' : game.baseButton}
                 </button>
               </div>
             </div>
@@ -233,7 +215,7 @@ export function InjectLocalizationPage({
         <div>
           <div className="mb-3 flex items-center justify-between gap-3">
             <h3 className="text-[13.5px] font-semibold text-[var(--poly-fg,#f1f1f1)]">
-              Mod Translation (.pak)
+              Mod Package (.pak)
             </h3>
             <button
               type="button"
@@ -250,49 +232,27 @@ export function InjectLocalizationPage({
             </div>
           ) : (
             <div className="divide-y divide-[var(--poly-border,#15151a)] rounded-2xl border border-[var(--poly-border,#19191f)] bg-[var(--poly-surface-deep,#09090b)]">
-              <div className={`flex flex-wrap items-center justify-between gap-4 px-4 py-3.5 ${!winEnabled ? 'opacity-50' : ''}`}>
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <Monitor size={16} className="shrink-0 text-[#9a9ba6]" />
-                  <div className="min-w-0">
-                    <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">Inject Mod for Windows</div>
-                    <p className="mt-0.5 text-[12px] text-[#83858f]">
-                      Builds and installs {session.modName || 'this project'} as a .pak into {game.modWinPath}.
-                    </p>
+              <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">
+                    Inject mod package
                   </div>
+                  <p className="mt-0.5 text-[12px] text-[#83858f]">
+                    Builds and installs {session.modName || 'this project'} as a .pak into {modPath}.
+                  </p>
                 </div>
                 <button
                   type="button"
-                  disabled={running !== null || !winEnabled}
-                  onClick={() => {
-                    if (winEnabled) void injectMod('windows')
-                  }}
+                  disabled={running !== null}
+                  onClick={() => void injectMod(platform)}
                   className="inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  {running === 'mod:windows' ? <Loader2 size={13} className="animate-spin" /> : <Package size={13} aria-hidden="true" />}
-                  {running === 'mod:windows' ? 'Injecting…' : isMacOS ? 'Windows only' : 'Inject Mod .pak'}
-                </button>
-              </div>
-
-              <div className={`flex flex-wrap items-center justify-between gap-4 px-4 py-3.5 ${!macEnabled ? 'opacity-50' : ''}`}>
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <Apple size={16} className="shrink-0 text-[#9a9ba6]" />
-                  <div className="min-w-0">
-                    <div className="text-[14px] font-medium text-[var(--poly-fg,#f1f1f1)]">Inject Mod for macOS</div>
-                    <p className="mt-0.5 text-[12px] text-[#83858f]">
-                      Builds and installs {session.modName || 'this project'} as a .pak into {game.modMacPath}.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={running !== null || !macEnabled}
-                  onClick={() => {
-                    if (macEnabled) void injectMod('macos')
-                  }}
-                  className="inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  {running === 'mod:macos' ? <Loader2 size={13} className="animate-spin" /> : <Package size={13} aria-hidden="true" />}
-                  {running === 'mod:macos' ? 'Injecting…' : !isMacOS ? 'macOS only' : 'Inject Mod .pak'}
+                  {running === `mod:${platform}` ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : (
+                    <Package size={13} aria-hidden="true" />
+                  )}
+                  {running === `mod:${platform}` ? 'Injecting…' : 'Inject Mod .pak'}
                 </button>
               </div>
 

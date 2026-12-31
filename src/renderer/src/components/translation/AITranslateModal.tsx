@@ -1,16 +1,28 @@
-import { BookOpen, Check, Copy, Loader2, Settings2, Sparkles, X } from 'lucide-react'
+import { BookOpen, BookText, Check, Copy, Loader2, Settings2, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import { AppTooltip } from '@/components/shared/AppTooltip'
 import { PromptEditor } from '@/components/shared/PromptEditor'
+import { useTranslationSession } from '@/context/TranslationSession'
 import { getProviderMeta } from '@/features/settings/aiProviders'
 import { useAISettings } from '@/hooks/useAISettings'
 import { usePromptSlots } from '@/hooks/usePromptSlots'
 import { getLocalizedErrorMessage } from '@/i18n/errors'
 import { useAppTranslation } from '@/i18n/useAppTranslation'
-import type { SimilarEntry } from '@/types'
+import {
+  OPTIONAL_PROMPT_VARS,
+  REQUIRED_PROMPT_VARS,
+  type SimilarEntry
+} from '@/types'
 import { renderSource } from '@/utils/renderSource'
+import {
+  getTermGlossaryStorageKey,
+  loadTermGlossary,
+  matchGlossaryTermsInText,
+  TERM_GLOSSARY_CHANGED_EVENT,
+  type TermGlossaryEntry
+} from '@/utils/termGlossary'
 
 interface AITranslateModalProps {
   open: boolean
@@ -51,8 +63,54 @@ export function AITranslateModal({
   onClose
 }: AITranslateModalProps): React.JSX.Element | null {
   const { t } = useAppTranslation(['ai', 'common', 'toasts'])
+  const session = useTranslationSession()
   const { provider, similarity, activePromptSlotId, set } = useAISettings()
   const { slots, create, update } = usePromptSlots()
+
+  const projectKey = session.storedPath ?? session.inputPath ?? session.modName ?? 'current'
+  const glossaryKey = getTermGlossaryStorageKey(projectKey, sourceLang, targetLang)
+  const [glossaryEntries, setGlossaryEntries] = useState<TermGlossaryEntry[]>(() =>
+    loadTermGlossary(glossaryKey)
+  )
+
+  useEffect(() => {
+    setGlossaryEntries(loadTermGlossary(glossaryKey))
+  }, [glossaryKey, open])
+
+  useEffect(() => {
+    const sync = (event: Event) => {
+      const detail = (event as CustomEvent<{ key?: string }>).detail
+      if (!detail?.key || detail.key === glossaryKey) {
+        setGlossaryEntries(loadTermGlossary(glossaryKey))
+      }
+    }
+    window.addEventListener(TERM_GLOSSARY_CHANGED_EVENT, sync)
+    return () => window.removeEventListener(TERM_GLOSSARY_CHANGED_EVENT, sync)
+  }, [glossaryKey])
+
+  const matchedGlossary = useMemo(
+    () => (open ? matchGlossaryTermsInText(source, glossaryEntries) : []),
+    [open, source, glossaryEntries]
+  )
+  const [checkedGlossary, setCheckedGlossary] = useState<Record<number, boolean>>({})
+
+  useEffect(() => {
+    if (!open || matchedGlossary.length === 0) {
+      setCheckedGlossary({})
+      return
+    }
+    const next: Record<number, boolean> = {}
+    matchedGlossary.forEach((_, index) => {
+      next[index] = true
+    })
+    setCheckedGlossary(next)
+  }, [open, matchedGlossary])
+
+  const chosenGlossaryCount = Object.values(checkedGlossary).filter(Boolean).length
+
+  const toggleGlossary = (index: number): void => {
+    setCheckedGlossary((prev) => ({ ...prev, [index]: !prev[index] }))
+  }
 
   const providerMeta = getProviderMeta(provider)
   const askLabel = `Ask ${providerMeta.short}`
@@ -73,6 +131,25 @@ export function AITranslateModal({
   const [variants, setVariants] = useState<string[]>([])
   const [variantCount, setVariantCount] = useState<1 | 2 | 3>(readSavedVariantCount)
   const [showPromptEditor, setShowPromptEditor] = useState(false)
+  const promptTextareaRef = useRef<HTMLTextAreaElement>(null)
+
+  const insertPromptVariable = (variable: string): void => {
+    const token = `{${variable}}`
+    const el = promptTextareaRef.current
+    if (!el) {
+      setPrompt((prev) => (prev ? `${prev}\n${token}` : token))
+      return
+    }
+    const start = el.selectionStart ?? prompt.length
+    const end = el.selectionEnd ?? start
+    const next = prompt.slice(0, start) + token + prompt.slice(end)
+    setPrompt(next)
+    const nextPos = start + token.length
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(nextPos, nextPos)
+    })
+  }
 
   const selectVariantCount = (next: 1 | 2 | 3) => {
     setVariantCount(next)
@@ -183,16 +260,19 @@ export function AITranslateModal({
       const examples = sims
         .filter((_, index) => checked[index])
         .map((s) => ({ src: s.original, tgt: s.translated }))
+      const glossaryTerms = matchedGlossary.filter((_, index) => checkedGlossary[index])
       if (typeof window.api.ai.variants === 'function') {
         const result = await window.api.ai.variants({
           provider,
+          modName: session.modName || null,
           text: source,
           currentTranslation,
           variantCount,
           sourceLang,
           targetLang,
           prompt,
-          examples
+          examples,
+          glossaryTerms
         })
         setVariants(result.variants)
       } else {
@@ -206,11 +286,13 @@ export function AITranslateModal({
           styles.map((style) =>
             window.api.ai.translate({
               provider,
+              modName: session.modName || null,
               text: source,
               sourceLang,
               targetLang,
               prompt: `${fallbackPrompt}\n\n${style}\nOutput only the translated text.`,
-              examples
+              examples,
+              glossaryTerms
             })
           )
         )
@@ -246,7 +328,7 @@ export function AITranslateModal({
             <h2 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[var(--poly-fg,#f1f1f1)]">
               {askLabel}
             </h2>
-            <span className="shrink-0 rounded-full border border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131318)] px-2 py-0.5 text-[11px] text-[#8b8d98]">
+            <span className="shrink-0 rounded-full border border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131318)] px-2.5 py-0.5 text-[11px] font-medium text-[#8b8d98]">
               {sourceLang} → {targetLang}
             </span>
           </div>
@@ -266,9 +348,53 @@ export function AITranslateModal({
           <div>
             <div className="mb-1.5 text-[12px] font-medium text-[#8b8d98]">Source</div>
             <div className="rounded-2xl border border-[var(--poly-border,#1d1e25)] bg-[var(--poly-surface-deep,#0e0f13)] px-3.5 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-wrap text-[var(--poly-fg,#f1f1f1)]">
-              {renderSource(source)}
+              {renderSource(source, { termGlossary: glossaryEntries, floatingGlossary: true })}
             </div>
           </div>
+
+          {/* Matched Glossary Terms (only shown when this string contains glossary terms) */}
+          {matchedGlossary.length > 0 && (
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[12px] font-medium text-[#8b8d98]">
+                  <BookText size={12.5} />
+                  <span>Glossary terms</span>
+                </div>
+                <span className="text-[11px] text-[#7c7e8a] tabular-nums">
+                  {chosenGlossaryCount} of {matchedGlossary.length} included
+                </span>
+              </div>
+              <div className="max-h-36 overflow-y-auto rounded-2xl border border-[var(--poly-border,#1d1e25)] bg-[var(--poly-surface-deep,#0e0f13)]">
+                <div className="divide-y divide-[var(--poly-border,#181920)]">
+                  {matchedGlossary.map((term, index) => {
+                    const isChecked = !!checkedGlossary[index]
+                    return (
+                      <label
+                        key={`${term.src}-${term.tgt}-${index}`}
+                        className={`flex cursor-pointer items-center gap-2.5 px-3.5 py-2 transition-colors hover:bg-[var(--poly-surface,#15161c)] ${
+                          isChecked ? 'bg-[var(--poly-surface,#13141a)]' : 'opacity-65'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => toggleGlossary(index)}
+                          className="h-3.5 w-3.5 shrink-0 cursor-pointer accent-[var(--poly-accent)]"
+                        />
+                        <span className="truncate text-[12.5px] font-medium text-[var(--poly-fg,#e5e7eb)]">
+                          {term.src}
+                        </span>
+                        <span className="shrink-0 text-[11px] text-[#6f727d]">→</span>
+                        <span className="min-w-0 flex-1 truncate text-[12.5px] text-[#9fa2ae]">
+                          {term.tgt}
+                        </span>
+                      </label>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Generated Variants (shown right beneath Source for immediate review) */}
           {variants.length > 0 && (
@@ -387,19 +513,66 @@ export function AITranslateModal({
           {/* Optional Prompt Editor */}
           {showPromptEditor && (
             <div>
-              <div className="mb-1.5 text-[12px] font-medium text-[#8b8d98]">
-                {t('modal.linePrompt')}
+              <div className="mb-1.5 flex items-center justify-between gap-3">
+                <div className="text-[12px] font-medium text-[#8b8d98]">
+                  {t('modal.linePrompt')}
+                </div>
+                <label className="flex cursor-pointer items-center gap-1.5 text-[11.5px] text-[#9a9ca8] select-none">
+                  <input
+                    type="checkbox"
+                    checked={persist}
+                    onChange={() => setPersist((p) => !p)}
+                    className="h-3.5 w-3.5 cursor-pointer accent-[var(--poly-accent)]"
+                  />
+                  {t('modal.alsoUpdate')}
+                </label>
               </div>
-              <PromptEditor value={prompt} onChange={setPrompt} minHeightClassName="min-h-[140px]" />
-              <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-[#9a9ca8] select-none">
-                <input
-                  type="checkbox"
-                  checked={persist}
-                  onChange={() => setPersist((p) => !p)}
-                  className="h-3.5 w-3.5 cursor-pointer accent-[var(--poly-accent)]"
-                />
-                {t('modal.alsoUpdate')}
-              </label>
+              <PromptEditor
+                value={prompt}
+                onChange={setPrompt}
+                minHeightClassName="min-h-[160px]"
+                textareaRef={promptTextareaRef}
+              />
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                {REQUIRED_PROMPT_VARS.map((v) => {
+                  const present = prompt.includes(`{${v}}`)
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => insertPromptVariable(v)}
+                      title={`Insert {${v}} at cursor`}
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10.5px] transition-colors hover:border-[var(--poly-border-strong,#3a3a46)] hover:text-[var(--poly-fg,#f1f1f1)] ${
+                        present
+                          ? 'border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131317)] text-[#9a9ba6]'
+                          : 'border-red-500/40 bg-red-500/10 text-red-400'
+                      }`}
+                    >
+                      {present && <Check size={9.5} className="opacity-70" />}
+                      {`{${v}}`}
+                    </button>
+                  )
+                })}
+                {OPTIONAL_PROMPT_VARS.map((v) => {
+                  const present = prompt.includes(`{${v}}`)
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => insertPromptVariable(v)}
+                      title="Insert optional {GLOSSARY} at cursor (matching terms are also appended automatically when omitted)"
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10.5px] transition-colors hover:border-[var(--poly-border-strong,#3a3a46)] hover:text-[var(--poly-fg,#f1f1f1)] ${
+                        present
+                          ? 'border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131317)] text-[#9a9ba6]'
+                          : 'border-dashed border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131317)] text-[#7d7f8a]'
+                      }`}
+                    >
+                      {present && <Check size={9.5} className="opacity-70" />}
+                      {`{${v}}`}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           )}
         </div>

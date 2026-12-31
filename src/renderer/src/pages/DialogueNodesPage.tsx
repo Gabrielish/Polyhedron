@@ -1,7 +1,7 @@
 import {
+  ArrowUpRight,
   ChevronDown,
   ChevronRight,
-  ClipboardPaste,
   Check,
   CircleAlert,
   CircleCheck,
@@ -17,16 +17,22 @@ import {
   BookOpen,
   Hash,
   Loader2,
+  MessageSquareText,
+  PanelBottomClose,
+  PanelBottomOpen,
+  SlidersHorizontal,
   Sparkles,
+  Tag,
   Code2,
   X
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useRetainedMemo } from '@/hooks/useRetainedMemo'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { seedRetainedMemo, useRetainedMemo } from '@/hooks/useRetainedMemo'
 import { useSessionStructure } from '@/hooks/useSessionStructure'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ThemedSelect } from '@/components/shared/ThemedSelect'
 import { AppTooltip } from '@/components/shared/AppTooltip'
+import { EmptySessionState } from '@/components/shared/EmptySessionState'
 import { FloatingItemPager } from '@/components/shared/FloatingItemPager'
 import { TextSearchInput } from '@/components/shared/TextSearchInput'
 import { HighlightedTextarea } from '@/components/shared/HighlightedTextarea'
@@ -47,6 +53,7 @@ import {
   type DialogueCategory,
   type DialogueNodeMetadata,
   getDialogueGroups as loadDialogueGroups,
+  getDialogueNodeCount,
   getDialogueNodes,
   loadDialogueNodeSpeakers
 } from '@/data/dialogReference'
@@ -101,6 +108,114 @@ function dialogueSearchMatches(
   if (!wholeWord) return haystack.includes(normalizedNeedle)
   const escaped = normalizedNeedle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   return new RegExp(`(?:^|\\b)${escaped}(?=$|\\b)`).test(haystack)
+}
+
+type ParsedDialogueFlag = {
+  action: 'Check' | 'Set'
+  scope: string
+  value: boolean
+  name: string
+  description: string | null
+}
+
+type ParsedDialogueDetails = {
+  contexts: string[]
+  animations: string[]
+  notes: string[]
+  activeTags: Array<{ name: string; description: string | null }>
+  flags: ParsedDialogueFlag[]
+}
+
+const FLAG_HEADER_RE = /^-\s*\d+\s+(Check|Set)\s+flag\(s\)(?:\s+to)?\s*\(([^)]+)\):\s*(.+)$/i
+const UUID_PREFIX_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
+
+function cleanFlagDescription(name: string, rawDesc: string): string | null {
+  const cleaned = rawDesc
+    .replace(/^[-–—:\s]+/, '')
+    .replace(/\|([^|]+)\|/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!cleaned) return null
+  const lower = cleaned.toLowerCase()
+  const lowerName = name.toLowerCase()
+  if (
+    lower === 'null' ||
+    lower === 'undefined' ||
+    lower === lowerName ||
+    lower === `${lowerName}description` ||
+    lower.includes('flag template was not found') ||
+    (lower.endsWith('description') && !cleaned.includes(' '))
+  ) {
+    return null
+  }
+  return cleaned
+}
+
+function parseDialogueNodeDetails(details: string[]): ParsedDialogueDetails {
+  const contexts: string[] = []
+  const animations: string[] = []
+  const notes: string[] = []
+  const activeTags: Array<{ name: string; description: string | null }> = []
+  const flags: ParsedDialogueFlag[] = []
+  const seenTagNames = new Set<string>()
+
+  for (const raw of details) {
+    const trimmed = raw.trim()
+    if (!trimmed) continue
+    const lower = trimmed.toLowerCase()
+    if (lower === 'null' || lower === 'undefined') continue
+
+    if (/^node\s+context:/i.test(trimmed)) {
+      const value = trimmed.replace(/^node\s+context:\s*/i, '').trim()
+      if (value && value.toLowerCase() !== 'null') contexts.push(value)
+      continue
+    }
+
+    if (/^animation:/i.test(trimmed)) {
+      const value = trimmed.replace(/^animation:\s*/i, '').trim()
+      if (value && value.toLowerCase() !== 'null') animations.push(value)
+      continue
+    }
+
+    const flagMatch = trimmed.match(FLAG_HEADER_RE)
+    if (flagMatch) {
+      const action = flagMatch[1]!.toLowerCase() === 'set' ? 'Set' : 'Check'
+      const scope = flagMatch[2]!.trim()
+      const body = flagMatch[3]!.trim()
+      const segments = body.split(/(?=(?:^|\s+)(?:true|false)\s+-\s+)/i).filter(Boolean)
+
+      for (const seg of segments) {
+        const segMatch = seg.trim().match(/^(true|false)\s+-\s+(.+)$/i)
+        if (!segMatch) continue
+        const value = segMatch[1]!.toLowerCase() === 'true'
+        const rest = segMatch[2]!.trim()
+        const dashIdx = rest.indexOf(' - ')
+        const name = (dashIdx >= 0 ? rest.slice(0, dashIdx) : rest.replace(/\s*-\s*$/, '')).trim()
+        const rawDesc = dashIdx >= 0 ? rest.slice(dashIdx + 3) : ''
+        if (!name || name.toLowerCase().includes('flag template was not found')) continue
+
+        const description = cleanFlagDescription(name, rawDesc)
+        flags.push({ action, scope, value, name, description })
+
+        if (
+          action === 'Check' &&
+          scope.toLowerCase() === 'tag' &&
+          value &&
+          name.toLowerCase() !== 'muted' &&
+          !UUID_PREFIX_RE.test(name) &&
+          !seenTagNames.has(name.toLowerCase())
+        ) {
+          seenTagNames.add(name.toLowerCase())
+          activeTags.push({ name, description })
+        }
+      }
+      continue
+    }
+
+    notes.push(trimmed)
+  }
+
+  return { contexts, animations, notes, activeTags, flags }
 }
 
 type Choice = { category: DialogueCategory; subcategory: string; file: string; dialogue: string }
@@ -386,7 +501,7 @@ function treePathForChoice(
   }
   return null
 }
-function TreeItems({
+const TreeItems = memo(function TreeItems({
   nodes,
   expanded,
   toggle,
@@ -418,14 +533,14 @@ function TreeItems({
               onClick={() => toggle(node.key)}
               aria-expanded={open}
               className={cn(
-                'dialogue-tree-item flex w-full cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2.5 py-1.5 text-left text-[12px] transition-colors',
-                open ? 'text-[var(--poly-fg,#f1f1f1)]' : 'text-[#a1a3af]'
+                'dialogue-tree-item flex w-full cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2 py-1 text-left text-[11.5px] transition-colors',
+                open ? 'font-medium text-[var(--poly-fg,#f1f1f1)]' : 'text-[var(--poly-muted,#9a9ca8)]'
               )}
             >
               {open ? (
-                <ChevronDown size={13} className="shrink-0 text-[var(--poly-accent)]" />
+                <ChevronDown size={12} className="shrink-0 text-[var(--poly-muted,#8b8d98)]" />
               ) : (
-                <ChevronRight size={13} className="shrink-0 text-[#62646f]" />
+                <ChevronRight size={12} className="shrink-0 text-[#62646f]" />
               )}
               <span className="truncate font-medium">{node.label}</span>
               <span className="ml-auto shrink-0 font-mono text-[10px] tabular-nums text-[#676974]">
@@ -434,7 +549,7 @@ function TreeItems({
               <StatusRings stats={nodeStatusStats.get(node.key) ?? emptyDialogueStatusCounts()} />
             </button>
             {open && (
-              <div className="mt-1 ml-3 border-l border-[var(--poly-border,#1e1e26)] pl-2">
+              <div className="mt-0.5 ml-2.5 border-l border-[var(--poly-border,#1e1e26)] pl-1.5">
                 {node.children.size > 0 && (
                   <TreeItems
                     nodes={[...node.children.values()]}
@@ -459,10 +574,10 @@ function TreeItems({
                       aria-current={isCurrent ? 'true' : undefined}
                       onClick={() => select(key)}
                       className={cn(
-                        'dialogue-tree-choice translation-special-filter-option mb-0.5 flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2.5 py-1.5 text-left text-[11px] transition-colors focus:outline-none focus-visible:outline-none',
+                        'dialogue-tree-choice translation-special-filter-option mb-0.5 flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2 py-1 text-left text-[11.5px] transition-colors focus:outline-none focus-visible:outline-none',
                         isCurrent
                           ? 'is-selected font-medium text-[var(--poly-fg,#f1f1f1)]'
-                          : 'text-[#9ea0ac]'
+                          : 'text-[var(--poly-muted,#9a9ca8)]'
                       )}
                     >
                       <span className="min-w-0 flex-1 truncate">{choice.dialogue}</span>
@@ -480,7 +595,7 @@ function TreeItems({
       })}
     </div>
   )
-}
+})
 
 
 function TranslationInput({
@@ -528,8 +643,8 @@ function TranslationInput({
       disableOverlay
       focusRing={false}
       placeholder="Translate here…"
-      containerClassName="dialogue-translation-input rounded-xl border-[var(--poly-border,#1e1e25)] bg-[var(--poly-bg,#0b0b0f)] transition-colors hover:border-[var(--poly-border-strong,#2b2b34)] focus-within:border-[var(--poly-border-strong,#3d3d4a)]"
-      className="resize-none px-3 py-2 text-[13px] leading-[1.6]"
+      containerClassName="dialogue-translation-input min-h-[42px] flex-1 rounded-xl border-[var(--poly-border,#1e1e25)] bg-[var(--poly-bg,#0b0b0f)] transition-colors hover:border-[var(--poly-border-strong,#2b2b34)] focus-within:border-[var(--poly-border-strong,#3d3d4a)]"
+      className="resize-none px-3.5 py-2.5 text-[13px] leading-[1.6]"
     />
   )
 }
@@ -545,24 +660,26 @@ function DialogueTooltipButton({
   className: string
   children: React.ReactNode
 }): React.JSX.Element {
+  const pushRight = /\bml-auto\b/.test(className)
   return (
-    <button
-      type="button"
-      aria-label={tooltip}
-      onClick={onClick}
-      className={cn(
-        'group/dialogue-tooltip relative z-20 hover:z-50 focus:z-50 focus:outline-none',
-        className
-      )}
+    <AppTooltip
+      label={tooltip}
+      placement="top"
+      focusable={false}
+      className={pushRight ? 'ml-auto inline-flex shrink-0 items-center' : 'inline-flex shrink-0 items-center'}
     >
-      {children}
-      <span
-        role="tooltip"
-        className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-[100] w-max max-w-56 -translate-x-1/2 translate-y-[2px] whitespace-nowrap rounded-full border border-[var(--poly-border-strong,#2b2b34)] bg-[var(--poly-surface-elevated,#1a1a22)] px-2.5 py-1 text-[11px] font-medium leading-tight text-[var(--poly-fg,#f1f1f1)] opacity-0 shadow-[0_4px_12px_rgba(0,0,0,0.28)] transition-all duration-150 group-hover/dialogue-tooltip:translate-y-0 group-hover/dialogue-tooltip:opacity-100 group-focus-visible/dialogue-tooltip:translate-y-0 group-focus-visible/dialogue-tooltip:opacity-100"
+      <button
+        type="button"
+        aria-label={tooltip}
+        onClick={onClick}
+        className={cn(
+          'focus:outline-none',
+          className
+        )}
       >
-        {tooltip}
-      </span>
-    </button>
+        {children}
+      </button>
+    </AppTooltip>
   )
 }
 
@@ -571,10 +688,78 @@ type DialogueEntryIndex = Map<
   Map<string, ReturnType<typeof useTranslationSession>['entries']>
 >
 
+function buildDialogueCatalog(sourceEntries: TranslationSessionEntry[]): {
+  index: DialogueEntryIndex
+  choices: Choice[]
+} {
+  const index: DialogueEntryIndex = new Map()
+  const choiceMap = new Map<string, Choice>()
+  for (const entry of sourceEntries) {
+    for (const group of getDialogueGroups(entry.source)) {
+      let nodes = index.get(group.dialogue)
+      if (!nodes) {
+        nodes = new Map()
+        index.set(group.dialogue, nodes)
+      }
+      const current = nodes.get(group.node) ?? []
+      if (!current.some((item) => item.source === entry.source)) current.push(entry)
+      nodes.set(group.node, current)
+      choiceMap.set(`${group.file}:${group.dialogue}`, {
+        category: group.category,
+        subcategory: subcategoryFor(group.category, group.file, group.dialogue),
+        file: group.file,
+        dialogue: group.dialogue
+      })
+    }
+  }
+  return { index, choices: [...choiceMap.values()] }
+}
+
+function buildDialogueRowsIndex(
+  catalogIndex: DialogueEntryIndex,
+  entries: TranslationSessionEntry[],
+  rowIndexById: Map<string, number>
+): DialogueEntryIndex {
+  const index: DialogueEntryIndex = new Map()
+  for (const [dialogue, nodes] of catalogIndex) {
+    const updatedNodes = new Map<string, TranslationSessionEntry[]>()
+    for (const [node, rows] of nodes) {
+      updatedNodes.set(
+        node,
+        rows.map((row) => {
+          const idx = rowIndexById.get(row.rowId)
+          return idx !== undefined ? entries[idx]! : row
+        })
+      )
+    }
+    index.set(dialogue, updatedNodes)
+  }
+  return index
+}
+
+export function prewarmDialogueNodesIndexes(
+  sourceEntries: TranslationSessionEntry[],
+  entries: TranslationSessionEntry[],
+  rowIndexById: Map<string, number>
+): void {
+  const catalog = seedRetainedMemo('dialogues:catalog', [sourceEntries], () =>
+    buildDialogueCatalog(sourceEntries)
+  )
+  seedRetainedMemo('dialogues:rows', [catalog.index, entries, rowIndexById], () =>
+    buildDialogueRowsIndex(catalog.index, entries, rowIndexById)
+  )
+}
+
 export function DialogueNodesPage(): React.JSX.Element {
   const session = useTranslationSession()
   const toolbarCustomization = useTranslateToolbarCustomization()
   const location = useLocation()
+  const navigate = useNavigate()
+  const revealInTranslate = (uid: string) => {
+    window.sessionStorage.setItem('polyhedron:reveal-uid', uid)
+    window.dispatchEvent(new CustomEvent('polyhedron:reveal-translation', { detail: { uid } }))
+    navigate('/translate')
+  }
   const navigationState = (location.state ?? {}) as DialogueNavigationState
   const graphWebviewRef = useRef<HTMLElement | null>(null)
   const [graphLoading, setGraphLoading] = useState(true)
@@ -598,14 +783,6 @@ export function DialogueNodesPage(): React.JSX.Element {
     if (!uid) return
     await navigator.clipboard.writeText(uid)
     markCopied(key)
-  }
-  const pasteTranslation = async (event: React.MouseEvent, rowId: string) => {
-    event.stopPropagation()
-    const text = await navigator.clipboard.readText()
-    if (text) {
-      session.updateEntry(rowId, text)
-      markCopied(`paste:${rowId}`)
-    }
   }
   const [activeAct, setActiveAct] = useState(() =>
     navigationState.category
@@ -633,6 +810,20 @@ export function DialogueNodesPage(): React.JSX.Element {
   >(null)
   const [needsReviewEntry, setNeedsReviewEntry] = useState<TranslationSessionEntry | null>(null)
   const [showContentUid, setShowContentUid] = useState(false)
+  const [showGraphPanel, setShowGraphPanel] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('polyhedron:dialogue-graph-panel') !== 'false'
+    } catch {
+      return true
+    }
+  })
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('polyhedron:dialogue-graph-panel', String(showGraphPanel))
+    } catch {
+      // Ignore storage errors
+    }
+  }, [showGraphPanel])
   const termGlossaryProjectKey =
     session.storedPath ?? session.inputPath ?? session.modName ?? 'current'
   const termGlossaryKey = getTermGlossaryStorageKey(
@@ -644,6 +835,14 @@ export function DialogueNodesPage(): React.JSX.Element {
     loadTermGlossary(termGlossaryKey)
   )
   const [focusedUid, setFocusedUid] = useState<string | null>(() => navigationState.uid ?? null)
+  const [expandedNodeFlags, setExpandedNodeFlags] = useState<Set<string>>(() => new Set())
+  const toggleNodeFlags = (flagKey: string) =>
+    setExpandedNodeFlags((previous) => {
+      const next = new Set(previous)
+      if (next.has(flagKey)) next.delete(flagKey)
+      else next.add(flagKey)
+      return next
+    })
   const [nodeNavigationLoading, setNodeNavigationLoading] = useState(
     () => Boolean(navigationState.node)
   )
@@ -655,6 +854,7 @@ export function DialogueNodesPage(): React.JSX.Element {
   )
   const [dialogueMatchCase, setDialogueMatchCase] = useState(false)
   const [dialogueMatchWholeWord, setDialogueMatchWholeWord] = useState(false)
+  const [translationFilter, setTranslationFilter] = useState<'all' | 'untranslated' | 'translated'>('all')
   const [reviewFilter, setReviewFilter] = useState<'all' | ReviewStatus>('all')
   const [expandedNodes, setExpandedNodes] = useState<Set<string>>(
     () => new Set(loadDialogueViewState().expandedNodes ?? [])
@@ -709,50 +909,21 @@ export function DialogueNodesPage(): React.JSX.Element {
     }
   }, [termGlossaryKey])
   const sourceEntries = useSessionStructure(session.entries)
-  const dialogueCatalog = useRetainedMemo('dialogues:catalog', () => {
-    const index: DialogueEntryIndex = new Map()
-    const choiceMap = new Map<string, Choice>()
-    for (const entry of sourceEntries)
-      for (const group of getDialogueGroups(entry.source)) {
-        let nodes = index.get(group.dialogue)
-        if (!nodes) {
-          nodes = new Map()
-          index.set(group.dialogue, nodes)
-        }
-        const current = nodes.get(group.node) ?? []
-        if (!current.some((item) => item.source === entry.source)) current.push(entry)
-        nodes.set(group.node, current)
-        choiceMap.set(`${group.file}:${group.dialogue}`, {
-          category: group.category,
-          subcategory: subcategoryFor(group.category, group.file, group.dialogue),
-          file: group.file,
-          dialogue: group.dialogue
-        })
-      }
-    return { index, choices: [...choiceMap.values()] }
-  }, [sourceEntries])
+  const dialogueCatalog = useRetainedMemo(
+    'dialogues:catalog',
+    () => buildDialogueCatalog(sourceEntries),
+    [sourceEntries]
+  )
   const activeDialogueEntriesRef = useRef(session.entries)
   if (location.pathname === '/dialogues') {
     activeDialogueEntriesRef.current = session.entries
   }
   const activeDialogueEntries = activeDialogueEntriesRef.current
-  const dialogueEntryIndex = useRetainedMemo('dialogues:rows', () => {
-    const index: DialogueEntryIndex = new Map()
-    for (const [dialogue, nodes] of dialogueCatalog.index) {
-      const updatedNodes = new Map<string, typeof activeDialogueEntries>()
-      for (const [node, rows] of nodes) {
-        updatedNodes.set(
-          node,
-          rows.map((row) => {
-            const idx = session.rowIndexById.get(row.rowId)
-            return idx !== undefined ? activeDialogueEntries[idx]! : row
-          })
-        )
-      }
-      index.set(dialogue, updatedNodes)
-    }
-    return index
-  }, [dialogueCatalog.index, activeDialogueEntries, session.rowIndexById])
+  const dialogueEntryIndex = useRetainedMemo(
+    'dialogues:rows',
+    () => buildDialogueRowsIndex(dialogueCatalog.index, activeDialogueEntries, session.rowIndexById),
+    [dialogueCatalog.index, activeDialogueEntries, session.rowIndexById]
+  )
   const actCounts = useMemo(() => {
     const counts = new Map<string, number>()
     for (const act of ACTS) {
@@ -775,16 +946,24 @@ export function DialogueNodesPage(): React.JSX.Element {
   }, [activeActSpec, dialogueCatalog.choices])
   const dialogueStatusStats = useMemo(() => {
     const stats = new Map<string, DialogueStatusCounts>()
+    const seen = new Set<string>()
     for (const choice of choices) {
-      const rows = [...(dialogueEntryIndex.get(choice.dialogue)?.values() ?? [])].flat()
-      const uniqueRows = [...new Map(rows.map((entry) => [entry.rowId, entry])).values()]
+      if (stats.has(choice.dialogue)) continue
       const counts = emptyDialogueStatusCounts()
-      for (const entry of uniqueRows) {
-        const status: DialogueStatusKey = !entry.target.trim()
-          ? 'untranslated'
-          : (entry.reviewStatus ?? 'needs-review')
-        counts[status] += 1
-        counts.total += 1
+      const byNode = dialogueEntryIndex.get(choice.dialogue)
+      if (byNode) {
+        seen.clear()
+        for (const rows of byNode.values()) {
+          for (const entry of rows) {
+            if (seen.has(entry.rowId)) continue
+            seen.add(entry.rowId)
+            const status: DialogueStatusKey = !entry.target.trim()
+              ? 'untranslated'
+              : (entry.reviewStatus ?? 'needs-review')
+            counts[status] += 1
+            counts.total += 1
+          }
+        }
       }
       stats.set(choice.dialogue, counts)
     }
@@ -793,14 +972,36 @@ export function DialogueNodesPage(): React.JSX.Element {
   const dialogueNodeCounts = useMemo(() => {
     const counts = new Map<string, number>()
     for (const choice of choices) {
-      if (!counts.has(choice.dialogue)) counts.set(choice.dialogue, getDialogueNodes(choice.dialogue).length)
+      if (!counts.has(choice.dialogue)) {
+        counts.set(choice.dialogue, getDialogueNodeCount(choice.dialogue))
+      }
     }
     return counts
   }, [choices])
+  const dialogueFilterCounts = useMemo(() => {
+    let untranslated = 0
+    for (const choice of choices) {
+      if ((dialogueStatusStats.get(choice.dialogue)?.untranslated ?? 0) > 0) {
+        untranslated += 1
+      }
+    }
+    return {
+      all: choices.length,
+      untranslated,
+      translated: Math.max(0, choices.length - untranslated)
+    }
+  }, [choices, dialogueStatusStats])
   const visibleChoices = useMemo(() => {
+    const byStatus =
+      translationFilter === 'all'
+        ? choices
+        : choices.filter((choice) => {
+            const hasUntranslated = (dialogueStatusStats.get(choice.dialogue)?.untranslated ?? 0) > 0
+            return translationFilter === 'untranslated' ? hasUntranslated : !hasUntranslated
+          })
     const trimmed = dialogueSearch.trim()
-    if (!trimmed) return choices
-    return choices.filter((choice) => {
+    if (!trimmed) return byStatus
+    return byStatus.filter((choice) => {
       if (
         dialogueSearchMatches(
           `${choice.dialogue} ${choice.file}`,
@@ -827,7 +1028,9 @@ export function DialogueNodesPage(): React.JSX.Element {
     dialogueMatchCase,
     dialogueMatchWholeWord,
     dialogueSearch,
-    showContentUid
+    dialogueStatusStats,
+    showContentUid,
+    translationFilter
   ])
   const tree = useMemo(
     () => makeTree(visibleChoices, Boolean(activeActSpec.stripRoot)),
@@ -958,8 +1161,55 @@ export function DialogueNodesPage(): React.JSX.Element {
     })
   }
 
+  const INITIAL_VISIBLE_NODES = 12
+  const NODE_BATCH_SIZE = 20
+  const [visibleNodeLimit, setVisibleNodeLimit] = useState(INITIAL_VISIBLE_NODES)
+  const nodesScrollRef = useRef<HTMLElement | null>(null)
+  const nodesSentinelRef = useRef<HTMLDivElement | null>(null)
+
+  const focusedNodeRef = useRef<string | null>(focusedNode)
+  focusedNodeRef.current = focusedNode
+
+  useEffect(() => {
+    setVisibleNodeLimit(INITIAL_VISIBLE_NODES)
+    if (nodesScrollRef.current && !focusedNodeRef.current) {
+      nodesScrollRef.current.scrollTop = 0
+    }
+  }, [selected?.dialogue, dialogueSearch, translationFilter, reviewFilter])
+
+  useEffect(() => {
+    if (!focusedNode) return
+    const targetIdx = nodes.findIndex((item) => item.node === focusedNode)
+    if (targetIdx >= 0) {
+      setVisibleNodeLimit((current) => Math.max(current, targetIdx + 8))
+    }
+  }, [focusedNode, nodes])
+
+  const renderedNodes = useMemo(
+    () => (nodes.length <= visibleNodeLimit ? nodes : nodes.slice(0, visibleNodeLimit)),
+    [nodes, visibleNodeLimit]
+  )
+  const hasMoreNodes = renderedNodes.length < nodes.length
+
+  useEffect(() => {
+    if (!hasMoreNodes) return
+    const sentinel = nodesSentinelRef.current
+    const root = nodesScrollRef.current
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleNodeLimit((current) => Math.min(nodes.length, current + NODE_BATCH_SIZE))
+        }
+      },
+      { root, rootMargin: '900px 0px' }
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [hasMoreNodes, nodes.length, selected?.dialogue])
+
   const nodeExportText = useMemo(() => {
-    if (!selected) return ''
+    if (!nodeExportOpen || !selected) return ''
     const entriesByNode = dialogueEntryIndex.get(selected.dialogue)
     const lines = [`Dialogue: ${selected.dialogue}`, '']
     for (const [index, node] of allNodes.entries()) {
@@ -979,7 +1229,7 @@ export function DialogueNodesPage(): React.JSX.Element {
       }
     }
     return lines.join('\n').trim()
-  }, [allNodes, dialogueEntryIndex, nodeExportWithTranslations, nodeSpeakers, selected])
+  }, [allNodes, dialogueEntryIndex, nodeExportOpen, nodeExportWithTranslations, nodeSpeakers, selected])
 
   const copyNodeExport = async (): Promise<void> => {
     await navigator.clipboard.writeText(nodeExportText)
@@ -1106,22 +1356,13 @@ export function DialogueNodesPage(): React.JSX.Element {
     }
   ]
 
-  if (session.phase !== 'loaded')
-    return (
-      <div className="flex h-full items-center justify-center p-8 text-center">
-        <div className="rounded-2xl border border-[var(--poly-border,#1e1e26)] bg-[var(--poly-surface,#111115)] px-8 py-7">
-          <GitBranch className="mx-auto mb-3 text-[var(--poly-muted,#83858f)]" size={24} />
-          <h1 className="mb-1.5 text-[15px] font-semibold text-[var(--poly-fg,#f1f1f1)]">Dialogue Nodes</h1>
-          <p className="text-[13px] text-[var(--poly-muted,#83858f)]">Load a localization XML in Translate first.</p>
-        </div>
-      </div>
-    )
+  if (session.phase !== 'loaded') return <EmptySessionState title="Dialogue Nodes" />
 
   const saving = session.autoSaveStatus === 'saving'
   const pendingSave = !saving && session.autoSaveStatus === 'pending'
   const treePanelRows = Math.min(4, Math.max(1, visibleTreeRows(tree, expandedNodes)))
   const treePanelStyle = {
-    '--dialogue-tree-mobile-height': `${treePanelRows * 42 + 24}px`
+    '--dialogue-tree-mobile-height': `${treePanelRows * 32 + 20}px`
   } as React.CSSProperties
 
   return (
@@ -1171,8 +1412,81 @@ export function DialogueNodesPage(): React.JSX.Element {
               onMatchCaseChange={setDialogueMatchCase}
               matchWholeWord={dialogueMatchWholeWord}
               onMatchWholeWordChange={setDialogueMatchWholeWord}
-              className="w-[clamp(260px,32vw,440px)] min-w-[220px] max-w-full flex-none"
+              className="w-[clamp(360px,38vw,560px)] min-w-45 max-w-full shrink-0"
             />
+            <div className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-1">
+              <AppTooltip label="Export dialogue nodes" placement="bottom" focusable={false}>
+                <button
+                  type="button"
+                  disabled={!selected}
+                  aria-label="Export dialogue nodes"
+                  onClick={() => {
+                    setNodeExportCopied(false)
+                    setNodeExportWithTranslations(false)
+                    setNodeExportOpen(true)
+                  }}
+                  className="translate-row-ghost-btn inline-flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full text-[#838592] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <FileText size={13.5} strokeWidth={1.85} />
+                </button>
+              </AppTooltip>
+              <AppTooltip label={showContentUid ? 'Hide content IDs' : 'Show content IDs'} placement="bottom" focusable={false}>
+                <button
+                  type="button"
+                  onClick={() => setShowContentUid((visible) => !visible)}
+                  aria-pressed={showContentUid}
+                  aria-label={showContentUid ? 'Hide content IDs' : 'Show content IDs'}
+                  className={cn(
+                    'translate-row-ghost-btn inline-flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full transition-colors',
+                    showContentUid
+                      ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
+                      : 'text-[#838592] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
+                  )}
+                >
+                  <Hash size={13.5} strokeWidth={1.85} />
+                </button>
+              </AppTooltip>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Translation filter"
+              className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-bg,#0e0e11)] p-[2px]"
+            >
+              {(
+                [
+                  { mode: 'all', label: 'All', count: dialogueFilterCounts.all },
+                  { mode: 'untranslated', label: 'Untranslated', count: dialogueFilterCounts.untranslated },
+                  { mode: 'translated', label: 'Translated', count: dialogueFilterCounts.translated }
+                ] as const
+              ).map((tab) => {
+                const active = translationFilter === tab.mode
+                return (
+                  <button
+                    key={tab.mode}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setTranslationFilter(tab.mode)}
+                    className={cn(
+                      'translate-row-ghost-btn inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] transition-colors',
+                      active
+                        ? 'bg-[var(--poly-surface-elevated,#24242a)] font-medium text-[var(--poly-fg,#ffffff)]'
+                        : 'text-[#8b8d98] hover:text-[var(--poly-fg,#ffffff)]'
+                    )}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={cn(
+                        'font-mono text-[10.5px] tabular-nums',
+                        active ? 'text-[var(--poly-fg-soft,#bcbdc5)]' : 'text-[#656772]'
+                      )}
+                    >
+                      {tab.count.toLocaleString()}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
             <ThemedSelect
               value={reviewFilter}
               onChange={(value) => setReviewFilter(value as 'all' | ReviewStatus)}
@@ -1187,49 +1501,6 @@ export function DialogueNodesPage(): React.JSX.Element {
               triggerClassName="!h-8 !rounded-full border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-3 text-[12px] font-medium text-[var(--poly-fg-soft,#d4d5df)] shadow-none hover:border-[var(--poly-border-strong,#32323b)] hover:text-white"
             />
             <div className="ml-auto flex shrink-0 items-center gap-2">
-              <div className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-1">
-                <AppTooltip label={showContentUid ? 'Hide content IDs' : 'Show content IDs'} placement="bottom" focusable={false}>
-                  <button
-                    type="button"
-                    onClick={() => setShowContentUid((visible) => !visible)}
-                    aria-pressed={showContentUid}
-                    className={cn(
-                      'translate-row-ghost-btn inline-flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-full transition-colors',
-                      showContentUid
-                        ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
-                        : 'text-[#838592] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
-                    )}
-                  >
-                    <Hash size={13.5} strokeWidth={1.85} />
-                  </button>
-                </AppTooltip>
-                <AppTooltip label="Open online graph" placement="bottom" focusable={false}>
-                  <button
-                    type="button"
-                    disabled={!selected}
-                    onClick={() => selected && window.api.dialogue.open(selected.dialogue)}
-                    className="translate-gender-btn inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <ExternalLink size={12} strokeWidth={1.85} />
-                    <span className="hidden xl:inline">Open online</span>
-                  </button>
-                </AppTooltip>
-                <AppTooltip label="Export dialogue nodes" placement="bottom" focusable={false}>
-                  <button
-                    type="button"
-                    disabled={!selected}
-                    onClick={() => {
-                      setNodeExportCopied(false)
-                      setNodeExportWithTranslations(false)
-                      setNodeExportOpen(true)
-                    }}
-                    className="translate-gender-btn inline-flex h-6.5 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium text-[var(--poly-fg-soft,#d4d5df)] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <FileText size={12} strokeWidth={1.85} />
-                    <span className="hidden xl:inline">Export</span>
-                  </button>
-                </AppTooltip>
-              </div>
               <AppTooltip
                 label={saving ? 'Saving…' : pendingSave ? 'Unsaved · Save' : 'Save now'}
                 placement="bottom"
@@ -1266,10 +1537,11 @@ export function DialogueNodesPage(): React.JSX.Element {
               <SessionProgressPill />
             </div>
           </div>
-          <nav
-            aria-label="Dialogue acts"
-            className="flex items-center gap-1 overflow-x-auto border-t border-[var(--poly-border,#17171e)] px-5 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
+          <div className="flex items-center gap-2 border-t border-[var(--poly-border,#17171e)] px-5 py-1.5">
+            <nav
+              aria-label="Dialogue acts"
+              className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
             {ACTS.filter((act) => (actCounts.get(act.label) ?? 0) > 0 || activeAct === act.label).map(
               (act, index, visibleActs) => {
                 const active = activeAct === act.label
@@ -1319,15 +1591,53 @@ export function DialogueNodesPage(): React.JSX.Element {
                 )
               }
             )}
-          </nav>
+            </nav>
+            <div className="inline-flex h-7 shrink-0 items-center gap-0.5 rounded-full border border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#131317)] px-0.5">
+              <AppTooltip label={showGraphPanel ? 'Hide graph' : 'Show graph'} placement="bottom" focusable={false}>
+                <button
+                  type="button"
+                  onClick={() => setShowGraphPanel((visible) => !visible)}
+                  aria-pressed={showGraphPanel}
+                  aria-label={showGraphPanel ? 'Hide graph' : 'Show graph'}
+                  className={cn(
+                    'translate-row-ghost-btn inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-colors',
+                    showGraphPanel
+                      ? 'bg-[var(--poly-surface-elevated,#23232c)] text-[var(--poly-accent)]'
+                      : 'text-[#838592] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
+                  )}
+                >
+                  {showGraphPanel ? <PanelBottomClose size={13} strokeWidth={1.85} /> : <PanelBottomOpen size={13} strokeWidth={1.85} />}
+                </button>
+              </AppTooltip>
+              <AppTooltip label="Open online" placement="bottom" focusable={false}>
+                <button
+                  type="button"
+                  disabled={!selected}
+                  onClick={() => selected && window.api.dialogue.open(selected.dialogue)}
+                  aria-label="Open online"
+                  className="translate-row-ghost-btn inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[#838592] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ExternalLink size={12.5} strokeWidth={1.85} />
+                </button>
+              </AppTooltip>
+            </div>
+          </div>
         </header>
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:overflow-hidden lg:grid-cols-[minmax(350px,0.76fr)_minmax(0,1.24fr)]">
           <aside
             style={treePanelStyle}
-            className="contents lg:grid lg:min-h-0 lg:max-h-none lg:grid-rows-[minmax(0,0.34fr)_minmax(0,0.66fr)] lg:border-r lg:border-[var(--poly-border,#1b1b22)]"
+            className={cn(
+              'contents lg:grid lg:min-h-0 lg:max-h-none lg:border-r lg:border-[var(--poly-border,#1b1b22)]',
+              showGraphPanel ? 'lg:grid-rows-[minmax(0,0.34fr)_minmax(0,0.66fr)]' : 'lg:grid-rows-[minmax(0,1fr)]'
+            )}
           >
-            <div className="app-dock-scroll polyhedron-scroll order-1 min-h-[var(--dialogue-tree-mobile-height)] overflow-y-auto border-b border-[var(--poly-border,#1b1b22)] p-3 lg:order-none lg:min-h-0">
-              <div className="mb-2 flex items-center justify-between px-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#6d6f7b]">
+            <div
+              className={cn(
+                'app-dock-scroll polyhedron-scroll order-1 min-h-[var(--dialogue-tree-mobile-height)] overflow-y-auto p-2 lg:order-none lg:min-h-0',
+                showGraphPanel && 'border-b border-[var(--poly-border,#1b1b22)]'
+              )}
+            >
+              <div className="mb-1.5 flex items-center justify-between px-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6d6f7b]">
                 <span>Dialogue tree</span>
                 <span className="font-mono text-[10px] tabular-nums text-[#5c5e69]">
                   {visibleChoices.length.toLocaleString()}
@@ -1350,40 +1660,49 @@ export function DialogueNodesPage(): React.JSX.Element {
                 </p>
               )}
             </div>
-            <div className="order-3 min-h-[420px] overflow-hidden border-b border-[var(--poly-border,#1b1b22)] p-2.5 lg:order-none lg:min-h-0 lg:border-b-0">
-              {selected ? (
-                <div className="relative flex h-full min-h-0 w-full min-w-0 overflow-hidden rounded-2xl border border-[var(--poly-border,#1e1e26)] bg-[var(--poly-surface-deep,#0a0a0d)]">
-                  <StyledWebview
-                    ref={graphWebviewRef}
-                    title="BG3 dialogue graph"
-                    src={
-                      'https://bg3.game-script.com/files/' + encodeURIComponent(selected.dialogue)
-                    }
-                    allowpopups
-                    className="block h-full min-h-0 w-full min-w-0 border-0"
-                    style={{ height: '100%', width: '100%', display: 'flex' }}
-                  />
-                  {graphLoading && (
-                    <div className="app-loading-skeleton absolute inset-0 z-10 motion-safe:animate-pulse" role="status" aria-label="Loading dialogue graph" aria-busy="true">
-                      <DialogueGraphSkeleton />
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="flex h-full items-center justify-center rounded-2xl border border-dashed border-[var(--poly-border,#1e1e26)] text-sm text-[#6d6f7b]">
-                  Select a dialogue to view its graph.
-                </div>
-              )}
-            </div>
+            {showGraphPanel && (
+              <div className="order-3 min-h-[420px] overflow-hidden border-b border-[var(--poly-border,#1b1b22)] p-2.5 lg:order-none lg:min-h-0 lg:border-b-0">
+                {selected ? (
+                  <div className="relative flex h-full min-h-0 w-full min-w-0 overflow-hidden rounded-2xl border border-[var(--poly-border,#1e1e26)] bg-[var(--poly-surface-deep,#0a0a0d)]">
+                    <StyledWebview
+                      ref={graphWebviewRef}
+                      title="BG3 dialogue graph"
+                      src={
+                        'https://bg3.game-script.com/files/' + encodeURIComponent(selected.dialogue)
+                      }
+                      allowpopups
+                      className="block h-full min-h-0 w-full min-w-0 border-0"
+                      style={{ height: '100%', width: '100%', display: 'flex' }}
+                    />
+                    {graphLoading && (
+                      <div className="app-loading-skeleton absolute inset-0 z-10 motion-safe:animate-pulse" role="status" aria-label="Loading dialogue graph" aria-busy="true">
+                        <DialogueGraphSkeleton />
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex h-full items-center justify-center rounded-2xl border border-dashed border-[var(--poly-border,#1e1e26)] text-sm text-[#6d6f7b]">
+                    Select a dialogue to view its graph.
+                  </div>
+                )}
+              </div>
+            )}
           </aside>
-          <section className="app-dock-scroll order-2 polyhedron-scroll relative min-h-[700px] min-w-0 overflow-y-auto border-b border-[var(--poly-border,#1b1b22)] p-3.5 pb-24 sm:p-4 sm:pb-24 lg:order-none lg:min-h-0 lg:border-b-0">
+          <section
+            ref={nodesScrollRef}
+            className="app-dock-scroll order-2 polyhedron-scroll relative min-h-[700px] min-w-0 overflow-y-auto border-b border-[var(--poly-border,#1b1b22)] p-3.5 pb-24 sm:p-4 sm:pb-24 lg:order-none lg:min-h-0 lg:border-b-0"
+          >
             {selected ? (
               <div className="w-full space-y-3">
-                {nodes.map((node, index) => {
+                {renderedNodes.map((node, index) => {
                   const matches = (
                     dialogueEntryIndex.get(selected.dialogue)?.get(node.node) ?? []
                   ).filter(
                     (entry) =>
+                      (translationFilter === 'all' ||
+                        (translationFilter === 'untranslated'
+                          ? !entry.target.trim()
+                          : Boolean(entry.target.trim()))) &&
                       (reviewFilter === 'all' ||
                         (!entry.target.trim()
                           ? 'untranslated'
@@ -1396,6 +1715,13 @@ export function DialogueNodesPage(): React.JSX.Element {
                           dialogueMatchWholeWord
                         ))
                   )
+                  const parsedDetails = parseDialogueNodeDetails(node.details)
+                  const nodeFlagsKey = `${selected.dialogue}:${node.node}`
+                  const flagsOpen = expandedNodeFlags.has(nodeFlagsKey)
+                  const hasContextRows =
+                    parsedDetails.contexts.length > 0 ||
+                    parsedDetails.animations.length > 0 ||
+                    parsedDetails.notes.length > 0
                   return (
                     <div
                       key={node.node}
@@ -1406,10 +1732,11 @@ export function DialogueNodesPage(): React.JSX.Element {
                           'border-[var(--poly-accent)] ring-1 ring-[var(--poly-accent)]/40'
                       )}
                     >
-                      <div className="mb-3 flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[11.5px] font-semibold tracking-[0.04em] text-[var(--poly-fg,#f1f1f1)]">
-                          NODE {index + 1}
-                        </span>
+                      <div className="mb-3 flex min-h-6 flex-wrap items-center gap-2">
+                        <MessageSquareText size={16} strokeWidth={1.85} className="shrink-0 text-[var(--poly-accent)]" />
+                        <h3 className="text-[15.5px] font-semibold leading-tight tracking-[-0.01em] text-[var(--poly-fg,#f1f1f1)]">
+                          Node {index + 1}
+                        </h3>
                         {(() => {
                           const metadata =
                             nodeSpeakers.get(node.node) ?? nodeSpeakers.get(`__ordered:${index}`)
@@ -1433,7 +1760,7 @@ export function DialogueNodesPage(): React.JSX.Element {
                           return (
                             <>
                               {metadata.speaker && (
-                                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface-deep,#0c0c10)] px-2.5 py-0.5 text-[10.5px] font-medium text-[var(--poly-fg-soft,#d2d3dc)]">
+                                <span className="inline-flex h-[20px] items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface-deep,#0c0c10)] px-2 text-[10.5px] font-medium leading-none text-[var(--poly-fg-soft,#d2d3dc)]">
                                   <span
                                     className="h-1.5 w-1.5 shrink-0 rounded-full"
                                     style={{ backgroundColor: 'var(--poly-accent, #60a5fa)' }}
@@ -1444,7 +1771,7 @@ export function DialogueNodesPage(): React.JSX.Element {
                               {metadata.category && (
                                 <span
                                   className={cn(
-                                    'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-medium',
+                                    'inline-flex h-[20px] items-center rounded-full border px-2 text-[10.5px] font-medium leading-none',
                                     categoryClass
                                   )}
                                 >
@@ -1454,13 +1781,53 @@ export function DialogueNodesPage(): React.JSX.Element {
                             </>
                           )
                         })()}
+                        {parsedDetails.activeTags.map((tag) => (
+                          <AppTooltip
+                            key={`${node.node}:tag:${tag.name}`}
+                            label={tag.description ?? `Requires tag: ${tag.name}`}
+                            placement="top"
+                            multiline={Boolean(tag.description)}
+                            focusable={false}
+                          >
+                            <span className="inline-flex h-[20px] items-center gap-1 rounded-full border border-[var(--poly-border-strong,#272730)] bg-[var(--poly-surface-deep,#0c0c10)] px-2 text-[10.5px] font-medium leading-none text-[var(--poly-fg-soft,#d2d3dc)]">
+                              <Tag size={10} strokeWidth={2} className="shrink-0 text-[var(--poly-accent)]" />
+                              {tag.name}
+                            </span>
+                          </AppTooltip>
+                        ))}
+                        {parsedDetails.flags.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => toggleNodeFlags(nodeFlagsKey)}
+                            aria-expanded={flagsOpen}
+                            className={cn(
+                              'translate-uid-pill inline-flex h-[20px] cursor-pointer items-center gap-1 rounded-full border px-2 text-[10.5px] font-medium leading-none transition-colors select-none',
+                              flagsOpen
+                                ? 'border-[var(--poly-border-strong,#323440)] bg-[var(--poly-surface-elevated,#22232c)] text-[var(--poly-fg,#f1f1f1)]'
+                                : 'border-[var(--poly-border,#222229)] bg-[var(--poly-surface-deep,#0c0c10)] text-[#838592] hover:border-[var(--poly-border-strong,#353542)] hover:text-[var(--poly-fg,#f1f1f1)]'
+                            )}
+                          >
+                            <SlidersHorizontal size={10} strokeWidth={2} className="shrink-0 opacity-75" />
+                            <span>
+                              {parsedDetails.flags.length}{' '}
+                              {parsedDetails.flags.length === 1 ? 'flag' : 'flags'}
+                            </span>
+                            <ChevronDown
+                              size={10.5}
+                              className={cn(
+                                'shrink-0 transition-transform duration-150',
+                                flagsOpen && 'rotate-180'
+                              )}
+                            />
+                          </button>
+                        )}
                         {showContentUid && (
                           <button
                             type="button"
                             onClick={(event) => void copyUid(event, node.node, `node:${node.node}`)}
                             title={copiedKey === `node:${node.node}` ? 'Copied!' : 'Click to copy node ID'}
                             className={cn(
-                              'translate-uid-pill ml-auto inline-flex h-[22px] max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2 font-mono text-[10px] transition-colors',
+                              'translate-uid-pill ml-auto inline-flex h-[20px] max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2 font-mono text-[10px] leading-none transition-colors',
                               copiedKey === `node:${node.node}`
                                 ? 'border-emerald-400/40 bg-emerald-500/12 text-emerald-300'
                                 : 'border-[var(--poly-border,#222229)] bg-[var(--poly-surface-deep,#0c0c10)] text-[#838592] hover:border-[var(--poly-border-strong,#353542)] hover:text-white'
@@ -1475,9 +1842,63 @@ export function DialogueNodesPage(): React.JSX.Element {
                           </button>
                         )}
                       </div>
-                      {node.details.length > 0 && (
-                        <div className="mb-3 rounded-xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface-deep,#0b0b0e)] px-3 py-2 text-[11px] leading-4 text-[#838592]">
-                          {node.details.join(' · ')}
+                      {hasContextRows && (
+                        <div className="mb-3 space-y-1.5 rounded-xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface-deep,#0b0b0e)] px-3 py-2 text-[11.5px] leading-relaxed text-[var(--poly-fg-soft,#c8cad4)]">
+                          {parsedDetails.contexts.map((ctx, idx) => (
+                            <div key={`ctx:${idx}`} className="flex items-baseline gap-2">
+                              <span className="inline-flex shrink-0 select-none items-center rounded-full border border-[var(--poly-border,#242630)] bg-[var(--poly-surface,#15161c)] px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#8b8d98]">
+                                Context
+                              </span>
+                              <span className="min-w-0 flex-1 break-words">{ctx}</span>
+                            </div>
+                          ))}
+                          {parsedDetails.animations.map((anim, idx) => (
+                            <div key={`anim:${idx}`} className="flex items-baseline gap-2">
+                              <span className="inline-flex shrink-0 select-none items-center rounded-full border border-[var(--poly-border,#242630)] bg-[var(--poly-surface,#15161c)] px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#8b8d98]">
+                                Animation
+                              </span>
+                              <span className="min-w-0 flex-1 break-words text-[#8b8d98]">{anim}</span>
+                            </div>
+                          ))}
+                          {parsedDetails.notes.map((note, idx) => (
+                            <div key={`note:${idx}`} className="break-words text-[#8b8d98]">
+                              {note}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {flagsOpen && parsedDetails.flags.length > 0 && (
+                        <div className="mb-3 divide-y divide-[var(--poly-border,#1c1c23)] overflow-hidden rounded-xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface-deep,#0b0b0e)]">
+                          {parsedDetails.flags.map((flag, idx) => (
+                            <div
+                              key={`flag:${idx}:${flag.name}`}
+                              className="flex flex-col gap-0.5 px-3 py-2 text-[11px] leading-relaxed"
+                            >
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="inline-flex shrink-0 select-none items-center rounded-full border border-[var(--poly-border,#242630)] bg-[var(--poly-surface,#15161c)] px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-[#8b8d98]">
+                                  {flag.action} · {flag.scope}
+                                </span>
+                                <span
+                                  className={cn(
+                                    'inline-flex shrink-0 select-none items-center rounded-full border px-1.5 py-0.5 font-mono text-[9.5px] font-semibold',
+                                    flag.value
+                                      ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-400'
+                                      : 'border-rose-500/25 bg-rose-500/10 text-rose-400'
+                                  )}
+                                >
+                                  {flag.value ? 'true' : 'false'}
+                                </span>
+                                <span className="break-all font-mono text-[11px] font-medium text-[var(--poly-fg,#e5e7eb)]">
+                                  {flag.name}
+                                </span>
+                              </div>
+                              {flag.description && (
+                                <p className="text-[11px] text-[#838592]">
+                                  {flag.description}
+                                </p>
+                              )}
+                            </div>
+                          ))}
                         </div>
                       )}
                       {matches.length === 0 ? (
@@ -1485,56 +1906,90 @@ export function DialogueNodesPage(): React.JSX.Element {
                           No matching localization string
                         </div>
                       ) : (
-                        matches.map((entry) => (
+                        matches.map((entry) => {
+                          const variant =
+                            genderVariants[entry.rowId] ?? entry.genderVariant ?? 'default'
+                          const value =
+                            variant === 'default'
+                              ? entry.target
+                              : (entry.genderTargets?.[variant] ?? '')
+                          return (
                           <div
                             key={entry.rowId}
                             data-dialogue-source={entry.source}
                             data-dialogue-uid={entry.uid}
-                            className="mb-3.5 grid grid-cols-1 gap-3.5 last:mb-0 lg:grid-cols-2"
+                            className="mb-4 last:mb-0"
                           >
                             {entry.genderVariant && entry.genderVariant !== 'default' && (
-                              <div className="col-span-full flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--poly-accent)]">
+                              <div className="mb-2 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--poly-accent)]">
                                 <span className="rounded-full border border-[var(--poly-border-strong)] bg-[var(--poly-surface-deep)] px-2.5 py-0.5">
                                   {entry.genderVariant}
                                 </span>
                               </div>
                             )}
-                            <div className="flex flex-col">
-                              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7c7e8a]">
-                                <span>Source · {session.sourceLang.toUpperCase()}</span>
-                                <button
-                                  type="button"
-                                  aria-label="Copy source"
-                                  title={copiedKey === `src:${entry.rowId}` ? 'Copied!' : 'Copy source'}
-                                  onClick={(event) => void copySource(event, entry.source, `src:${entry.rowId}`)}
-                                  className={cn(
-                                    'translate-row-ghost-btn ml-auto inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg transition-colors',
-                                    copiedKey === `src:${entry.rowId}`
-                                      ? 'bg-emerald-500/15 text-emerald-400'
-                                      : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
-                                  )}
-                                >
-                                  {copiedKey === `src:${entry.rowId}` ? (
-                                    <Check size={12} strokeWidth={2.4} />
-                                  ) : (
-                                    <Copy size={12} strokeWidth={1.75} />
-                                  )}
-                                </button>
+                            <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+                              <div className="flex min-w-0 flex-col">
+                                <div className="mb-1.5 flex h-6 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7c7e8a]">
+                                  <span>Source · {session.sourceLang.toUpperCase()}</span>
+                                </div>
+                                <div className="translation-source-text min-h-[42px] flex-1 rounded-xl border border-transparent bg-[var(--poly-bg,#0b0b0f)] px-3.5 py-2.5 text-[13px] leading-[1.6] text-[var(--poly-fg,#e8e9ef)]">
+                                  {renderSource(entry.source, {
+                                    termGlossary,
+                                    whitespaceHighlight: true
+                                  })}
+                                </div>
                               </div>
-                              <div className="translation-source-text flex-1 rounded-xl border border-[var(--poly-border,#1c1c23)] bg-[var(--poly-surface-deep,#0b0b0f)] px-3.5 py-2.5 text-[13px] leading-[1.6] text-[var(--poly-fg,#e8e9ef)]">
-                                {renderSource(entry.source, {
-                                  termGlossary,
-                                  whitespaceHighlight: true
-                                })}
+                              <div className="flex min-w-0 flex-col">
+                                <div className="mb-1.5 flex h-6 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7c7e8a]">
+                                  <span>Translation · {session.targetLang.toUpperCase()}</span>
+                                  {!toolbarCustomization.row.hidden.includes('reveal-in-translate') && entry.uid && (
+                                    <DialogueTooltipButton
+                                      tooltip="Open in Translate"
+                                      onClick={(event) => {
+                                        event.stopPropagation()
+                                        revealInTranslate(entry.uid)
+                                      }}
+                                      className="translate-row-ghost-btn ml-auto inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"
+                                    >
+                                      <ArrowUpRight size={13} strokeWidth={1.85} />
+                                    </DialogueTooltipButton>
+                                  )}
+                                </div>
+                                <TranslationInput
+                                  inputRef={(element) => {
+                                    if (element) translationInputRefs.current.set(entry.rowId, element)
+                                    else translationInputRefs.current.delete(entry.rowId)
+                                  }}
+                                  value={value}
+                                  onSelectionChange={(selection) =>
+                                    setTagSelections((current) => ({
+                                      ...current,
+                                      [entry.rowId]: selection
+                                    }))
+                                  }
+                                  onCommit={(nextValue) => {
+                                    if (variant === 'default') {
+                                      if (nextValue !== entry.target)
+                                        session.updateEntry(entry.rowId, nextValue)
+                                    } else if (
+                                      nextValue !== (entry.genderTargets?.[variant] ?? '')
+                                    ) {
+                                      session.updateGenderVariant(entry.rowId, variant, nextValue)
+                                    }
+                                    session.markManual(entry.rowId)
+                                  }}
+                                />
                               </div>
-                              {showContentUid && entry.uid && (
-                                <div className="mt-2">
+                            </div>
+                            <div className="mt-2.5 grid grid-cols-1 items-center gap-x-3.5 gap-y-2 lg:grid-cols-2">
+                              <div className="flex min-w-0 items-center gap-2">
+                                {showContentUid && entry.uid && (
                                   <button
                                     type="button"
                                     onClick={(event) => void copyUid(event, entry.uid, `uid:${entry.rowId}`)}
                                     title={copiedKey === `uid:${entry.rowId}` ? 'Copied!' : 'Click to copy ID'}
                                     className={cn(
-                                      'translate-uid-pill inline-flex h-[22px] max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2 font-mono text-[10px] transition-colors',
+                                      'translate-uid-pill inline-flex h-[22px] max-w-[260px] cursor-pointer items-center gap-1.5 rounded-full border px-2 font-mono text-[10px] transition-colors select-none',
                                       copiedKey === `uid:${entry.rowId}`
                                         ? 'border-emerald-400/40 bg-emerald-500/12 text-emerald-300'
                                         : 'border-[var(--poly-border,#222229)] bg-[var(--poly-surface-deep,#0c0c10)] text-[#838592] hover:border-[var(--poly-border-strong,#353542)] hover:text-white'
@@ -1547,65 +2002,25 @@ export function DialogueNodesPage(): React.JSX.Element {
                                     )}
                                     <span className="truncate">{copiedKey === `uid:${entry.rowId}` ? 'Copied ID' : entry.uid}</span>
                                   </button>
-                                </div>
-                              )}
-                            </div>
-                            <div className="flex flex-col">
-                              {(() => {
-                                const variant =
-                                  genderVariants[entry.rowId] ?? entry.genderVariant ?? 'default'
-                                const value =
-                                  variant === 'default'
-                                    ? entry.target
-                                    : (entry.genderTargets?.[variant] ?? '')
-                                return (
-                                  <>
-                                    <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7c7e8a]">
-                                      <span>Translation · {session.targetLang.toUpperCase()}</span>
-                                      <button
-                                        type="button"
-                                        aria-label="Paste translation"
-                                        title={copiedKey === `paste:${entry.rowId}` ? 'Pasted!' : 'Paste translation'}
-                                        onClick={(event) => void pasteTranslation(event, entry.rowId)}
-                                        className={cn(
-                                          'translate-row-ghost-btn ml-auto inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg transition-colors',
-                                          copiedKey === `paste:${entry.rowId}`
-                                            ? 'bg-emerald-500/15 text-emerald-400'
-                                            : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
-                                        )}
-                                      >
-                                        {copiedKey === `paste:${entry.rowId}` ? (
-                                          <Check size={12} strokeWidth={2.4} />
-                                        ) : (
-                                          <ClipboardPaste size={12} strokeWidth={1.75} />
-                                        )}
-                                      </button>
-                                    </div>
-                                    <TranslationInput
-                                      inputRef={(element) => {
-                                        if (element) translationInputRefs.current.set(entry.rowId, element)
-                                        else translationInputRefs.current.delete(entry.rowId)
-                                      }}
-                                      value={value}
-                                      onSelectionChange={(selection) =>
-                                        setTagSelections((current) => ({
-                                          ...current,
-                                          [entry.rowId]: selection
-                                        }))
-                                      }
-                                      onCommit={(value) => {
-                                        if (variant === 'default') {
-                                          if (value !== entry.target)
-                                            session.updateEntry(entry.rowId, value)
-                                        } else if (
-                                          value !== (entry.genderTargets?.[variant] ?? '')
-                                        ) {
-                                          session.updateGenderVariant(entry.rowId, variant, value)
-                                        }
-                                        session.markManual(entry.rowId)
-                                      }}
-                                    />
-                                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                                )}
+                                <DialogueTooltipButton
+                                  tooltip={copiedKey === `src:${entry.rowId}` ? 'Copied!' : 'Copy source'}
+                                  onClick={(event) => void copySource(event, entry.source, `src:${entry.rowId}`)}
+                                  className={cn(
+                                    'translate-row-ghost-btn ml-auto inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full transition-colors',
+                                    copiedKey === `src:${entry.rowId}`
+                                      ? 'bg-emerald-500/15 text-emerald-400'
+                                      : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white'
+                                  )}
+                                >
+                                  {copiedKey === `src:${entry.rowId}` ? (
+                                    <Check size={13} strokeWidth={2.4} />
+                                  ) : (
+                                    <Copy size={13} strokeWidth={1.75} />
+                                  )}
+                                </DialogueTooltipButton>
+                              </div>
+                              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                       {(() => {
                                         const genderLabels: Record<GenderVariant, string> = {
                                           default: 'Default',
@@ -1663,11 +2078,11 @@ export function DialogueNodesPage(): React.JSX.Element {
                                           'gender-default': genderButton('default'),
                                           'gender-female': genderButton('female'),
                                           'gender-neutral': genderButton('neutral'),
-                                          ai: <DialogueTooltipButton tooltip="Translate with Gemini" onClick={event => { event.stopPropagation(); setAiEntry(entry) }} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><Sparkles size={13.5} strokeWidth={1.75} /></DialogueTooltipButton>,
-                                          similarity: <DialogueTooltipButton tooltip="Show similarity examples" onClick={event => { event.stopPropagation(); setSimilarityEntry(entry) }} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><BookOpen size={13.5} strokeWidth={1.75} /></DialogueTooltipButton>,
-                                          history: <DialogueTooltipButton tooltip="History of changes" onClick={event => { event.stopPropagation(); setHistoryEntry(entry) }} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><History size={13} strokeWidth={1.75} /></DialogueTooltipButton>,
-                                          'apply-tag': extractLarianTags(entry.source).length > 0 ? <DialogueTooltipButton tooltip="Apply next source tag" onClick={event => { event.stopPropagation(); applyNextSourceTag(entry, value, variant) }} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><Code2 size={13.5} strokeWidth={1.75} /></DialogueTooltipButton> : null,
-                                          'review-note': <DialogueTooltipButton tooltip="Flag for review" onClick={event => { event.stopPropagation(); setNeedsReviewEntry(entry) }} className={cn('translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-lg transition-colors', entry.needsReview ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/22' : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-rose-300')}><Flag size={13} strokeWidth={1.75} /></DialogueTooltipButton>,
+                                          ai: <DialogueTooltipButton tooltip="Translate with Gemini" onClick={event => { event.stopPropagation(); setAiEntry(entry) }} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><Sparkles size={13.5} strokeWidth={1.75} /></DialogueTooltipButton>,
+                                          similarity: <DialogueTooltipButton tooltip="Show similarity examples" onClick={event => { event.stopPropagation(); setSimilarityEntry(entry) }} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><BookOpen size={13.5} strokeWidth={1.75} /></DialogueTooltipButton>,
+                                          history: <DialogueTooltipButton tooltip="History of changes" onClick={event => { event.stopPropagation(); setHistoryEntry(entry) }} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><History size={13} strokeWidth={1.75} /></DialogueTooltipButton>,
+                                          'apply-tag': extractLarianTags(entry.source).length > 0 ? <DialogueTooltipButton tooltip="Apply next source tag" onClick={event => { event.stopPropagation(); applyNextSourceTag(entry, value, variant) }} className="translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full text-[#7c7e8a] transition-colors hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-white"><Code2 size={13.5} strokeWidth={1.75} /></DialogueTooltipButton> : null,
+                                          'review-note': <DialogueTooltipButton tooltip="Flag for review" onClick={event => { event.stopPropagation(); setNeedsReviewEntry(entry) }} className={cn('translate-row-ghost-btn inline-flex h-[26px] w-[26px] cursor-pointer items-center justify-center rounded-full transition-colors', entry.needsReview ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/22' : 'text-[#7c7e8a] hover:bg-[var(--poly-surface-elevated,#202026)] hover:text-rose-300')}><Flag size={13} strokeWidth={1.75} /></DialogueTooltipButton>,
                                           notes: <NotesButton scope={`dialogue:${session.modName || 'current'}:${session.sourceLang}:${session.targetLang}`} entryKey={entry.uid || entry.rowId} entryLabel={entry.source} legacyScopes={[`dialogue:${session.storedPath ?? session.inputPath ?? session.modName}:${session.sourceLang}:${session.targetLang}`]} />,
                                           'status-untranslated': statusButton('untranslated'),
                                           'status-not-verified': statusButton('not-verified'),
@@ -1733,17 +2148,23 @@ export function DialogueNodesPage(): React.JSX.Element {
                                           )
                                         })
                                       })()}
-                                    </div>
-                                  </>
-                                )
-                              })()}
+                              </div>
                             </div>
                           </div>
-                        ))
+                          )
+                        })
                       )}
                     </div>
                   )
                 })}
+                {hasMoreNodes && (
+                  <div
+                    ref={nodesSentinelRef}
+                    className="flex items-center justify-center py-4 text-[11.5px] text-[#7c7e8a]"
+                  >
+                    Showing {renderedNodes.length} of {nodes.length} nodes…
+                  </div>
+                )}
               </div>
             ) : (
               <div className="flex h-full items-center justify-center text-sm text-[#6d6f7b]">
@@ -1771,7 +2192,7 @@ export function DialogueNodesPage(): React.JSX.Element {
             aria-labelledby="dialogue-node-export-title"
             className="app-modal-panel flex max-h-[min(780px,90vh)] w-full max-w-3xl flex-col overflow-hidden rounded-[20px] border border-[var(--poly-border-strong)] bg-[var(--poly-bg)] shadow-[0_24px_80px_rgba(0,0,0,0.68)]"
           >
-            <div className="flex items-center gap-3 border-b border-[var(--poly-border)] px-5 py-4">
+            <div className="flex items-center gap-3 border-b border-[var(--poly-border)] px-5 py-3.5">
               <button
                 type="button"
                 onClick={() => setNodeExportWithTranslations((included) => !included)}
@@ -1787,14 +2208,16 @@ export function DialogueNodesPage(): React.JSX.Element {
               >
                 <FileText size={17} />
               </button>
-              <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <h2
                   id="dialogue-node-export-title"
-                  className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--poly-fg)]"
+                  className="shrink-0 text-[15px] font-semibold tracking-[-0.01em] text-[var(--poly-fg)]"
                 >
                   Export dialogue nodes
                 </h2>
-                <p className="mt-0.5 truncate text-[12px] text-[var(--poly-muted)]">{selected.dialogue}</p>
+                <span className="max-w-[340px] truncate rounded-full border border-[var(--poly-border,#22222a)] bg-[var(--poly-surface,#131318)] px-2.5 py-0.5 text-[11px] font-medium text-[#8b8d98]">
+                  {selected.dialogue}
+                </span>
               </div>
               <button
                 type="button"

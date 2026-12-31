@@ -20869,18 +20869,6 @@
       "wikiTitle": "Dye Remover"
     },
     {
-      "name": "Dye Subtable",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Dyes"
-        }
-      ],
-      "wikiTitle": "Dye Subtable"
-    },
-    {
       "name": "Faewild Green and Dun Dye",
       "description": "Halfling foresters use this dye in their ghillie suits for camouflage. ",
       "category": "Item",
@@ -21121,30 +21109,6 @@
       "wikiTitle": "Purple Dye"
     },
     {
-      "name": "Random Dye Subtable",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Dyes"
-        }
-      ],
-      "wikiTitle": "Random Dye Subtable"
-    },
-    {
-      "name": "Rare Dye Subtable",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Dyes"
-        }
-      ],
-      "wikiTitle": "Rare Dye Subtable"
-    },
-    {
       "name": "Red Dye",
       "description": "One of the primary colours, and one you've seen a lot of, given your career choice. ",
       "category": "Item",
@@ -21203,18 +21167,6 @@
         }
       ],
       "wikiTitle": "Swamp Green Dye"
-    },
-    {
-      "name": "Very Rare Dye Subtable",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Dyes"
-        }
-      ],
-      "wikiTitle": "Very Rare Dye Subtable"
     },
     {
       "name": "White and Scarlet Dye",
@@ -22789,18 +22741,6 @@
       "rarity": "Common"
     },
     {
-      "name": "Scroll of Acid Splash",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Acid Splash"
-    },
-    {
       "name": "Scroll of Aid",
       "description": "",
       "category": "Item",
@@ -22861,18 +22801,6 @@
       "wikiTitle": "Scroll of Arcane Lock"
     },
     {
-      "name": "Scroll of Armour of Agathys",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Armour of Agathys"
-    },
-    {
       "name": "Scroll of Artistry of War",
       "description": "",
       "category": "Item",
@@ -22885,18 +22813,6 @@
       "wikiTitle": "Scroll of Artistry of War"
     },
     {
-      "name": "Scroll of Bane",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Bane"
-    },
-    {
       "name": "Scroll of Banishment",
       "description": "",
       "category": "Item",
@@ -22907,18 +22823,6 @@
         }
       ],
       "wikiTitle": "Scroll of Banishment"
-    },
-    {
-      "name": "Scroll of Barkskin",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Barkskin"
     },
     {
       "name": "Scroll of Bestial Communion",
@@ -22943,30 +22847,6 @@
         }
       ],
       "wikiTitle": "Scroll of Bestow Curse"
-    },
-    {
-      "name": "Scroll of Blade Ward",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Blade Ward"
-    },
-    {
-      "name": "Scroll of Bless",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Bless"
     },
     {
       "name": "Scroll of Blight",
@@ -23195,18 +23075,6 @@
         }
       ],
       "wikiTitle": "Scroll of Crown of Madness"
-    },
-    {
-      "name": "Scroll of Cure Wounds",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Cure Wounds"
     },
     {
       "name": "Scroll of Darkness",
@@ -23605,18 +23473,6 @@
       "wikiTitle": "Scroll of Greater Invisibility"
     },
     {
-      "name": "Scroll of Guiding Bolt",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Guiding Bolt"
-    },
-    {
       "name": "Scroll of Gust of Wind",
       "description": "",
       "category": "Item",
@@ -23639,30 +23495,6 @@
         }
       ],
       "wikiTitle": "Scroll of Haste"
-    },
-    {
-      "name": "Scroll of Healing Word",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Healing Word"
-    },
-    {
-      "name": "Scroll of Heat Metal",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Heat Metal"
     },
     {
       "name": "Scroll of Hold Monster",
@@ -23725,18 +23557,6 @@
       "wikiTitle": "Scroll of Ice Storm"
     },
     {
-      "name": "Scroll of Inflict Wounds",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Inflict Wounds"
-    },
-    {
       "name": "Scroll of Invisibility",
       "description": "",
       "category": "Item",
@@ -23771,18 +23591,6 @@
         }
       ],
       "wikiTitle": "Scroll of Knock"
-    },
-    {
-      "name": "Scroll of Lesser Restoration",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Lesser Restoration"
     },
     {
       "name": "Scroll of Lightning Bolt",
@@ -23881,18 +23689,6 @@
       "wikiTitle": "Scroll of Misty Step"
     },
     {
-      "name": "Scroll of Moonbeam",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Moonbeam"
-    },
-    {
       "name": "Scroll of Otiluke's Freezing Sphere",
       "description": "",
       "category": "Item",
@@ -23977,18 +23773,6 @@
       "wikiTitle": "Scroll of Polymorph"
     },
     {
-      "name": "Scroll of Prayer of Healing",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Prayer of Healing"
-    },
-    {
       "name": "Scroll of Protection from Energy",
       "description": "",
       "category": "Item",
@@ -24011,18 +23795,6 @@
         }
       ],
       "wikiTitle": "Scroll of Protection from Evil and Good"
-    },
-    {
-      "name": "Scroll of Protection from Poison",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Protection from Poison"
     },
     {
       "name": "Scroll of Ray of Enfeeblement",
@@ -24071,18 +23843,6 @@
         }
       ],
       "wikiTitle": "Scroll of Remove Curse"
-    },
-    {
-      "name": "Scroll of Resistance",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Resistance"
     },
     {
       "name": "Scroll of Revivify",
@@ -24145,30 +23905,6 @@
       "wikiTitle": "Scroll of Shatter"
     },
     {
-      "name": "Scroll of Shield",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Shield"
-    },
-    {
-      "name": "Scroll of Shield of Faith",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Shield of Faith"
-    },
-    {
       "name": "Scroll of Shocking Grasp",
       "description": "",
       "category": "Item",
@@ -24179,18 +23915,6 @@
         }
       ],
       "wikiTitle": "Scroll of Shocking Grasp"
-    },
-    {
-      "name": "Scroll of Silence",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Silence"
     },
     {
       "name": "Scroll of Sleep",
@@ -24239,18 +23963,6 @@
         }
       ],
       "wikiTitle": "Scroll of Speak with Dead"
-    },
-    {
-      "name": "Scroll of Spike Growth",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Consumables",
-          "type": "Scrolls"
-        }
-      ],
-      "wikiTitle": "Scroll of Spike Growth"
     },
     {
       "name": "Scroll of Stinking Cloud",
@@ -24573,7 +24285,8 @@
       "rarity": "Common",
       "content": [
         "Azuth, the god of wizards all<br>Who spend their whole lives learning.<br>He grants their spells both big and small,<br>For Mystra always yearning.<br><br>Bane the tyrant, the Black Hand<br>Makes sure the strong do rule.<br>He spreads His darkness through the land,<br>Praised by the harsh and cruel.<br><br>Beshaba will bring forth your doom<br>Unless you chant Her prayer.<br>Split from Tymora in the womb,<br>She brings bad luck to spare."
-      ]
+      ],
+      "sourceName": "A is for Azuth and other Gods II"
     },
     {
       "name": "A is for Azuth, and other Gods III",
@@ -24589,7 +24302,8 @@
       "rarity": "Common",
       "content": [
         "You should not ever pray to Bhaal,<br>The savage Lord of Murder,<br>His worshippers are killers all<br>who spread His darkness further.<br><br>Chauntea is our Mother Great,<br>Hers is the hearth and home.<br>Our harvests on Her blessing wait<br>Thus we reap what we've sown.<br><br>Cyric is the prince of strife,<br>God of deceit and madness.<br>Watch for the Dark Sun and His lies,<br>Who'll rob your bonds of gladness."
-      ]
+      ],
+      "sourceName": "A is for Azuth and other Gods III "
     },
     {
       "name": "A is for Azuth, and other Gods IX",
@@ -25332,7 +25046,8 @@
       "rarity": "Common",
       "content": [
         "[A transcript of the original meeting between Omeluum, Grazilaxx, Blurg, Sloopidoop, Y, and Skriss, that led to the founding of The Society of Brilliance, followed by transcripts of ensuing meetings. Also featured: statements and testimonies of new members who have since joined.]"
-      ]
+      ],
+      "sourceName": "'An History of the Society of Brilliance as Told by Its Members'"
     },
     {
       "name": "Ancient Selûnite Journal",
@@ -28930,7 +28645,8 @@
       "rarity": "Common",
       "content": [
         "[A handwritten tome documenting various tried and tested ways to track mind flayers, and the results of each endeavour.]"
-      ]
+      ],
+      "sourceName": "'How to Track an Illithid'"
     },
     {
       "name": "Hymns for the Gone",
@@ -31010,7 +30726,8 @@
       "rarity": "Common",
       "content": [
         "[A thorough account of how best to protect your mind from illithid manipulation and subsequent domination.]<br><br>When dealing with mind flayers, remember that it is in their nature to assess the utility, strengths, and weaknesses of those around them, and to manipulate in order to get what they want.<br><br>The best countermeasure you can take against a mind flayer is simply to avoid it. Any attempts to outsmart it will fail. If that is not an option, then there are three things to remember that may just save your mind:<br><br>1. Pay attention to its actions, not its words. Where mind flayers are concerned, it is true that actions speak louder than words. Especially words that are tailor-spoken to fit a mind flayer's manipulative agenda.<br>2. Strengthen your relationship with others. The greatest thing you can do to offset a mind flayer's designs upon you is to have allies, <i>strong</i> allies. Trust in those you know you can trust, and build your relationships with them - they are the ones who will have your back when you most need it.<br>3. Even mind flayers have wants and desires. The only circumstances in which a relationship with a mind flayer may be beneficial to you is if you both want exactly the same thing. In the unlikely case that this is true, bear in mind that once you have outlived your purpose to a mind flayer, it will have no use for you."
-      ]
+      ],
+      "sourceName": "'On Psionic Manipulations and Countermeasures'"
     },
     {
       "name": "On Receiving Her Grace",
@@ -31090,7 +30807,8 @@
       "rarity": "Common",
       "content": [
         "[A lengthy essay on the inevitability of moral decay, the opportunities it presents, and the ways to capitalise upon them.]<br><br>Introduction<br>Chapter I: Morality is Not Absolute<br>Chapter II: Why Moral Decay is Not Immoral<br>Chapter III: One Man's Decline is Another Man's Gain<br>Chapter IV: Those Who Play and Those Who Make the Rules<br>Chapter V: How to Win the Game. "
-      ]
+      ],
+      "sourceName": "'On the Inevitability of Moral Decay and its Benefits'"
     },
     {
       "name": "On the Origins of Evil",
@@ -34035,7 +33753,8 @@
       "rarity": "Common",
       "content": [
         "[An heavily footnoted tome about the invasion of the Underdark by demon lords in the late 1480s DR, and the ensuing purge of madness from the subterranean realm.]"
-      ]
+      ],
+      "sourceName": "'The Demonic Crisis'"
     },
     {
       "name": "The Devil You Know: An Autobiography",
@@ -34557,7 +34276,8 @@
       "rarity": "Common",
       "content": [
         "[A book of research notes concerning the lost tomb of the half-elf sorcerer Brysis of Khaem, the halfling Fargas Rumblefoot, and various attempts to locate the true tomb throughout the Society's history.]"
-      ]
+      ],
+      "sourceName": "'The Lost Tomb of Khaem'"
     },
     {
       "name": "The Lustrous Lass",
@@ -34713,7 +34433,8 @@
       "rarity": "Common",
       "content": [
         "[A personal account of the pilgrimage to Gravenhollow undertaken by members of the Society of Brilliance in the early 1490s DR, as told by the troglodyte Skriss,  including the story of Ghazrim's Ring. Dedicated to the families of the members who ventured bravely in pursuit of knowledge and never returned. Published in the original Undercommon. Later translated to Common.]"
-      ]
+      ],
+      "sourceName": "'The Pilgrimage to Gravenhollow'"
     },
     {
       "name": "The Power of the Crown",
@@ -35207,7 +34928,8 @@
       "rarity": "Common",
       "content": [
         "[A detailed history of the Velkynvelve pursuit, led by the Drow priestess Ilvara of Lolth.] "
-      ]
+      ],
+      "sourceName": "'The Velkynvelve Pursuit'"
     },
     {
       "name": "The Waning Moon: Consignments",
@@ -36018,7 +35740,8 @@
       "wikiTitle": "Wizards of Note: Lorroakan (Editor's Edition)",
       "content": [
         "[This book appears to be a bespoke edition, not mass-printed like others in the series. A note is affixed to the front page]<br><br>Dear sir,<br><br>Though I appreciate your attempt to contribute to our popular series, I'm afraid we are not accepting reader submissions at this time. Furthermore, I would recommend our fact checker, Hope Candor, for your personal employ should you wish to attempt to publish this volume under a different name elsewhere.<br><br>Kind regards,<br><br>Embra Coyle"
-      ]
+      ],
+      "sourceName": "Wizards of Note: Lorroakan [Editor's Edition]"
     },
     {
       "name": "Wizardsbane Oil Recipe",
@@ -36769,18 +36492,6 @@
         }
       ],
       "wikiTitle": "Oskar Fevras"
-    },
-    {
-      "name": "Pammella Nortale",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Miscellaneous",
-          "type": "Books"
-        }
-      ],
-      "wikiTitle": "Pammella Nortale"
     },
     {
       "name": "Pandirna",
@@ -39263,7 +38974,8 @@
       "wikiTitle": "Bhaal Butler's Checklist – Morning",
       "content": [
         "Morning duties - do not trouble yourself reading this, my Liege, you have worthier matters to attend to. <br>1. Complete application to the Council to qualify the Bhaal Temple as a Grade 1 Listed Building.<br>2. Restore the returned carcass of Brother Toop. Note: this carcass has been damaged, he may yet be repurposed into a pair of booties for the Master, if the initial attempt at a full-body fleshing and wiring for the taxidermy proves impossible. <br>3. Flush out the murder holes. The acolytes never remember to wipe down the hot oil after use, and the flow when releasing oil is now being reduced to a trickle with all the greasy clog."
-      ]
+      ],
+      "sourceName": "Bhaal Butler's Checklist - Morning"
     },
     {
       "name": "Big Delivery",
@@ -39613,7 +39325,8 @@
       "wikiTitle": "Case File 846",
       "content": [
         "Baldur's Gate vs Flynn Silver<br>Case for Prosecution: Master Silver did, with forethought and without malice, kill William Lister and Simon 'Simmie' Trynt at their home as part of an ungodly ritual to honour the Dead Three, or one of the Dead Three, the gods Bane, Bhaal, or Myrkul.<br><br>Case for the Defence: 'I don't know nothing [sic] about any gods. All I know is Bill and Simmie were trying to cut me out of our deal and they got what they had coming. But those symbols and stuff? And how their guts was arranged? I don't know nothing.[sic]\" <br><br>Verdict: Guilty<br>Sentence: Death, commuted to Banishment so as not to anger higher powers."
-      ]
+      ],
+      "sourceName": "Case File #846"
     },
     {
       "name": "Cautionary Note",
@@ -42490,7 +42203,8 @@
       "wikiTitle": "Journal of Past Adventurers Nº1",
       "content": [
         "The Wyrm's lair. Incredible. The legends were true - and we've marked our place among them. We'll prove our worth with unrusted swords and meet the dragon - the good dragon, or so we pray. Gods bless our endeavour."
-      ]
+      ],
+      "sourceName": "Journal of Past Adventurers N°1"
     },
     {
       "name": "Journal of Past Adventurers Nº2",
@@ -42505,7 +42219,8 @@
       "wikiTitle": "Journal of Past Adventurers Nº2",
       "content": [
         "I hadn't expected puzzles. Is the great Wyrm really hidden behind tests of this kind? I'd expected feats of strength, yes, but nothing like this - like it was designed for sport."
-      ]
+      ],
+      "sourceName": "Journal of Past Adventurers N°2"
     },
     {
       "name": "Journal of Past Adventurers Nº3",
@@ -42520,7 +42235,8 @@
       "wikiTitle": "Journal of Past Adventurers Nº3",
       "content": [
         "Vedor and Umglir are gone. Our hubris is evident. Elementals took us by surprise. There are still three of us - for now."
-      ]
+      ],
+      "sourceName": "Journal of Past Adventurers N°3"
     },
     {
       "name": "Journal of Past Adventurers Nº4",
@@ -42535,7 +42251,8 @@
       "wikiTitle": "Journal of Past Adventurers Nº4",
       "content": [
         "A lanceboard trial... a bloody lanceboard trial! And the ground shakes, crystals fall - and I can hear the rustling of metal against rust. If this is the end, let this be my record. Then we must run."
-      ]
+      ],
+      "sourceName": "Journal of Past Adventurers N°4"
     },
     {
       "name": "Journal of Past Adventurers Nº5",
@@ -42550,7 +42267,8 @@
       "wikiTitle": "Journal of Past Adventurers Nº5",
       "content": [
         "They're all dead. We were refused. I feel it calling; <i>in death I shall prove worthy of protecting this City.</i>"
-      ]
+      ],
+      "sourceName": "Journal of Past Adventurers N°5"
     },
     {
       "name": "Just So You Don't Forget",
@@ -54104,19 +53822,6 @@
       "wikiTitle": "Temple Trader's Key"
     },
     {
-      "name": "The Blade of Frontiers' Eye",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Miscellaneous",
-          "type": "Story Items"
-        }
-      ],
-      "rarity": "Story Item",
-      "wikiTitle": "The Blade of Frontiers' Eye"
-    },
-    {
       "name": "The Forge Key",
       "description": "A small iron key.",
       "category": "Item",
@@ -54507,18 +54212,6 @@
       ],
       "rarity": "Story Item",
       "wikiTitle": "Zhentarim Key"
-    },
-    {
-      "name": "Combining",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Miscellaneous",
-          "type": "Other"
-        }
-      ],
-      "wikiTitle": "Combining"
     },
     {
       "name": "Butchered Mind",
@@ -56517,18 +56210,6 @@
       "wikiTitle": "Potion Bottle"
     },
     {
-      "name": "Potion of Misty Step",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Miscellaneous",
-          "type": "Other"
-        }
-      ],
-      "wikiTitle": "Potion of Misty Step"
-    },
-    {
       "name": "Pot Lid",
       "description": "",
       "category": "Item",
@@ -57255,22 +56936,6 @@
         }
       ],
       "wikiTitle": "Difficult Terrain"
-    },
-    {
-      "name": "Light Sources",
-      "description": "",
-      "category": "Item",
-      "itemGroups": [
-        {
-          "section": "Miscellaneous",
-          "type": "Other"
-        },
-        {
-          "section": "Miscellaneous",
-          "type": "Valuables"
-        }
-      ],
-      "wikiTitle": "Light Sources"
     },
     {
       "name": "Coatings",

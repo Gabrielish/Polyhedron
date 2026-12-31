@@ -108,7 +108,7 @@ export const SpecialFiltersDropdown = memo(function SpecialFiltersDropdown({
         aria-expanded={open}
         onClick={toggle}
         className={cn(
-          'inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[11.5px] font-medium transition-colors',
+          'inline-flex h-7.5 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[11.5px] font-medium transition-colors',
           open || isSpecialFilterActive
             ? 'border-[var(--poly-border-strong,#32323b)] bg-[var(--poly-surface-elevated,#24242a)] text-white'
             : 'border-[var(--poly-border,#222228)] bg-[var(--poly-surface,#141418)] text-[#a5a6b0] hover:bg-[var(--poly-surface-elevated,#1d1d24)] hover:text-white'

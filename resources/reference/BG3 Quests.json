@@ -20,7 +20,7 @@
         {
           "title": "Reach the Helm.",
           "journalEntries": [
-            "We met one of the mind flayer's minions - an intellect devourer. It wants us to go to the helm of the ship.",
+            "We met one of the mind flayers' minions - an intellect devourer. It wants us to go to the helm of the ship.",
             "We met a githyanki named Lae'zel. She told us we can escape if we reach the ship's helm."
           ],
           "children": []
@@ -139,7 +139,7 @@
     },
     {
       "name": "Find the Nightsong",
-      "description": "A wizard will pay anyone to track down an ancient relic, the Nightsong and bring it to him. The Nightsong is in some kind of temple.",
+      "description": "",
       "wikiTitle": "Find the Nightsong",
       "section": "Multi-act main quests",
       "subquests": [],
@@ -219,14 +219,14 @@
         {
           "title": "Retrieve the Nightsong from the Shadowfell.",
           "journalEntries": [
-            "We found the Nightsong, but it isn't an artefact - it's a living, breathing woman who has been caged in the Shadowfell. What does the wizard Lorroakan want with her?"
+            "We found the Nightsong, but it isn't an artefact - it's a living, breathing woman who has been caged in the Shadowfell.  What does the wizard in Baldur's Gate want with her?"
           ],
           "children": []
         },
         {
           "title": "Find the wizard in Baldur's Gate who wants the Nightsong.",
           "journalEntries": [
-            "We found the Nightsong, but it wasn't an artefact - it's a living, breathing woman who has been caged in the Shadowfell. What does the wizard in Baldur's Gate want with her?"
+            "We found the Nightsong, but it isn't an artefact - it's a living, breathing woman who has been caged in the Shadowfell.  What does the wizard in Baldur's Gate want with her?"
           ],
           "children": []
         },
@@ -241,7 +241,7 @@
           "title": "Speak to Lorroakan.",
           "journalEntries": [
             "We met Aradin again outside Sorcerous Sundries. He is still looking for the Nightsong to collect payment from the shop's proprietor, the wizard Lorroakan.",
-            "Nightsong decided to camp with us. We should see what the wizard Lorroakan wants with her."
+            "Nightsong decided to camp with us. We should see what the wizard in Baldur's Gate wants with her."
           ],
           "children": []
         },
@@ -275,8 +275,7 @@
           "journalEntries": [
             "We gave Nightsong to Lorroakan.",
             "Nightsong is dead.",
-            "We lied to Lorroakan and told him Nightsong was dead. He believed us, and will no longer look for her.",
-            "Lorroakan is dead. Nightsong is safe from him."
+            "We lied to Lorroakan and told him Nightsong was dead. He believed us, and will no longer look for her."
           ],
           "children": []
         }
@@ -293,7 +292,7 @@
     },
     {
       "name": "Travel to Moonrise Towers",
-      "description": "It is divided into two subquests, reflective of the two paths to the Shadow-Cursed Lands:",
+      "description": "",
       "wikiTitle": "Travel to Moonrise Towers",
       "section": "Multi-act main quests",
       "subquests": [
@@ -306,9 +305,8 @@
           "title": "Find a way to Moonrise Towers.",
           "journalEntries": [
             "Halsin believed that the parasites are coming from Moonrise Towers.",
-            "Halsin said the parasite has been altered by the followers of the Absolute. If we want answers, we need to head to their base at Moonrise Towers.",
-            "Halsin said that the illithid parasites had been altered by followers of the Absolute. If we want answers, we need to head to the cult's base at Moonrise Towers.",
             "A druid named Halsin said that the illithid parasites had been altered by followers of the Absolute. If we want answers, we need to head to the cult's base at Moonrise Towers.",
+            "Halsin said that the illithid parasites had been altered by followers of the Absolute. If we want answers, we need to head to the cult's base at Moonrise Towers.",
             "We learned of one way to get to Moonrise Towers: through the Underdark.",
             "We learned of two ways to get to Moonrise Towers: through the mountain pass or through the Underdark.",
             "Minthara has a creature in her service who can guide us to Moonrise Towers through the mountain pass.",
@@ -486,7 +484,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "A half-elf named Shadowheart has joined the party. She was also infected aboard the nautiloid and was playing with a strange object when we met her."
     },
     {
       "name": "Our Fiery Friend",
@@ -622,7 +621,7 @@
           "title": "Rest at camp.",
           "journalEntries": [
             "Wyll spoke ominously about a penance he must face. We should take a long rest when the opportunity strikes; there's clearly a lot the Blade of Frontiers isn't telling us.",
-            "Mizora asked us to meet her in camp. She has an important proposal to make regarding Wyll's father, Grand Dule Ravengard."
+            "Mizora asked us to meet her in camp. She has an important proposal to make regarding Wyll's father, Grand Duke Ravengard."
           ],
           "children": []
         },
@@ -636,7 +635,7 @@
         {
           "title": "Rescue Zariel's asset from Moonrise Towers.",
           "journalEntries": [
-            "Mizora appeared in the form of a projection to inform us that the Absolute cult abducuted an infernal asset of some importance to the archdevil Zariel. We should find and release them - Wyll's very soul hangs in the balance.",
+            "Mizora appeared in the form of a projection to inform us that the Absolute cult abducted an infernal asset of some importance to the archdevil Zariel. We should find and release them - Wyll's very soul hangs in the balance. ",
             "We've delved deep into Moonrise Towers. We should search the area thoroughly - the devil that Mizora asked us to rescue must be nearby."
           ],
           "children": []
@@ -645,7 +644,7 @@
           "title": "Wait for Mizora to be in Contact.",
           "journalEntries": [
             "Zariel's asset turned out to be Mizora herself. In return for our help, she promised to release Wyll from his pact, but only after six months had passed. She disappeared again - but not before promising she'd find us soon enough.",
-            "We've reach Wyrm's Crossing, on the outskirts of Baldur's Gate. We should keep an eye out for Mizora."
+            "We've reached Wyrm's Crossing, on the outskirts of Baldur's Gate. We should keep an eye out for Mizora."
           ],
           "children": []
         },
@@ -1076,7 +1075,12 @@
             }
           ]
         }
-      ]
+      ],
+      "descriptionSourceName": "The githyanki warrior Lae'zel has joined our party, and promised we could be cleansed of our parasites at a Githyanki Crèche. We should be on the lookout for signs of githyanki presence during our travels.",
+      "questObjectiveSourceNames": {
+        "1:title": "Rosymorn Monastery Trail",
+        "2.3:title": "Talk to Voss in Sharess' Caress."
+      }
     },
     {
       "name": "The High Harper",
@@ -1231,8 +1235,8 @@
             "We met a monster hunter who is looking for Astarion. We kept our camp's location a secret.",
             "We learned that the monster hunter was serving someone named Ulma.",
             "Astarion told us that he suspects the monster hunter is serving his master Cazador.",
-            "Romance: \"After spending the night with Astarion, we learned that he has some kind of poem carved into his back. Cazador did this to him - but why?",
-            "Romance: \"After spending the night with Astarion, we learned that he has a poem written in Infernal carved into his back. Cazador did this to him - but why?"
+            "After spending the night with Astarion, we learned that he has some kind of poem carved into his back. Cazador did this to him - but why?",
+            "After spending the night with Astarion, we learned that he has a poem written in Infernal carved into his back. Cazador did this to him - but why?"
           ],
           "children": []
         },
@@ -1322,7 +1326,7 @@
             "We killed Cazador and released all of the vampire spawn into the Underdark. Astarion's fate is sealed - he will be a vampire spawn until the end of his days.",
             "We killed Cazador and the thousands of vampire spawn he had locked down here. They won't be a threat to anyone now. As for Astarion, his fate is sealed - he will be a vampire spawn until the end of his days.",
             "We killed Cazador and decided to leave the thousands of vampire spawn he created in their cells. As for Astarion, his fate is sealed - he will be a vampire spawn until the end of his days.",
-            "Astarion never faced Cazador, but events are moving too quickly to change that now. It's time to choose your destiny - Astarion's will have to wait.",
+            "Astarion never destroyed Cazador, but events are moving too quickly to change that now. It's time to choose your destiny - Astarion's will have to wait.",
             "Astarion met Ulma, the leader of a small tribe of monster hunters. She recognised Astarion as the one who stole their children for Cazador, but offered him a chance to redeem himself. Astarion refused and Ulma asked us to help kill him. We agreed and Astarion attacked us.",
             "We broke Astarion's cover and let the monster hunter capture him. That might be the last we see of the vampire spawn.",
             "Astarion's gone. One can't help but wonder if it had anything to do with us telling the monster hunter where we were camped.",
@@ -1332,7 +1336,11 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "questObjectiveSourceNames": {
+        "3:title": "Kill the orthon.",
+        "4:title": "Await Raphael's next appearance."
+      }
     },
     {
       "name": "The Wizard of Waterdeep",
@@ -1483,14 +1491,17 @@
             "I tried to use the Crown of Karsus without learning enough about it first. It didn't go well.",
             "I tried to use the Crown of Karsus to kill Mystra and become the God of Magic. It didn't go well.",
             "I relinquished the Crown of Karsus to Mystra on one condition - she relinquished any claim held over me. She accepted.",
-            "I relinquished control of the Crown of Karsus to Mystra, and became her Chosen once more.",
+            "I reliquished control of the Crown of Karsus to Mystra, and became her Chosen once more. ",
             "I relinquished the Crown of Karsus to Mystra and joined her on the plane of Elysium.",
             "I placed the Crown of Karsus upon my head, becoming the God of Ambition.",
             "I saved the world by sacrificing myself - a worthy price to pay."
           ],
           "children": []
         }
-      ]
+      ],
+      "questObjectiveSourceNames": {
+        "0:title": "Escape the nautiloid"
+      }
     },
     {
       "name": "A Familiar Face",
@@ -1512,7 +1523,6 @@
           "journalEntries": [
             "We found Shadowheart's old friend, who now goes by the name Nocturne. She serves as quartermaster for the Sharran cloister, and despite being glad to see Shadowheart again, she could not bring herself to turn from Shar.",
             "We found Shadowheart's old friend, who now goes by the name Nocturne. She serves as quartermaster for the Sharran cloister, and could prove to be a valuable ally to Shadowheart.",
-            "Shadowheart's old friend perished before a reunion could take place.",
             "Shadowheart has surrendered the reclaimed memory of her old friend to the Mirror of Loss.",
             "We moved on to other matters, and did not find Shadowheart's old friend.",
             "Shadowheart perished before she could be reunited with her old friend.",
@@ -1562,7 +1572,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "We found a strange ritual circle hidden in a secret workshop within Balthazar's chambers. Gale was able to understand the strange sigils used to cast it, and says it was used to create the Moonlanterns that protect their wielders from the shadow curse. Gale says there is enough magic still within it to create one last lantern, one he claims he can make even better than Balthzar's. But this requires him to use a kind of magic forbidden by Mystra. To earn her good favour, he'd be better off destroying it."
     },
     {
       "name": "In Case of Death...",
@@ -1578,11 +1589,11 @@
             "Gale died, activating a magical projection of himself which insisted that he be resurrected with the utmost urgency.",
             "First, we need to retrieve the special pouch he carries on his person, and unthread the purple seam - moving counter-clockwise.",
             "There should be a flute and a letter inside the pouch. We need to play the notes on the letter, starting from the bottom-right and moving clockwise.",
-            "Playing the flute correctly should summon a magma mephit. It will ask us a question, and we'll need to respond, K'ha'ssji'trach'ash.",
+            "Playing the flute correctly should summon a magma mephit. It will ask us a question, and we'll need to respond, 'K'ha'ssji'trach'ash'.",
             "I died, activating a carefully prepared projection of myself which conveyed with appropriate urgency the importance of my resurrection.",
             "First, they need to retrieve the special pouch I carry on my person, and unthread the purple seam - moving counter-clockwise.",
             "There should be a flute and a letter inside the pouch. They need to play the notes on the letter, starting from the bottom-right and moving clockwise.",
-            "Playing the flute correctly should summon a magma mephit. It will ask them a question, and they'll need to respond, K'ha'ssji'trach'ash.",
+            "Playing the flute correctly should summon a magma mephit. It will ask them a question, and they'll need to respond, 'K'ha'ssji'trach'ash'.",
             "My projection was cut short. My companions did not hear the rest of my instructions."
           ],
           "children": []
@@ -1613,7 +1624,7 @@
         {
           "title": "Resurrect Gale.",
           "journalEntries": [
-            "We told the magma mephit his name. In return, he turned the letter into a Scroll of True Resurrection. Using the scroll, we should be able to resurrect Gale in no time."
+            "We told the magma mephit his name. In return, he turned the letter into a Scroll of True Resurrection.Using the scroll, we should be able to resurrect Gale in no time."
           ],
           "children": []
         },
@@ -1639,7 +1650,10 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "questObjectiveSourceNames": {
+        "1:title": "Resurrect Gale."
+      }
     },
     {
       "name": "The Chosen of Shar",
@@ -1891,8 +1905,7 @@
         {
           "title": "Rest at camp.",
           "journalEntries": [
-            "Mizora asked us to meet her in camp. She has an important proposal to make regarding Wyll's father, Grand Duke Ravengard.",
-            "Mizora asked us to meet her in camp. She has an important proposal to make regarding Wyll's father, Grand Duke Ravengard.\"{{ref|The formulation here is the same as in \"companion\" version of the quest, likely an omission.}}"
+            "Mizora asked us to meet her in camp. She has an important proposal to make regarding Wyll's father, Grand Duke Ravengard."
           ],
           "children": []
         },
@@ -1955,7 +1968,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "We approached a burning in known as Waukeen's Rest. A group of Flaming Fist mercenaries believe Grand Duke Ravengard of Baldur's Gate is trapped inside, and are trying to break inside. "
     },
     {
       "name": "The Hellion's Heart",
@@ -2011,7 +2025,7 @@
         {
           "title": "Quest Complete",
           "journalEntries": [
-            "Karlach's heart was upgraded again, but Dammon has more bad news: her heart can't keep going outside of the Hells. Karlach will die if she doesn't return to Avernus.",
+            "Karlach's heart was upgraded again, but Dammon bore bad news: her heart can't keep going outside of the Hells. Karlach will die if she doesn't return to Avernus.",
             "Dammon can no longer help repair Karlach's heart.",
             "Karlach left us - she won't be coming back.",
             "Karlach is gone forever.",
@@ -2020,7 +2034,10 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "questObjectiveSourceNames": {
+        "4:title": "Let Dammon sleep on a solution."
+      }
     },
     {
       "name": "Wyrmway",
@@ -2173,7 +2190,7 @@
         {
           "title": "Find out more about the artefact.",
           "journalEntries": [
-            "Shadowheart carries a strange artefact. It seemed to protect us from a horrible voice. She stubbornly avoids the subject. We should find out more about it.",
+            "Shadowheart carries a strange artefact. It seemed to protect us from a horrible voice. We should find out more about it.",
             "We picked up a strange artefact on the nautiloid that we can't seem to part with. We should find out more about it.",
             "We found a strange artefact in our camp. We should find out more about it.",
             "Minthara, the drow commander, spoke of the artefact we carry. She is looking for it on behalf of the Absolute and believes it to be in the Emerald Grove. We should find out more about it.",
@@ -2191,9 +2208,7 @@
         },
         {
           "title": "Follow the githyanki map.",
-          "journalEntries": [
-            "We deciphered a githyanki map pointing towards a Githyanki Crèche hidden in the mountains. We should find it."
-          ],
+          "journalEntries": [],
           "children": []
         },
         {
@@ -2263,7 +2278,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "Shadowheart carries a strange artefact. It seemed to protect us from a horrible voice. We should find out more about it."
     },
     {
       "name": "Discover the History of Prince Orpheus",
@@ -2434,7 +2450,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "We signed Raphael's deal but are having second thoughts about giving the ultra-powerful Crown of Karsus to a devil. Raphael is smart, but perhaps he can be outsmarted: if we could get into the House of Hope and destroy our contract, that would void the deal. "
     },
     {
       "name": "Free Orpheus",
@@ -2560,7 +2577,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "We found out that the Astral Prism is a prison for the githyanki prince Orpheus. The mind flayer that calls itself the Emperor has been using Orpheus' powers to suppress the influence of the Absolute. Whether we decide to trust the Emperor or not, we should find out if there's a way to free Orpheus from his chains."
     },
     {
       "name": "Fulfill the Deal",
@@ -2585,7 +2603,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "sourceName": "Fulfil the Deal"
     },
     {
       "name": "Help Kith'rak Voss",
@@ -2662,7 +2681,7 @@
         {
           "title": "Quest Complete",
           "journalEntries": [
-            "We didn't sign the contact with Raphael, but we told Voss we did. As a reward, he gave us a powerful silver sword - the highest grade of weapon in githyanki custom. He left to prepare for the revolution that will follow Orpheus' deliverance.",
+            "We didn't sign the contact with Raphael, but we told Voss that we did. As a reward, he gave us a powerful silver sword - the highest grade of weapon in githyanki custom. He left to prepare for the revolution that will follow Orpheus' deliverance.",
             "We showed Voss the Orphic Hammer and he gave us a powerful silver sword - the highest grade of weapon in githyanki custom. He left to prepare for the revolution that will follow Orpheus' deliverance.",
             "We went to Sharess' Caress, but Voss wasn't there. We won't be able to tell him that we found the Orphic Hammer.",
             "Voss is dead. He won't be able to aid Orpheus in his rebellion against Vlaakith.",
@@ -2671,7 +2690,10 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "questObjectiveSourceNames": {
+        "2:title": "Speak to Raphael in Sharess' Caress."
+      }
     },
     {
       "name": "Help Your Protector",
@@ -2727,7 +2749,7 @@
     },
     {
       "name": "Call of the Blood",
-      "description": "Astarion Origin Quest. I'm... alive? But it won't be long before my old master realises I'm missing, so I had better find out what in the hells is going on and quickly.",
+      "description": "",
       "wikiTitle": "Call of the Blood",
       "section": "Origin personal quests",
       "subquests": [],
@@ -2790,7 +2812,7 @@
           "journalEntries": [
             "According to Raphael, Cazador has been preparing a ritual with me and his other vampire spawn at its centre. He means to sacrifice us so he can become the Vampire Ascendant - free to walk in the sun's light and free from the hunger that consumes us. If I'm ever to be free, I have to return to Baldur's Gate and stop him.",
             "Raphael's gone, and with him my chance to learn about the scars on my back. If I want to know the truth, I'll have to find it in Baldur's Gate.",
-            "Instead of killing the orthon, I helped the Infernal thing. I reneged on our deal, so Raphael won't tell me a thing about my scars now. If I want answers, I'll have to go back to the source - Baldur's Gate and Cazador's mansion."
+            "Instead of killing the orthon, I helped the Infernal thing. I reneged on our deal, so Raphael won't tell me a thing about my scars now. If I want answers, I'll have to go back to the source - Baldur's Gate and Cazador's palace."
           ],
           "children": []
         },
@@ -2867,8 +2889,8 @@
         {
           "title": "Meet Dammon on the road ahead.",
           "journalEntries": [
-            "Repaired: \"Dammon's upgrade juiced me up. But my engine's not stable yet. I should find Dammon again in Baldur's Gate.",
-            "Not repaired: \"Got to this shadow-cursed horror but didn't take Dammon up on his offer to repair my heart. Maybe I can still find him in the city."
+            "Dammon's upgrade juiced me up. But my engine's not stable yet. I should find Dammon again in Baldur's Gate.",
+            "Got to this shadow-cursed horror but didn't take Dammon up on his offer to repair my heart. Maybe I can still find him in the city."
           ],
           "children": []
         },
@@ -2900,7 +2922,7 @@
     },
     {
       "name": "Open Your Scars",
-      "description": "The Dark Urge finally learns the truth about themselves.",
+      "description": "",
       "wikiTitle": "Open Your Scars",
       "section": "Origin personal quests",
       "subquests": [],
@@ -3007,11 +3029,12 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "This is it. I've been trapped in the Hells for a decade - and this nautiloid is my ticket out."
     },
     {
       "name": "The Prince of the Comet",
-      "description": "Lae'zel Origin Subquest. Gith's son, the Prince of the Comet, is the rightful heir to the Githyanki Empire.",
+      "description": "",
       "wikiTitle": "The Prince of the Comet (Quest)",
       "section": "Origin personal quests",
       "subquests": [],
@@ -3045,7 +3068,7 @@
     },
     {
       "name": "The Urge",
-      "description": "The Dark Urge Origin Quest. These vile things you do... Don't you wonder why you're doing them? You want to know, don't you?",
+      "description": "",
       "wikiTitle": "The Urge",
       "section": "Origin personal quests",
       "subquests": [
@@ -3175,7 +3198,7 @@
     },
     {
       "name": "Vlaakith's Will",
-      "description": "Lae'zel Origin Subquest. Orpheus will die by my hand, and I will be named Baht t'Vlaakith.",
+      "description": "",
       "wikiTitle": "Vlaakith's Will",
       "section": "Origin personal quests",
       "subquests": [],
@@ -3227,7 +3250,7 @@
           "title": "Investigate the ruins.",
           "journalEntries": [
             "We found a way into the abandoned ruins.",
-            "We've entered some ruins through an underground cave. There's bound to be some interesting artefacts down here.",
+            "We've entered some ruins through an underground cave. There are bound to be some interesting artefacts down here.",
             "We've entered some kind of crypt. It doesn't look like anyone has been here in a while - there might still be some valuable artefacts lying around.",
             "We found a locked door, but it doesn't have a keyhole. There's got to be something interesting behind it.",
             "The strange door led deeper into the ruins. There are bound to be some interesting artefacts down here."
@@ -3376,7 +3399,6 @@
           "title": "Quest Complete",
           "journalEntries": [
             "Rikka was grateful and thanked us for finding Doni.",
-            "Rikka died.",
             "We betrayed the tieflings' trust - Rikka won't want to deal with us anymore.",
             "We left the region without helping Rikka.",
             "The siege began before we could bring any news to Rikka."
@@ -3470,8 +3492,7 @@
           "title": "Find an antidote for the poison.",
           "journalEntries": [
             "Unable to heal us, Nettie spared us the horror of ceremorphosis - by poisoning one of us with deadly venom. We need to cure the poison immediately.",
-            "Nettie's corpse told us of a cure - the Elixir of Silvanus. It seems related to flora of the Dalelands.",
-            "To make the lifesaving antidote, we need to mix a bundle of mugwort in a cauldron of theriac, blessed by Silvanus."
+            "Nettie's corpse told us of a cure - the Elixir of Silvanus. It seems related to flora of the Dalelands."
           ],
           "children": []
         },
@@ -3481,8 +3502,8 @@
             "Nettie tried to poison us, but we managed to talk her out of it. She let us go, but she made us promise to kill ourselves if we started to turn.",
             "We managed to find a cure for the venom Nettie used - but we're still no closer to a cure for the parasite.",
             "We rescued Nettie's master, Halsin. Now that he's safe, we don't need to ask Nettie for help - we can go directly to the master druid instead.",
-            "Nettie was killed before she could help us. We'll need to find another way to cure ourselves.",
-            "Nettie's dead - serves her right for trying to poison us. But it's a bittersweet victory: we still need to find a way to deal with the parasite.",
+            "Nettie was defeated before she could help us. We'll need to find another way to cure ourselves.",
+            "Nettie was defeated - serves her right for trying to poison us. But it's a bittersweet victory: we still need to find a way to deal with the parasite.",
             "We left the area without seeing if the druid apprentice could heal us."
           ],
           "children": []
@@ -3522,8 +3543,8 @@
         {
           "title": "Fight the Shadow Druids.",
           "journalEntries": [
-            "(Kagha lives) \"We persuaded Kagha to turn against the Shadow Druids. It's time to end this.",
-            "(Kagha hostile) \"Kagha refused to abandon her plans. It's time to end this."
+            "We persuaded Kagha to turn against the Shadow Druids. It's time to end this.",
+            "Kagha refused to abandon her plans. It's time to end this."
           ],
           "children": []
         },
@@ -3537,8 +3558,8 @@
         {
           "title": "Quest Complete",
           "journalEntries": [
-            "(Kagha lived) \"We exposed Kagha but were able to convince her to abandon the Shadow Druids. After fighting them, she stopped the ritual. The grove remains open.",
-            "(Kagha died) \"We exposed Kagha and fought the Shadow Druids. Kagha is dead, and her ritual has been stopped. The grove remains open.",
+            "We exposed Kagha but were able to convince her to abandon the Shadow Druids. After fighting them, she stopped the ritual. The grove remains open.",
+            "We exposed Kagha and fought the Shadow Druids. Kagha is dead, and her ritual has been stopped. The grove remains open.",
             "The tieflings have been forced out of the grove, and the druids' ritual is complete. The grove is closed now - perhaps for good.",
             "We've interrupted the druids' ritual to close the grove, but now they are attacking the tieflings!",
             "The grove is besieged by goblins! The druids will want nothing more to do with us.",
@@ -3724,7 +3745,7 @@
         {
           "title": "Return to Zevlor/Asharak/Cerys.",
           "journalEntries": [
-            "The goblins were beaten back, and the tieflings lived to tell the tale. Zevlor/Asharak/Cerys wants to talk."
+            "The goblins were beaten back, and the tieflings lived to tell the tale. Zevlor wants to talk."
           ],
           "children": []
         },
@@ -3740,7 +3761,7 @@
           "title": "Return to Minthara.",
           "journalEntries": [
             "Tieflings and druids alike lie dead. The grove belongs to the Absolute. Minthara will be pleased.",
-            "The grove was overrun before we could get involved. We should speak to Minthara.",
+            "The grove was overrun. We should speak to Minthara.",
             "Faced with a barricade of vines, the goblins couldn't raid the grove. Minthara isn't happy."
           ],
           "children": []
@@ -3815,18 +3836,18 @@
         {
           "title": "Save Arabella.",
           "journalEntries": [
-            "We found Arabella in the druid's lair. She's being judged by Kagha, the leader of the druids, and is clearly in trouble."
+            "We found Arabella in the druids' lair. She's being judged by Kagha, leader of the druids, and is clearly in trouble."
           ],
           "children": []
         },
         {
           "title": "Return to Arabella's Parents.",
           "journalEntries": [
-            "Intevene: \"We managed to save Arabella, who immediately ran to her parents.",
+            "We managed to save Arabella, who immediately ran to her parents.",
             "Arabella is safe - her parents are grateful for our intervention.",
-            "Do nothing: \"Kagha's snake killed Arabella. Her parents should be informed.",
-            "Tell the truth: \"We told Arabella's parents what happened. They were devastated.",
-            "Tell a lie: \"We lied and told Arabella's parents that she was fine. They'll learn the bad news eventually - but not from us."
+            "Kagha's snake killed Arabella. Her parents should be informed.",
+            "We told Arabella's parents what happened. They were devastated.",
+            "We lied and told Arabella's parents that she was fine. They'll learn the bad news eventually - but not from us."
           ],
           "children": []
         }
@@ -3834,7 +3855,7 @@
     },
     {
       "name": "Save the First Druid",
-      "description": "First Druid Halsin might be the only one capable of stopping Kagha from finishing the ritual. He was last seen on an expedition into goblin territory.",
+      "description": "",
       "wikiTitle": "Save the First Druid",
       "section": "Act One / Emerald Grove",
       "subquests": [],
@@ -3848,7 +3869,7 @@
             "The adventurers were with Halsin when he disappeared. They might know what happened to him.",
             "We learned that Halsin turned into a bear during the chaos of the failed expedition. He could still be disguised in that shape.",
             "We learned that the goblins imprisoned the survivors deep within their camp. Halsin could be held captive there - if he survived.",
-            "We found a group of goblins massacred by some kind of animal. Could this have been the work of the missing druid Halsin?"
+            "We found a group of goblins massacred by some kind of animal. If this was the work of the missing druid Halsin, he might have made it back to the Emerald Grove."
           ],
           "children": []
         },
@@ -3905,7 +3926,6 @@
             "The grove was sealed before we could find Halsin. He won't be needed at the grove anymore.",
             "The tieflings and the druids were defeated. The grove has been destroyed.",
             "Rath thanked us for saving the grove.",
-            "Rath is dead.",
             "Halsin thanked us for saving him.",
             "The surviving tieflings have left, and we haven't found Halsin. The grove would likely still benefit from his return."
           ],
@@ -3945,8 +3965,8 @@
         {
           "title": "Speak to Sazza and the drow.",
           "journalEntries": [
-            "Thanks to Sazza, we made it to the camp. She told us to meet her further inside, where she'll introduce us to the drow True Soul.",
-            "We found Sazza talking to the drow. She still owes us information - maybe this drow has it?"
+            "Thanks to Sazza, we made it into the camp. She told us to meet her further inside, where she'll introduce us to the drow True Soul.",
+            "We found Sazza talking to a drow. She still owes us information - maybe this drow has it?"
           ],
           "children": []
         },
@@ -3954,7 +3974,6 @@
           "title": "Quest Complete",
           "journalEntries": [
             "Sazza died.",
-            "Sazza died while trying to escape the grove.",
             "We didn't free Sazza. Who knows what happened to her?",
             "We rescued Sazza but didn't get the information she promised.",
             "We never met Sazza at the Goblin Camp.",
@@ -3964,7 +3983,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "The goblin Sazza is a prisoner in the grove. She's promised us an introduction to her tribe - and their powerful healer - if we break her out."
     },
     {
       "name": "Save the Refugees",
@@ -3984,8 +4004,7 @@
         {
           "title": "Help the Grove.",
           "journalEntries": [
-            "Rath believes that Halsin is the only one able to persuade Kagha to stop the ritual - and save the tieflings.",
-            "Wyll wants to defeat the Goblin leaders to give the tieflings a chance once they're back on the road."
+            "Rath believes that Halsin is the only one able to persuade Kagha to stop the ritual - and save the tieflings."
           ],
           "children": []
         },
@@ -3999,7 +4018,7 @@
         {
           "title": "Speak with Kagha.",
           "journalEntries": [
-            "Kagha, the leader of the druids, ordered the tiefling to leave the grove. Zevlor fears they won't survive on the road and asked us to intervene."
+            "Kagha, leader of the druids, ordered the tieflings to leave the grove. Zevlor fears they won't survive the road and asked us to intervene."
           ],
           "children": []
         },
@@ -4007,7 +4026,6 @@
           "title": "Return to Zevlor.",
           "journalEntries": [
             "Kagha wants the tieflings gone. She asked us to guide them out of the grove.",
-            "Kagha wants us to make the tiefling leave - she fears the grove cannot support both them and itself.",
             "We found a note involving Kagha. Something is going on in the grove. We should get to the bottom of it."
           ],
           "children": []
@@ -4016,8 +4034,7 @@
           "title": "End the conflict.",
           "journalEntries": [
             "We found a mysterious note addressed to Kagha. We should investigate further.",
-            "We found an interesting note involving Kagha. It might help us resolve the conflict in the grove.",
-            "Kagha plans to seal the grove shut, while Zevlor won't leave until the roads are safe. We need to resolve this.",
+            "Kagha plans to seal the grove shut, but the tieflings can't leave until the roads are safe from goblins. We need to resolve this.",
             "Zevlor died, but the tieflings still need our help."
           ],
           "children": []
@@ -4066,7 +4083,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "Kagha, leader of the druids, ordered the tieflings to leave the grove. Zevlor fears they won't survive the road and asked us to intervene."
     },
     {
       "name": "Steal the Sacred Idol",
@@ -4188,7 +4206,7 @@
         {
           "title": "Quest Completed!",
           "journalEntries": [
-            "We forged a masterwork dagger/sickle/greatsword."
+            "We forged a masterwork greatsword."
           ],
           "children": []
         }
@@ -4220,14 +4238,14 @@
           "title": "Stop the windmill.",
           "journalEntries": [
             "We've defeated the goblins. If we want to help the gnome, we'll have to stop the windmill.",
-            "It took some convincing, but the goblins left. If we want to help the gnome, we'll have to stop the windmill. (70 XP Rewarded)"
+            "It took some convincing, but the goblins left. If we want to help the gnome, we'll have to stop the windmill."
           ],
           "children": []
         },
         {
           "title": "Untie the gnome.",
           "journalEntries": [
-            "Now that the windmill has stopped spinning, we should be able to untie the gnome. (15 XP Rewarded)"
+            "Now that the windmill has stopped spinning, we should be able to untie the gnome."
           ],
           "children": []
         },
@@ -4307,8 +4325,8 @@
         {
           "title": "Unlock the book.",
           "journalEntries": [
-            "This book is locked tight, and the mechanism isn't shaped for a key. Maybe some kind of stone would work?",
-            "The owner of the tome mentioned a keygem. Could this be the secret to unlocking The Necromancy of Thay?",
+            "The book is locked tight, and the mechanism isn't shaped for a key. Maybe some kind of stone would work?",
+            "The owner of the tome mentioned a keygem. Could this be the secret to unlocking 'The Necromancy of Thay'?",
             "The necromancer's apprentice mentioned a keygem lost in the tunnels. We need to find it.",
             "We found the gem to unlock the book."
           ],
@@ -4325,56 +4343,57 @@
         {
           "title": "Find a way to finish The Necromancy of Thay.",
           "journalEntries": [
-            "We managed to read most of the book, absorbing some of it's necromatic power, but it snapped shut before we could finish. There must be a way to read the end.",
+            "We managed to read most of the book, absorbing some of its necromantic power, but it snapped shut before we could finish it.  There must be a way to reach the end.",
             "We made it to the final page of the tome, but it's indecipherable. We need to find a way to read it.",
-            "Mystic Carrion and his spirits told us that we need the Tharchiate Codex to unlock the true power of The Necromancy of Thay."
+            "Mystic Carrion and his spirits told us that we need the 'Tharchiate Codex' to unlock the true power of 'The Necromancy of Thay'."
           ],
           "children": []
         },
         {
           "title": "Find the Tharchiate Codex in Sorcerous Sundries.",
           "journalEntries": [
-            "Mystic Carrion and his spirits told us that we need the Tharchiate Codex to unlock the true power of The Necromancy of Thay. We can find it in the Sorcerous Sundries.",
-            "We spoke to Tolna, the bookseller in Sorcerous Sundries. She said that rare books, such as the Tharchiate Codex, are not for sale. Instead, they are kept in a secure vault."
+            "Mystic Carrion and his spirits told us that we need the 'Tharchiate Codex' to unlock the true power of 'The Necromancy of Thay'. We can find it in Sorcerous Sundries.",
+            "We spoke to Tolna, the bookseller in Sorcerous Sundries. She said that rare books, such as the 'Tharchiate Codex',  are not for sale. Instead, they are kept in a secure vault. "
           ],
           "children": []
         },
         {
           "title": "Enter the vault.",
           "journalEntries": [
-            "The entrance to the vault, where we can find the Tharchaite Codex, is in Tolna's office."
+            "The entrance to the vault, where we can find the 'Tharchiate Codex', is in Tolna's office. "
           ],
           "children": []
         },
         {
           "title": "Find the Tharchiate Codex.",
           "journalEntries": [
-            "We've accessed the vault, and the lower level of Sorcerous Sundries. Now to find the Tharchiate Codex."
+            "We've accessed the vault, and the lower level of Sorcerous Sundries. Now to find the 'Tharchiate Codex'."
           ],
           "children": []
         },
         {
           "title": "Read the Tharchiate Codex.",
           "journalEntries": [
-            "We have the Tharchiate Codex. To decipher The Necromancy of Thay, we need to first read the codex."
+            "We have the 'Tharchiate Codex'. To decipher 'The Necromancy of Thay', we need to first read the codex."
           ],
           "children": []
         },
         {
           "title": "Master The Necromancy of Thay.",
           "journalEntries": [
-            "We read the Tharchiate Codex, and now have the knowledge to finish The Necromancy of Thay"
+            "We read the 'Tharchiate Codex', and now have the knowledge to finish 'The Necromancy of Thay'."
           ],
           "children": []
         },
         {
           "title": "Quest Completed!",
           "journalEntries": [
-            "We deciphered the final page of The Necromancy of Thay. The power to summon powerful Thayan undead is ours."
+            "We deciphered the final page of 'The Necromancy of Thay'. The power to summon powerful Thayan undead is ours."
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "The book is locked tight, and the mechanism isn't shaped for a key. Maybe some kind of stone would work?"
     },
     {
       "name": "Get Help from Auntie Ethel",
@@ -4417,7 +4436,7 @@
         {
           "title": "Question Auntie Ethel.",
           "journalEntries": [
-            "Two brothers said that their sister Mayrina is being held against her will at Ethel's house - something the old woman denied.",
+            "Two brothers said that their sister Mayrina is being held against her will at Ethel's house - something that the old woman denied.",
             "After Auntie Ethel vanished, two brothers set off after her - determined to find their sister Mayrina. Something isn't right here.",
             "We found the two brothers dead. They clearly died in pain.",
             "We discovered a distressed pregnant woman in the company of Auntie Ethel. What is she doing here?",
@@ -4439,7 +4458,7 @@
         {
           "title": "Defeat the Hag.",
           "journalEntries": [
-            "We found Auntie Ethel in the heart of her lair. She is furious with us. We're in for a fight."
+            "We found Auntie Ethel in the heart of her lair. She's furious with us. We're in for a fight."
           ],
           "children": []
         },
@@ -4491,11 +4510,12 @@
             "Determined to find a cure, Mayrina and Connor left for Baldur's Gate. Who knows if we'll ever see them again?",
             "We destroyed the wand that could bring Mayrina's husband back to life. She was distraught.",
             "We knocked Mayrina out.",
-            "We left before we could save the unfortunate Mayrina"
+            "We left before we could save the unfortunate Mayrina."
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "Two brothers said that their sister Mayrina is being held against her will at Ethel's house - something that the old woman denied."
     },
     {
       "name": "Find the Missing Shipment",
@@ -4539,7 +4559,7 @@
         {
           "title": "Speak with Rugan/Olly.",
           "journalEntries": [
-            "The gnolls have been defeated. We should let Rugan/Olly know."
+            "The gnolls have been defeated. We should let Rugan know."
           ],
           "children": []
         },
@@ -4628,9 +4648,9 @@
             "We told Oskar we'd rescue him. Now to figure out how.",
             "Brem agreed to sell us Oskar for a hefty sum of gold.",
             "It took some convincing, but we got Brem to lower the price.",
-            "We bought Oskar from Zhentarium. We should tell him the good news.",
+            "We bought Oskar from the Zhentarim. We should tell him the good news.",
             "We persuaded the Zhentarim that Oskar was more trouble than he was worth. They let him go.",
-            "Oskar told us his story. Caught up in a romantic scandal with a patriar of Baldur's Gate, he fled his engagement to her."
+            "Oskar told us his story. Caught up in a romantic scandal with a patriar of Baldur's Gate, he'd fled his engagement to her."
           ],
           "children": []
         },
@@ -4705,8 +4725,8 @@
         {
           "title": "Help Mystic Carrion in exchange for the means to exorcise the spirit from Oskar.",
           "journalEntries": [
-            "Carrion revealed that Oskar came to him to talk to a tormented spirit. He's willing to help us exorcise this spirit from Oskar if we help him with his missing servant first.",
-            "Carrion revealed that Oskar came to him to talk to a tormented spirit. He's willing to give us a Torch of Revocation to exorcise the spirit from Oskar if we help him with his missing servant first.",
+            "Carrion revealed that Oskar came to him to talk to a tormented spirit. He's willing to help us exorcise this spirit from Oskar if we help him first.",
+            "Carrion revealed that Oskar came to him to talk to a tormented spirit. He's willing to give us a Torch of Revocation to exorcise the spirit from Oskar if we help him first.",
             "We convinced Lady Jannath to help us pay Mystic Carrion for Oskar's cure."
           ],
           "children": []
@@ -4825,7 +4845,7 @@
         {
           "title": "Speak to Anders.",
           "journalEntries": [
-            "We killed Karlach. Anders will have something to say about that."
+            "Karlach was defeated. Anders will have something to say about that."
           ],
           "children": []
         },
@@ -4996,7 +5016,7 @@
         {
           "title": "Tell Benryn where Miri is.",
           "journalEntries": [
-            "We found a dead woman that matches Miri's description."
+            "We found a dead woman who matched Miri's description."
           ],
           "children": []
         },
@@ -5099,9 +5119,8 @@
           "journalEntries": [
             "We learned that there are three people in charge, but we need more information.",
             "We've arrived in the Goblin Camp. Now to find the three leaders.",
-            "We've killed the goblin king, a hobgoblin named Dror Ragzlin. The goblins are still celebrating, though - there must be more leaders.",
-            "We killed Minthara, the drow commander. But she can't have been the only one keeping the goblins in line - we need to find more leaders.",
-            "We killed the goblins' spiritual leader, Priestess Gut. Someone else must have led them into battle - we need to find them.",
+            "The goblin king, a hobgoblin named Dror Ragzlin, was defeated. The goblins are still celebrating, though - there must be more leaders.",
+            "Minthara, the drow commander, was defeated. But she can't have been the only one keeping the goblins in line - we need to find more leaders.",
             "The goblins' spiritual leader, Priestess Gut, was defeated. Someone else must have led them into battle - we need to find them."
           ],
           "children": []
@@ -5109,24 +5128,20 @@
         {
           "title": "Kill all three leaders.",
           "journalEntries": [
-            "There are three leaders of the Goblin Camp: Dror Ragzlin, Priestess Gut, and a drow.",
-            "The drow is called Minthara. With this, we can cripple the goblins.",
             "There are three leaders of the Goblin Camp: Dror Ragzlin, Priestess Gut, and the drow Minthara.",
-            "We killed the goblin king Dror Ragzlin.",
-            "We killed one of the goblin leaders, a drow named Minthara.",
+            "The drow is called Minthara. With this, we can cripple the goblins.",
+            "We killed Dror Ragzlin, the goblin king.",
             "A drow named Minthara, one of the goblin leaders, was defeated.",
-            "We killed Priestess Gut, one of the goblin leaders."
+            "Priestess Gut, one of the goblin leaders, was defeated."
           ],
           "children": []
         },
         {
           "title": "Speak with Zevlor.",
           "journalEntries": [
-            "With Dror Ragzlin dead, the goblins have no leadership. They won't be a threat now - we should tell the tieflings.",
             "With Dror Ragzlin defeated, the goblins have no leadership. They won't be a threat now - we should tell the tieflings.",
-            "With Minthara dead, the goblins have no leadership. They won't be a threat now - we should tell the tieflings.",
             "With Minthara defeated, the goblins have no leadership. They won't be a threat now - we should tell the tieflings.",
-            "With Priestess Gut dead, the goblins have no leadership. They won't be a threat now - we should tell the tieflings."
+            "With Priestess Gut defeated, the goblins have no leadership. They won't be a threat now - we should tell the tieflings."
           ],
           "children": []
         },
@@ -5168,7 +5183,7 @@
             "We learned that the goblins imprisoned the survivors deep within their camp. Halsin could be held captive there - if he survived.",
             "We discovered that the druid Halsin was here in the Goblin Camp and he claimed to be able to remove their parasites. If he's still alive, he might be able to help us.",
             "Aradin told us the druid Halsin was either killed or captured by the goblins. The only way to find out for sure is to infiltrate their camp.",
-            "We found a group of goblins massacred by some kind of animal. Could this have been the work of the missing druid Halsin?"
+            "We found a group of goblins massacred by some kind of animal. If this was the work of the missing druid Halsin, he might have made it back to the Emerald Grove."
           ],
           "children": []
         },
@@ -5255,7 +5270,7 @@
         {
           "title": "Rescue Volo.",
           "journalEntries": [
-            "We found Volo performing for the goblins under significant duress. He was led into the camp's interior by a guard - he clearly needs help.",
+            "We found Volo performing for the goblins under significant duress. He was led into their camp's interior by a guard - he clearly needs help.",
             "Volo is locked in a cage. There must be a way to get him out."
           ],
           "children": []
@@ -5276,7 +5291,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "We found Volo performing for the goblins under significant duress. He was led into their camp's interior by a guard - he clearly needs help."
     },
     {
       "name": "Avenge Glut's Circle",
@@ -5306,7 +5322,7 @@
         {
           "title": "Return to Glut.",
           "journalEntries": [
-            "We defeated the duergar. Glut is pleased."
+            "We defeated the duergar. Glut will be pleased."
           ],
           "children": []
         },
@@ -5337,14 +5353,16 @@
         {
           "title": "Quest Complete",
           "journalEntries": [
-            "(Refuse) \"We refused to help destroy Sovereign Spaw. Glut attacked us.",
-            "(Accept) \"Sovereign Glut rewarded us and named us King-Bringer.",
-            "Glut died.",
+            "We refused to help destroy Sovereign Spaw. Glut attacked us.",
+            "Sovereign Glut rewarded us and named us King-Bringer.",
             "We left the region without helping Glut."
           ],
           "children": []
         }
-      ]
+      ],
+      "questObjectiveSourceNames": {
+        "4:title": "Defeat Sovereign Spaw."
+      }
     },
     {
       "name": "Defeat the Duergar Intruders",
@@ -5452,7 +5470,7 @@
         {
           "title": "Find a cure for Thulla.",
           "journalEntries": [
-            "We met Thulla, a deep gnome who was poisoned. The Underdark might hold a cure, but we have to be quick, she won't survive for long.",
+            "We met Thulla, a deep gnome who was poisoned. The Underdark might hold a cure, but we have to be quick - she won't survive for long.",
             "Some time has passed, and Thulla's condition may have worsened. We need to find the cure before it's too late.",
             "Thulla is on death's door. The poison will kill her soon - we can't afford to rest."
           ],
@@ -5477,13 +5495,13 @@
           "title": "Quest Complete",
           "journalEntries": [
             "We cured Thulla - she was very thankful.",
-            "Thulla died before being cured.",
             "We're too late. Thulla died, and the myconids transformed her.",
             "We left Thulla behind."
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "We met Thulla, a deep gnome who was poisoned. The Underdark might hold a cure, but we have to be quick - she won't survive for long."
     },
     {
       "name": "Find the Missing Boots",
@@ -5496,18 +5514,18 @@
         {
           "title": "Find the deep gnome runaway.",
           "journalEntries": [
-            "We offered to help a duergar to track down a runaway slave. The slave escaped with a pair of boots belonging to the duergar's sergeant.",
+            "We offered to help a duergar track down a runaway slave. The slave escaped with a pair of boots belonging to the duergar's sergeant.",
             "A duergar ordered us to find a runaway slave if we wanted to live. The slave has a pair of boots that belong to the duergar's sergeant.",
-            "The duergar died before we could find the slave. If we find the boots, we should bring them to their original owner - the duergar's sergeant."
+            "The duergar was defeated before we could find the slave. If we find the boots, we should bring them to their original owner - the duergar's sergeant."
           ],
           "children": []
         },
         {
           "title": "Get the boots",
           "journalEntries": [
-            "We finally found Thulla, the deep gnome slave. She must have the boots.",
-            "We killed Thulla to get the boots. (Boots can be looted.)",
-            "We cured Thulla -- she was very thankful. (Boots are gifted for curing Thulla)",
+            "We found Thulla, the deep gnome slave. She must have the boots.",
+            "We killed Thulla to get the boots.",
+            "We cured Thulla - she was very thankful.",
             "We found the corpse of a deep gnome. This must be the runaway slave - she won't be needing those boots anymore."
           ],
           "children": []
@@ -5517,7 +5535,7 @@
           "journalEntries": [
             "Thulla gave us the boots. Their original owner is probably still interested in getting them back.",
             "Gekh Coal reminded us to bring the boots to his sergeant, Thrinn.",
-            "Gekh Coal died. We should bring the boots to their original owner - the duergar sergeant.",
+            "Gekh Coal was defeated. We should bring the boots to their original owner - the duergar sergeant.",
             "We took the boots off the gnome's body. The duergar sergeant probably still wants them.",
             "We should give the boots to the duergar sergeant.",
             "We took the boots from the injured gnome - she was too weak to stop us."
@@ -5531,13 +5549,14 @@
             "We returned Sergeant Thrinn's boots.",
             "We gave the boots to Sergeant Thrinn and were rewarded.",
             "Things turned violent with Sergeant Thrinn.",
-            "Sergeant Thrinn died before we could return her boots.",
+            "Sergeant Thrinn was defeated before we could return her boots.",
             "We left the region without returning Sergeant Thrinn's boots.",
             "The duergar left without her boots."
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "We offered to help a duergar track down a runaway slave. The slave escaped with a pair of boots belonging to the duergar's sergeant."
     },
     {
       "name": "Find the Mushroom Picker",
@@ -5622,7 +5641,7 @@
         {
           "title": "Find the mushrooms Omeluum requested.",
           "journalEntries": [
-            "To help us, Omeluum requires a Tongue of Madness mushroom and some Timmask Spores. We can find both at the mysterious tower nearby.",
+            "To help us, Omeluum requires a Tongue of Madness mushroom and some Timmask Spores. We can find both of these in the mysterious tower nearby.",
             "We found some Timmask Spores. We'll need to bring them back to Omeluum once we find the Tongue of Madness.",
             "We found the Tongue of Madness. We'll need to bring it back to Omeluum along with the Timmask Spores."
           ],
@@ -5631,14 +5650,14 @@
         {
           "title": "Drink the potion Omeluum made for us.",
           "journalEntries": [
-            "Before Omeluum can start the procedure, we'll need to drink the potion it made from the mushrooms we found."
+            "Before Omeluum can start the procedure, we'll need to drink a potion it made from the mushrooms we found."
           ],
           "children": []
         },
         {
           "title": "Get the Ring of Mind Shielding from Omeluum.",
           "journalEntries": [
-            "The potion Omeluum gave us didn't work - it made the parasite even stronger. To calm it down, Omeluum is willing to trade us a ring of mind shielding."
+            "We've acquired Omeluum's Ring of Mind-Shielding. It might protect its wearer from the parasite's influence."
           ],
           "children": []
         },
@@ -5649,7 +5668,11 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "questObjectiveSourceNames": {
+        "3:title": "Drink the potion Omeluum made.",
+        "4:title": "Get the Ring of Mind-Shielding from Omeluum."
+      }
     },
     {
       "name": "Travel through the Underdark",
@@ -5752,7 +5775,7 @@
         {
           "title": "Find smokepowder.",
           "journalEntries": [
-            "Brithvar mentioned that a deep gnome fled with some smokepowder. Her crew should know more."
+            "Brithvar mentioned that a deep gnome fled with some smokepowder. The gnomes trying to clear the rubble should know more."
           ],
           "children": []
         },
@@ -5787,7 +5810,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "Brithvar mentioned that a deep gnome fled with some smokepowder. The gnomes trying to clear the rubble should know more."
     },
     {
       "name": "Free True Soul Nere",
@@ -5800,13 +5824,12 @@
         {
           "title": "Clear the cave-in.",
           "journalEntries": [
-            "Sergeant Thrinn said the True-Soul leading them is trapped behind the cave-in. She wants us to clear it.",
+            "Sergeant Thrinn said the True Soul leading them is trapped behind the cave-in. She wants us to clear it.",
             "The deep gnomes are worried about Beldron. He's trapped with True Soul Nere behind the cave-in.",
             "We discovered several duergar who are plotting against Nere. They asked us to free him, and offered a cut of the prize if we help.",
             "We found some explosives. Let's see if it's enough to clear the cave-in.",
             "We found some rubble and were able to clear it. We should do the same for the cave-in.",
             "We managed to clear some but not all of the rubble.",
-            "We used other methods to clear the rubble. Perhaps this could come in handy again.",
             "True Soul Nere warned us about the poisonous gas behind the cave-in. He'll die soon - we can't afford to rest."
           ],
           "children": []
@@ -5833,13 +5856,13 @@
             "Nere mentioned that he's planning to go to the temple where he'll pick up the trail of Balthazar, the General's advisor.",
             "We revealed the truth to Nere - that the Absolute is a front for mind flayers. He gave us a token of his thanks.",
             "We turned on Nere.",
-            "Nere is dead.",
             "We left Grymforge without clearing the cave-in.",
             "We left Grymforge - leaving Nere to his fate."
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "Sergeant Thrinn said the True Soul leading them is trapped behind the cave-in. She wants us to clear it."
     },
     {
       "name": "Get Past the Rubble",
@@ -5913,7 +5936,10 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "questObjectiveSourceNames": {
+        "2:title": "Find Shirra Clarwen."
+      }
     },
     {
       "name": "Save the Grymforge Gnomes",
@@ -5977,7 +6003,10 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "questObjectiveSourceNames": {
+        "4:title": "Talk to the deep gnomes."
+      }
     },
     {
       "name": "The Adamantine Forge",
@@ -5986,7 +6015,8 @@
       "section": "Act One / Grymforge",
       "subquests": [],
       "category": "Quest",
-      "objectives": []
+      "objectives": [],
+      "descriptionSourceName": "We learned that an Adamantine Forge is hidden deep within the Underdark."
     },
     {
       "name": "Find the Blood of Lathander",
@@ -6157,7 +6187,7 @@
           "title": "Sit in the zaith'isk.",
           "journalEntries": [
             "Ghustil Stornugoss, the doctor, said the zaith'isk can extract our parasites. However, it sounds dangerous.",
-            "Ghustil Stornugoss, the doctor, is dead. There might still be a way to operate the githyanki purification device."
+            "Ghustil Stornugoss, the doctor, was defeated. There might still be a way to operate the githyanki purification device."
           ],
           "children": []
         },
@@ -6170,7 +6200,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "Lae'zel told us that the githyanki should be able to cure us, if we can find one of their crèches. Someone named Zorru should know more."
     },
     {
       "name": "Reclaim the Blue Jay's Nest",
@@ -6277,7 +6308,7 @@
         {
           "title": "Raid the Emerald Grove.",
           "journalEntries": [
-            "We agreed to help Minthara raid the Emerald Grove."
+            "We agreed to help Minthara raid the Emerald Grove. In return, she promised us passage to Moonrise Towers."
           ],
           "children": []
         },
@@ -6291,7 +6322,6 @@
         {
           "title": "Travel through the mountain pass.",
           "journalEntries": [
-            "Nere warned us that we cannot travel through the mountain pass without protection, but Minthara can no longer help us. We might just have to brave the curse.",
             "Minthara told us of a creature in her service who can guide us safely to Moonrise Towers. We can meet him and his minions at the mountain pass."
           ],
           "children": []
@@ -6351,7 +6381,6 @@
           "journalEntries": [
             "We helped the orthon break free from his contract - but it seems that Raphael had already planned for the outcome.",
             "We moved on before we could break the orthon's contract.",
-            "We killed the orthon without resolving his contract.",
             "We told the rat that we would leave them alone.",
             "We made a deal with the rats. In return for being left alone, they told us about a cache of hidden treasure."
           ],
@@ -6483,7 +6512,7 @@
         {
           "title": "Investigate the Masons' Guild.",
           "journalEntries": [
-            "The Mason's Guild seems to have been the centre of the Selûnite resistance in the area. We should seek it out and investigate further."
+            "The Masons' Guild seems to have been the centre of the Selûnite resistance in the area. We should seek it out and investigate further."
           ],
           "children": []
         },
@@ -6518,7 +6547,6 @@
         {
           "title": "Quest Complete",
           "journalEntries": [
-            "We slew the orthon.",
             "We convinced the orthon of another way to escape the temple - by killing himself and returning to the Nine Hells.",
             "We moved on before meeting Raphael's old enemy.",
             "We helped the orthon break free from his contract - but it seems that Raphael had already planned for the outcome."
@@ -6580,7 +6608,7 @@
         {
           "title": "Meet Halsin at camp.",
           "journalEntries": [
-            "Halsin rescued Thaniel from the Shadowfell, but the spirit of the land is ill. If we want to help, we should speak to Halsin at camp."
+            "Halsin rescued Thaniel from the Shadowfell, but the spirit of the land is ill. If we want to help, we should speak to Halsin."
           ],
           "children": []
         },
@@ -6647,7 +6675,7 @@
             "He Who Was is no more.",
             "He Who Was wanted Madeline punished - we forgave her instead. He was furious.",
             "We forced He Who Was to stab himself over and over again during the ritual. He was furious.",
-            "We left the shadowlands and may never know what became of He Who Was."
+            "We left the shadowlands, and may never know what became of He Who Was."
           ],
           "children": []
         }
@@ -6655,7 +6683,7 @@
     },
     {
       "name": "Wake Art Cullagh",
-      "description": "We met Art Cullagh, a mysterious man lying unconscious in Last Light Inn. He's being cared for by a Flaming Fist. He may have knowledge about the shadow curse. We should see if we can wake him somehow.",
+      "description": "",
       "wikiTitle": "Wake Art Cullagh",
       "section": "Act Two / Shadow-Cursed Lands",
       "subquests": [],
@@ -6702,7 +6730,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "sourceName": "Wake Art Cullagh."
     },
     {
       "name": "Capture Isobel the Selûnite Cleric",
@@ -6773,7 +6802,7 @@
         {
           "title": "(Optional) Talk to Minthara.",
           "journalEntries": [
-            "We defeated Minthara's guards. We should talk to her."
+            "We've defeated Minthara's guards. We should talk to her."
           ],
           "children": []
         },
@@ -6787,14 +6816,18 @@
         {
           "title": "Quest Complete",
           "journalEntries": [
-            "[Minthara escaped, joined camp] \"We helped Minthara escape Moonrise Towers. She went to our camp to recover from her ordeal.",
-            "[Minthara escaped, left] \"We helped Minthara escape Moonrise Towers. She's elected to go her own way.",
-            "[Minthara died] \"Minthara did not escape her fate at Moonrise, and she never will.",
-            "[Minthara's mind was erased] \"Minthara's captors erased her free will completely. She is an obedient thrall, loyal to the Absolute, and without a personality of her own."
+            "We helped Minthara escape Moonrise Towers. She went to our camp to recover from her ordeal.",
+            "We helped Minthara escape Moonrise Towers. She's elected to go her own way.",
+            "Minthara did not escape her fate at Moonrise, and she never will.",
+            "Minthara's captors erased her free will completely. She is an obedient thrall, loyal to the Absolute, and without a personality of her own."
           ],
           "children": []
         }
-      ]
+      ],
+      "questObjectiveSourceNames": {
+        "1:title": "Defeat the jailers.",
+        "2:title": "Talk to Minthara."
+      }
     },
     {
       "name": "Defeat Ketheric Thorm",
@@ -7480,7 +7513,7 @@
           "journalEntries": [
             "Wulbren has arrived safely in Last Light. We should let Barcus know.",
             "We told Barcus the good news. He ran to find Wulbren immediately.",
-            "Wulbren is dead. We should tell Barcus."
+            "Wulbren was defeated. We should tell Barcus."
           ],
           "children": []
         },
@@ -7489,7 +7522,6 @@
           "journalEntries": [
             "Wulbren treated us coldly after his rescue, but rewarded us anyway.",
             "Relieved that Wulbren is safe, Barcus rewarded us.",
-            "Wulbren is dead.",
             "We never found the prisoners in Moonrise Towers.",
             "We abandoned the gnomes to their fate.",
             "Last Light was destroyed. Hopefully Wulbren escaped.",
@@ -7715,7 +7747,7 @@
         {
           "title": "Quest Complete",
           "journalEntries": [
-            "The Harpers died. We should retrieve the Moonlantern from them.",
+            "The Harpers were defeated. We should retrieve the Moonlantern from them.",
             "We defeated the drider. We can take the Moonlantern and use it to traverse the deepest parts of the shadow curse.",
             "We claimed the drider's Moonlantern. We should now be protected from the shadow curse.",
             "We reached Last Light Inn and met the cleric Isobel. She gave us the Moonlantern from the drider we defeated. We should now be protected from even the deepest parts of shadow curse.",
@@ -7725,7 +7757,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "A deadly curse plagues this land. One wrong step could kill us."
     },
     {
       "name": "Deal with the Gnomes",
@@ -7768,7 +7801,6 @@
           "journalEntries": [
             "We brought Wulbren's head to Manip Falcäo and were rewarded for it.",
             "We ended up on bad terms with Manip Falcäo. The deal is off.",
-            "Manip Falcäo died. There is no one to reward us for killing the leader of the gnomes anymore.",
             "We abandoned the task given to us by Manip Falcäo. We must press on.",
             "We failed to bring the gnome leader's head to Manip Falcäo."
           ],
@@ -7929,7 +7961,7 @@
           "title": "Investigate the Open Hand Temple roof.",
           "journalEntries": [
             "We found the bloody remains of several pigeons on the roof. The trail seems to lead towards the Open Hand Temple roof.",
-            "We spoke to a pigeon in the pigeon coop. He claims other carrier pigeons have been intercepted by an unknown enemy to the west of the posthouse. He warned us - 'beware the sign of the featherless wings."
+            "We spoke to a pigeon in the pigeon coop. He claims other carrier pigeons have been intercepted by an unknown enemy to the west of the posthouse. He warned us - 'beware the sign of the featherless wings.'"
           ],
           "children": []
         },
@@ -8003,12 +8035,14 @@
           "journalEntries": [
             "Mamzell Amira was heartbroken to learn of Ffion's fate, but grateful for the information.",
             "Mamzell Amira was heartbroken to learn of Ffion's fate. For our troubles, she has gifted us some private time with the drow twins that work for her. We can find them in the taproom.",
-            "Mamzell Amira is dead. She'll never know what became of Ffion.",
             "We decided to press on. Mamzell Amira may never know what became of Ffion."
           ],
           "children": []
         }
-      ]
+      ],
+      "questObjectiveSourceNames": {
+        "3:title": "Talk to the Mamzell in Sharess' Caress."
+      }
     },
     {
       "name": "Free Counsellor Florrick",
@@ -8178,8 +8212,7 @@
         {
           "title": "Defeat the Banites.",
           "journalEntries": [
-            "We reached the top floor of Felogyr's Fireworks and discovered Banite cultists assembling explosives. We need to stop them.",
-            "We interrupted Banite cultists assembling explosives in the top floor of Felogyr's Fireworks - and they're not best pleased."
+            "We reached the top floor of Felogyr's Fireworks and discovered Banite cultists assembling explosives. We need to stop them."
           ],
           "children": []
         },
@@ -8209,7 +8242,7 @@
             "Sister Rose told us that Father Lorgan's corpse was missing a hand, cut off before he died. We should keep looking for more information.",
             "We learned that Father Lorgan was frozen in place by some sort of paralytic poison before he died. We should keep looking for evidence.",
             "Brother Donnick told us that Brilgor's body is out back in the cemetery, and Father Lorgan's is in the infirmary. We should check out both corpses for evidence.",
-            "By speaking with the dead, we learned that a dwarf clad in red killed both Father Lorgan and Brilgor. We need hard proof to exonerate Brilgor, however, and should check out the murder scene."
+            "By speaking with the dead, we learned that a dwarf clad in red killed both Father Lorgan and Brilgor. We need hard proof to exonerate Brilgor, however, and should check out the murder scene ."
           ],
           "children": []
         },
@@ -8235,7 +8268,6 @@
         {
           "title": "Find the lock to fit the flower key.",
           "journalEntries": [
-            "One of the doppelganger assassins underneath the Open Hand Temple had a strange, flowery key. We should find what it opens.",
             "We found a murder weapon and flowery key underneath the Open Hand Temple. We should check what the key opens."
           ],
           "children": []
@@ -8389,7 +8421,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "We overheard some gossip at Sharess' Caress. Nine-Fingers, leader of the city's criminal Guild, is having her territory threatened by a new player on the scene: the Stone Lord. We should head to the Guildhall to find out more."
     },
     {
       "name": "Avenge the Drowned",
@@ -8410,15 +8443,15 @@
         {
           "title": "Search Flymm's Cargo for the beast's master.",
           "journalEntries": [
-            "Grey Harbour's fisherfolk saw something huge underwater when Holi died. It went underneath Flymm's Cargo - we should take a look.",
-            "We entered the Flymm's Cargo - but apart from worgs, have encountered no beasts of note. We should keep exploring inside."
+            "Grey Harbour's fisherfolk saw something huge underwater when Holi died. It went underneath Flymm Cargo - we should take a look. ",
+            "We entered Flymm Cargo - but apart from worgs, have encountered no beasts of note. We should keep exploring inside. "
           ],
           "children": []
         },
         {
           "title": "Explore the basement of Flymm's Cargo.",
           "journalEntries": [
-            "Flymm's Cargo has a hidden basement - but we found it contained neither beast nor master. We should keep exploring the warehouse."
+            "Flymm Cargo has a hidden basement - but we found it contained neither beast nor master. We should keep exploring the warehouse."
           ],
           "children": []
         },
@@ -8428,7 +8461,7 @@
             "We found the 'beast' - a metal submersible craft - and its master: Redhammer the Deviser. If we want to fulfil our promise to Allandra, he has to die.",
             "Redhammer the Deviser confessed that he often accidentally bumps into Waveservants - sounds like he could be Holli's killer, though not intentionally.",
             "We spared Redhammer Umberlee's wrath for now, and have charged him with taking us to Gortash's Iron Throne.",
-            "The Iron Throne's detonation wreaked havoc on the nearby ocean. Umberlee's Waveservants confronted us on our return to Flymm's Cargo - and demand Redhammer's death. We must choose."
+            "The Iron Throne's detonation wreaked havoc on the nearby ocean. Umberlee's Waveservants confronted us on our return to Flymm Cargo - and demand Redhammer's death. We must choose. "
           ],
           "children": []
         },
@@ -8460,7 +8493,11 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "questObjectiveSourceNames": {
+        "1:title": "Search Flymm Cargo for the beast's master.",
+        "2:title": "Explore the basement of Flymm Cargo. "
+      }
     },
     {
       "name": "Avenge the Hag Survivors",
@@ -8496,7 +8533,7 @@
           "title": "Kill the hag once and for all.",
           "journalEntries": [
             "We shattered our alliance with the hag by attacking her.",
-            "Hunting the hag into her lair, we stand face to face. In order to prevent Ethel from resurrecting we must burn her pearlspore bells using fire. This hag's power has grown. So has ours. Time to show her that.",
+            "Hunting the hag into her lair, we stand face to face. In order to prevent Ethel from resurrecting, we must burn her pearlspore bells using fire. This hag's power has grown. So has ours. Time to show her that.",
             "We learned that Auntie Ethel can resurrect by being close to mushrooms called pearlspore bells. We'll need to burn those mushrooms, reducing them to embers if we're to have any hope of defeating the hag.",
             "Auntie Ethel is unconscious. This matter is unresolved; a hag's memory is long, and she'll hunt us like some crazed hound if we don't kill her now."
           ],
@@ -8662,7 +8699,7 @@
           "title": "Find Mystic Carrion's heart.",
           "journalEntries": [
             "We found a note in Mystic Carrion's lair and learned that he has been putting jars containing his organs within his zombie servants to preserve his life force. It's clear now where to find Carrion's heart.",
-            "We found one of Mystic Carrion's canopic jars. It's radiating with necromantic energy. It may not be his heart, but destroying it will certainly weaken him."
+            "We found one of Mystic Carrion's canopic jars. It's radiating with necromantic energy, but it's not his heart."
           ],
           "children": []
         },
@@ -8691,7 +8728,10 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "questObjectiveSourceNames": {
+        "3:title": "Find Mystic Carrion's Ancient Lair."
+      }
     },
     {
       "name": "Find Mystic Carrion's Servant",
@@ -8757,7 +8797,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "We met Mystic Carrion, who promised to reward us if we bring back the body of one of his zombie servants, Thrumbo. He believes Thrumbo will still be somewhere in the Lower City. "
     },
     {
       "name": "Help the Hag Survivors",
@@ -8789,7 +8830,7 @@
           "title": "Cure Mayrina.",
           "journalEntries": [
             "We met a group of people hiding from a hag. Their leader is none other than Mayrina - the pregnant woman we saved from Auntie Ethel. She's been transformed into a sheep by a hex. We need to find a way to help her.",
-            "We found a note penned by Marinya. In it, she mentioned seeing a doll everywhere - right before she turned into a sheep. It must be the key to her curse.",
+            "We found a note penned by Mayrina. In it, she mentioned seeing a doll everywhere - right before she turned into a sheep. It must be the key to her curse.",
             "We spoke to Mayrina in her sheep form. She kept trying to say the word 'doll'. We need to find this doll - it must be connected to her curse."
           ],
           "children": []
@@ -8860,8 +8901,7 @@
             "The hag survivors are grateful to us. With Auntie Ethel dead, they're finally free.",
             "The hag survivors were shaken by the revelation that one of them was a redcap. They think he was after the book they have hidden in a safe. They offered it to us, saying it will help us kill a hag - permanently.",
             "Mayrina thanked us for helping to root out the spy in their midst.",
-            "The hag survivors are dead and gone. Old Garlow's Place lies empty.",
-            "The dragonborn transformed - revealing himself to be an agent of the hag. We defeated him, but the other hag survivors also perished.",
+            "The dragonborn transformed - revealing himself to be an agent of the hag. He was defeated, but so were the other hag survivors.",
             "Mayrina is dead.",
             "We left the Lower City, crossing a point of no return, and can no longer help the hag's victims."
           ],
@@ -8899,7 +8939,7 @@
           "title": "Get past the ballroom door's magical seal.",
           "journalEntries": [
             "A large door without a lock blocks our way further into the palace. Perhaps we should look around for something that could help us open it.",
-            "One of Cazador Szarr's servants told us that Godey, who keeps the mansion's kennels, can unseal the ballroom door.",
+            "One of Cazador Szarr's servants told us that Godey, who keeps the palace's kennels, can unseal the ballroom door.",
             "A skeleton named Godey told us that the door to the ballroom have been magically sealed, locking off much of the palace.",
             "The skeleton Godey gave us a signet ring that should help us unseal the ballroom door.",
             "We took a signet ring that should help unseal the ballroom door from Godey's body. The ring is inscribed with the same language as the door itself.",
@@ -8952,7 +8992,7 @@
           "title": "Quest Complete",
           "journalEntries": [
             "We slew both Cazador and Ulma.",
-            "We met with Ulma, and told her of Cazador's death and the fate of the Gur younglings. She promised the Gur will come to our aid when we need it most.",
+            "We met with Ulma, and told her of Cazador's death and the fate of the Gur younglings.",
             "We spared Cazador's life. Time will tell if it was the right thing to do.",
             "We defeated Cazador and left the prisoners to their fate.",
             "We defeated Cazador and released his prisoners.",
@@ -8961,7 +9001,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "We met a tribe of Gur people. Their leader, Ulma, told us that a vampire called Cazador has been killing their people and kidnapping their children. She asked us to save the children and slay the vampire. We should find where Cazador resides."
     },
     {
       "name": "Investigate the House of Grief",
@@ -9047,7 +9088,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "We found a very disoriented merchant called Arves loitering outside a building. We should find out what happened to him. Maybe they'll have answers inside."
     },
     {
       "name": "Retrieve Omeluum",
@@ -9122,8 +9164,7 @@
         {
           "title": "Retrieve the stolen gold from the Zhent leader.",
           "journalEntries": [
-            "A Zhentarim agent named Roah/Friol has taken off with the gold. Unlikely she'll part with it willingly. We've got to find her.",
-            "We dealt with Roah/Friol, the Zhentarim agent, and can now retrieve the stolen gold."
+            "We dealt with Roah, the Zhentarim agent, and can now retrieve the stolen gold."
           ],
           "children": []
         },
@@ -9240,7 +9281,6 @@
         {
           "title": "Talk to Zanner Toobin.",
           "journalEntries": [
-            "We should speak to Zanner Toobin.",
             "The Steel Watcher Titan lies destroyed at our feet - we just need Zanner to begin the Foundry's destruction."
           ],
           "children": []
@@ -9256,7 +9296,7 @@
         {
           "title": "Save the rest of the Gondians.",
           "journalEntries": [
-            "Zanner Toobin is dead, but we cannot stop. We need to go to the Foundry's depths, save the Gondians we meet along the way, and destroy the Steel Watch Foundry - for good."
+            "Zanner Toobin has fallen, but we must keep going. We need to go to the Foundry's depths, save the Gondians we meet along the way, and destroy the Steel Watch Foundry - for good."
           ],
           "children": []
         },
@@ -9284,13 +9324,11 @@
         {
           "title": "Quest Complete",
           "journalEntries": [
-            "Zanner Toobin is dead, and the other Gondians will not rise against their oppressors.",
             "We sided with Wulbren Bongle and condemned all the surviving Gondians to death.",
             "We came to blows with Wulbren Bongle to protect the surviving Gondians.",
             "We brokered a shaky peace between the Gondian and Ironhand gnomes.",
             "There is nothing left of the Gondian workers to save.",
             "Zanner Toobin and the surviving Gondians turned on us when they learned of the Iron Throne hostages' demise.",
-            "All the Iron Throne hostages are dead.",
             "A Banite contingency measure incinerated all the Gondian workers. There's nothing but ash left to save.",
             "We saved the Gondians from the Steel Watch Foundry - striking a blow at the heart of Gortash's metal militia.",
             "We saved the Gondians without bloodshed by deposing the Ironhand's bloodthirsty leader, Wulbren.",
@@ -9299,7 +9337,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "We met Zanner Toobin, leader of the Gondians constructing Steel Watchers. We agreed to free their families, kept hostage by Gortash, in exchange for the Steel Watch's destruction. The hostages' location is kept secret, but Zanner thinks there may be clues in the Foundry's lower levels. We must be careful not to be seen - or risk disaster."
     },
     {
       "name": "Save Vanra",
@@ -9385,7 +9424,7 @@
         {
           "title": "Quest Complete",
           "journalEntries": [
-            "We couldn't save Vanra - she's dead.",
+            "We couldn't save Vanra.",
             "We saved Vanra, but with her mother gone she has no home to return to.",
             "Lora was grateful to us for bringing her daughter home. She thanked us with a small token.",
             "We left the Lower City behind - leaving Vanra to her fate.",
@@ -9444,7 +9483,7 @@
           "journalEntries": [
             "We didn't stop the negative headline printing - and our reputation around the city is in tatters.",
             "We destroyed the Baldur's Mouth printing press - preventing the negative headline about us from being printed.",
-            "Ettvard threatened to ruin our reputation, so we ruined him. Today's paper should instead cover his demise.",
+            "Ettvard threatened to ruin our reputation - so we ruined him. Hopefully this will keep our name out of the broadsheet.",
             "The Baldur's Mouth headlines should be singing our praises - we should see if the city's populace noticed.",
             "The Baldur's Mouth headlines won't be mentioning us at all now - leaving our reputation intact."
           ],
@@ -9561,7 +9600,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "Helsik the diabolist said she will help us reach the House of Hope if we steal a powerful artefact for her while we're there: Gauntlets of Hill Giant Strength. We agreed to the deal. She gave us a note with precise instructions - we should follow them in the ritual room upstairs."
     },
     {
       "name": "Save Hope",
@@ -9619,7 +9659,7 @@
           "title": "Escape the House of Hope.",
           "journalEntries": [
             "We got our contact - now it's time to get out of the House of Hope.",
-            "Hope thanked us for freeing her - but to get her out of Raphael's home, we must slay the devil first."
+            "Hope thanked us for freeing her, but now we need to get our contract and get out before Raphael returns home. "
           ],
           "children": []
         },
@@ -9648,7 +9688,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "We met a strange spirit imprisoned in Raphael's home - named Hope, oddly enough.  She mentioned an important hammer before disappearing abruptly. We should keep searching the House of Hope. "
     },
     {
       "name": "Confront the Elder Brain",
@@ -9661,8 +9702,7 @@
         {
           "title": "Follow the Chosen to Baldur's Gate.",
           "journalEntries": [
-            "We can thwart the Chosen of the Dead Three by taking control of the elder brain - but will we use that control to liberate or to conquer?",
-            "Whatever the answer, it lies in Baldur's Gate."
+            "We can thwart the Chosen of the Dead Three by taking control of the elder brain - but will we use that control to liberate or to conquer? Whatever the answer, it lies in Baldur's Gate."
           ],
           "children": []
         },
@@ -9880,7 +9920,7 @@
             "We've reached the Steel Watch Foundry. Now we need to find a way to disable the Steel Watch.",
             "We've reached the Steel Watch Foundry. Now to find the perfect place to use the runepowder bomb.",
             "We found where the Steel Watchers are being assembled - the Steel Watch Foundry. If we destroy the Foundry, we'll severely weaken Gortash's hold on the city.",
-            "We found a book on Zanner Toobin. It claimed Gond's true name can destroy the Neurocitor.",
+            "We found a book belonging to Zanner Toobin. It claimed Gond's true name can destroy the Neurocitor.",
             "Gond's is known by many names, but to the gnomes he is called 'Nebelun'. This must be the key to destroying the Neurocitor on the Foundry's lower levels.",
             "We met Zanner Toobin, one of the Gondians being forced to build the Steel Watch. He said if they don't comply, the Banites will kill both them and their families - who are being held hostage at a secret location. He'll help us destroy the Foundry if we find and rescue their families."
           ],
@@ -9990,7 +10030,7 @@
           "title": "Quest Complete",
           "journalEntries": [
             "We defeated Gortash and took his Netherstone.",
-            "The elder brain killed Gortash and we took his Netherstone. We now have all three"
+            "The elder brain killed Gortash and we took his Netherstone. We now have all three."
           ],
           "children": []
         }
@@ -10357,7 +10397,8 @@
           ],
           "children": []
         }
-      ]
+      ],
+      "descriptionSourceName": "Orin abducted Lae'zel. She told us that she'll release her if we kill Gortash."
     }
   ]
 }

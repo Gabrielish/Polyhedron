@@ -45,8 +45,8 @@ export function useDockClearance(pathname: string, dockHidden = false): void {
     const resize = new ResizeObserver(schedule)
     const content = new MutationObserver(schedule)
     const theme = new MutationObserver(schedule)
-    content.observe(shell, { childList: true, subtree: true })
-    // The dock is a sibling of the content shell and is remounted after its hide animation.
+    // Observe only the dock's parent direct children (dock mount/unmount), NOT
+    // the entire workspace subtree (which caused forced reflows on every row edit/selection).
     if (shell.parentElement) content.observe(shell.parentElement, { childList: true })
     theme.observe(root, { attributes: true, attributeFilter: ['data-theme'] })
     window.addEventListener('resize', schedule)

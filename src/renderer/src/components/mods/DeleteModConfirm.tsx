@@ -74,7 +74,7 @@ export function DeleteModConfirm({
           type="button"
           onClick={handleConfirm}
           disabled={disabled}
-          className="accent-solid-button inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-xs font-semibold text-[color:var(--poly-accent-foreground)] transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/12 px-4 text-xs font-medium text-red-400 transition-colors hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Trash2 size={13} aria-hidden="true" />
           {t('delete.confirm')}

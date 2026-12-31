@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 
 interface ModalShellProps {
   open: boolean
-  title: string
+  title: ReactNode
   description?: ReactNode
   icon?: ReactNode
   sizeClassName?: string
@@ -68,7 +68,13 @@ export function ModalShell({
           panelClassName
         )}
       >
-        <div className={cn('flex items-center gap-3 border-b border-[var(--poly-border,#1b1b22)] px-5 py-4', headerClassName)}>
+        <div
+          className={cn(
+            'flex items-center gap-3 border-b border-[var(--poly-border,#1b1b22)] px-5',
+            description ? 'py-4' : 'py-3.5',
+            headerClassName
+          )}
+        >
           {icon && (
             <div className={cn('flex shrink-0 items-center justify-center text-[#9a9ba6]', iconClassName)}>
               {icon}

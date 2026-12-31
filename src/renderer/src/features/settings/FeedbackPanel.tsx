@@ -152,14 +152,20 @@ export function FeedbackPanel({
 
       {/* Description */}
       <div>
-        <label
-          htmlFor="poly-feedback-description"
-          className="block text-[13px] font-semibold text-[var(--poly-fg,#f1f1f1)]"
-        >
-          Description
-        </label>
+        <div className="flex items-baseline justify-between gap-2">
+          <label
+            htmlFor="poly-feedback-description"
+            className="block text-[13px] font-semibold text-[var(--poly-fg,#f1f1f1)]"
+          >
+            Description <span className="text-red-400" aria-hidden="true">*</span>
+          </label>
+          {description.trim().length > 0 && description.trim().length < 4 && (
+            <span className="text-[11px] text-[#7c7d85]">At least 4 characters</span>
+          )}
+        </div>
         <textarea
           id="poly-feedback-description"
+          required
           value={description}
           onChange={(event) => {
             setDescription(event.target.value)
@@ -197,7 +203,7 @@ export function FeedbackPanel({
       <div>
         <label
           htmlFor="poly-feedback-contact"
-          className="block text-[13px] font-medium text-[var(--poly-fg,#f1f1f1)]"
+          className="block text-[13px] font-semibold text-[var(--poly-fg,#f1f1f1)]"
         >
           Contact <span className="font-normal text-[#7c7d85]">(optional — no email required)</span>
         </label>
@@ -238,6 +244,7 @@ export function FeedbackPanel({
           <button
             type="submit"
             disabled={!canSubmit}
+            title={!canSubmit && !submitting ? 'Add a description first (at least 4 characters)' : undefined}
             className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--poly-border-strong,#2c2c35)] bg-[var(--poly-surface,#17171c)] px-4 text-xs font-medium text-[var(--poly-fg,#f1f1f1)] transition-colors hover:bg-[var(--poly-surface-elevated,#23232a)] disabled:cursor-not-allowed disabled:opacity-45"
           >
             {submitting ? <Loader2 size={13} className="animate-spin" /> : <Send size={12.5} />}
